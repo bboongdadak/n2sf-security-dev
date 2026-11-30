@@ -1,5 +1,5 @@
 from graphlib import CycleError, TopologicalSorter
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
 from pydantic import model_validator
@@ -17,6 +17,7 @@ class AnalysisMetadata(BaseSchema):
 
 
 class AnalysisResult(BaseSchema):
+    schema_version: Literal["1.0"] = "1.0"
     input: InputData
     metadata: AnalysisMetadata
     status: AnalysisStatus

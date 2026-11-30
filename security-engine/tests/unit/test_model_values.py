@@ -1,3 +1,5 @@
+import json
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import uuid4
 
@@ -67,6 +69,134 @@ def test_input_retains_source_text_through_json(direction, original):
         "direction": direction.value,
         "principal_id": None,
     }
+
+
+@pytest.mark.parametrize("include_null_fields", [False, True])
+def test_context_keeps_old_payload_shape(include_null_fields):
+    python_payload = {"request_id": uuid4(), "direction": InputDirection.INPUT}
+    json_payload = {"request_id": str(python_payload["request_id"]), "direction": "input"}
+    if include_null_fields:
+        optional_fields = dict.fromkeys(
+            ("organization_id", "session_id", "destination_id", "received_at")
+        )
+        python_payload.update(optional_fields)
+        json_payload.update(optional_fields)
+
+    context = InputContext.model_validate(python_payload)
+
+    assert InputContext.model_validate_json(json.dumps(json_payload)) == context
+    assert context.organization_id is context.session_id is context.destination_id is None
+    assert context.received_at is None
+    assert context.model_dump() == {
+        "request_id": python_payload["request_id"],
+        "direction": InputDirection.INPUT,
+        "principal_id": None,
+    }
+
+
+@pytest.mark.parametrize("field", ["organization_id", "session_id", "destination_id", "issuer"])
+@pytest.mark.parametrize("value", [7, "", " sample ", "\ud800"])
+def test_context_and_issuer_reject_invalid_opaque_identifiers(field, value):
+    if field == "issuer":
+        model = Identifier
+        python_payload = {"namespace": "sample-code", "value": "sample-id"}
+        json_payload = python_payload
+    else:
+        model = InputContext
+        request_id = uuid4()
+        python_payload = {"request_id": request_id, "direction": InputDirection.INPUT}
+        json_payload = {"request_id": str(request_id), "direction": "input"}
+
+    with pytest.raises(ValidationError):
+        model.model_validate(python_payload | {field: value})
+    with pytest.raises(ValidationError):
+        model.model_validate_json(json.dumps(json_payload | {field: value}))
+
+
+def test_context_normalizes_python_timezone_with_a_seconds_offset():
+    offset = timezone(timedelta(hours=9, seconds=17))
+    context = InputContext(
+        request_id=uuid4(),
+        direction=InputDirection.INPUT,
+        received_at=datetime(2026, 12, 1, 1, 0, 0, 123456, tzinfo=offset),
+    )
+
+    assert context.received_at == datetime(2026, 11, 30, 15, 59, 43, 123456, tzinfo=UTC)
+    assert context.received_at.tzinfo is UTC
+    assert context.model_dump(mode="json")["received_at"] == "2026-11-30T15:59:43.123456Z"
+    assert InputContext.model_validate_json(context.model_dump_json()) == context
+
+
+@pytest.mark.parametrize(
+    ("timestamp", "expected"),
+    [
+        ("0001-01-01T00:00:00Z", datetime.min),
+        ("9999-12-31T23:59:59.999999Z", datetime.max),
+    ],
+)
+def test_context_round_trips_at_utc_datetime_boundaries(timestamp, expected):
+    payload = {"request_id": str(uuid4()), "direction": "input", "received_at": timestamp}
+
+    context = InputContext.model_validate_json(json.dumps(payload))
+
+    assert context.received_at == expected.replace(tzinfo=UTC)
+    assert context.model_dump(mode="json")["received_at"] == timestamp
+    assert InputContext.model_validate_json(context.model_dump_json()) == context
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        datetime(2026, 12, 1),
+        "2026-12-01T00:00:00Z",
+        1796083200,
+        datetime.min.replace(tzinfo=timezone(timedelta(minutes=1))),
+        datetime.max.replace(tzinfo=timezone(timedelta(minutes=-1))),
+    ],
+)
+def test_context_rejects_invalid_python_timestamps(value):
+    with pytest.raises(ValidationError):
+        InputContext(request_id=uuid4(), direction=InputDirection.INPUT, received_at=value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        1796083200,
+        "1796083200",
+        "2026-12-01",
+        "2026-12-01T00:00:00",
+        "2026-12-01T00:00:00+0900",
+        "2026-12-01T00:00:00+24:00",
+        "2026-12-01T00:00:00-00:60",
+        "2026-12-01T00:00:00.1234567Z",
+        "2026-02-29T00:00:00Z",
+        "0001-01-01T00:00:00+00:01",
+        "9999-12-31T23:59:59.999999-00:01",
+    ],
+)
+def test_context_rejects_invalid_json_timestamps(value):
+    payload = {"request_id": str(uuid4()), "direction": "input", "received_at": value}
+
+    with pytest.raises(ValidationError):
+        InputContext.model_validate_json(json.dumps(payload))
+
+
+@pytest.mark.parametrize(
+    ("timestamp", "message"),
+    [
+        ("SYNTHETIC_TIMESTAMP_CANARY", "received_at must be an ISO timestamp with a timezone"),
+        ("2026-02-29T00:00:00Z", "received_at must be a valid timestamp"),
+        ("0001-01-01T00:00:00+00:01", "received_at must be representable in UTC"),
+    ],
+)
+def test_context_timestamp_validation_error_hides_the_input(timestamp, message):
+    payload = {"request_id": str(uuid4()), "direction": "input", "received_at": timestamp}
+
+    with pytest.raises(ValidationError, match=message) as error:
+        InputContext.model_validate_json(json.dumps(payload))
+
+    assert timestamp not in str(error.value)
 
 
 def test_required_unknown_and_python_only_types():
@@ -220,6 +350,21 @@ def test_duplicate_entity_mentions_and_identifiers_are_rejected():
         Entity(entity_id=uuid4(), entity_type="project", mention_ids=(mention_id, mention_id))
     with pytest.raises(ValidationError, match="identifiers must be unique"):
         Entity(entity_id=uuid4(), entity_type="project", identifiers=(identifier, identifier))
+
+
+def test_entity_checks_identifier_uniqueness_within_the_issuing_scope():
+    fields = {"namespace": "sample-code", "value": "project-42"}
+    legacy = Identifier.model_validate(fields)
+    first = Identifier(issuer="example-a", **fields)
+    other = Identifier(issuer="example-b", **fields)
+    entity = Entity(entity_id=uuid4(), entity_type="project", identifiers=(legacy, first, other))
+
+    assert legacy.issuer is None
+    assert legacy.model_dump() == fields
+    assert Identifier.model_validate_json(json.dumps(fields)) == legacy
+    assert Entity.model_validate_json(entity.model_dump_json()) == entity
+    with pytest.raises(ValidationError, match="identifiers must be unique by issuer"):
+        Entity(entity_id=uuid4(), entity_type="project", identifiers=(first, first))
 
 
 def test_models_revalidate_nested_instances_and_freeze_collections():

@@ -19,6 +19,9 @@ _INTEGER_LIMIT = 10**4300
 class Identifier(BaseSchema):
     namespace: NonBlankStr = Field(repr=False)
     value: NonBlankStr = Field(repr=False)
+    issuer: NonBlankStr | None = Field(
+        default=None, repr=False, exclude_if=lambda value: value is None
+    )
 
 
 class EntityMention(BaseSchema):
@@ -37,9 +40,12 @@ class Entity(BaseSchema):
     def _validate_unique_mentions_and_identifiers(self) -> Self:
         if len(set(self.mention_ids)) != len(self.mention_ids):
             raise ValueError("entity mention IDs must be unique")
-        keys = {(identifier.namespace, identifier.value) for identifier in self.identifiers}
+        keys = {
+            (identifier.issuer, identifier.namespace, identifier.value)
+            for identifier in self.identifiers
+        }
         if len(keys) != len(self.identifiers):
-            raise ValueError("entity identifiers must be unique by namespace and value")
+            raise ValueError("entity identifiers must be unique by issuer, namespace, and value")
         return self
 
 

@@ -1,3 +1,5 @@
+import json
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -108,6 +110,50 @@ def test_analysis_json_round_trip_with_both_object_types_and_forward_references(
     assert result.input.text[mention_span.start : mention_span.end] == "e\u0301🙂"
     assert tail.source_span.end == len(result.input.text)
     assert result.input.text[tail.source_span.start : tail.source_span.end] == "  "
+
+
+def test_analysis_loads_legacy_records_and_emits_current_schema_version(analysis):
+    legacy_python = analysis.model_dump(exclude={"schema_version"})
+    legacy_json = analysis.model_dump_json(exclude={"schema_version"})
+
+    from_python = AnalysisResult.model_validate(legacy_python)
+    from_json = AnalysisResult.model_validate_json(legacy_json)
+
+    assert from_python == from_json == analysis
+    assert from_json.schema_version == "1.0"
+    assert json.loads(from_json.model_dump_json())["schema_version"] == "1.0"
+
+
+@pytest.mark.parametrize("value", ["1", "2.0", " 1.0", 1.0, True, None])
+def test_analysis_rejects_unsupported_explicit_schema_versions(analysis, value):
+    with pytest.raises(ValidationError, match="schema_version"):
+        with_fields(analysis, schema_version=value)
+    with pytest.raises(ValidationError, match="schema_version"):
+        wire = analysis.model_dump(mode="json") | {"schema_version": value}
+        AnalysisResult.model_validate_json(json.dumps(wire))
+
+
+def test_analysis_round_trips_extended_context_and_protects_its_repr(analysis):
+    wire = analysis.model_dump(mode="json")
+    wire["input"]["context"].update(
+        organization_id="SYNTHETIC_ORGANIZATION",
+        session_id="SYNTHETIC_SESSION",
+        destination_id="SYNTHETIC_DESTINATION",
+        received_at="2026-12-01T02:15:00.25+09:00",
+    )
+    wire["entities"][0]["identifiers"][0]["issuer"] = "SYNTHETIC_ISSUER"
+
+    result = AnalysisResult.model_validate_json(json.dumps(wire))
+    context = result.input.context
+
+    assert context.organization_id == "SYNTHETIC_ORGANIZATION"
+    assert context.session_id == "SYNTHETIC_SESSION"
+    assert context.destination_id == "SYNTHETIC_DESTINATION"
+    assert context.received_at == datetime(2026, 11, 30, 17, 15, 0, 250000, tzinfo=UTC)
+    assert result.entities[0].identifiers[0].issuer == "SYNTHETIC_ISSUER"
+    assert AnalysisResult.model_validate_json(result.model_dump_json()) == result
+    assert "SYNTHETIC_" not in repr(result)
+    assert "received_at" not in repr(context)
 
 
 def test_status_distinguishes_empty_success_and_failed_analysis(analysis):
