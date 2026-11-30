@@ -13,17 +13,23 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-class SyntheticOutput(BaseModel):
+class SyntheticResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     answer: Literal["ok"]
+
+
+class SyntheticOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    result: SyntheticResult
 
 
 def test_local_ollama_structured_output():
     settings = OllamaSettings.from_env()
     request = LLMRequest(
         messages=(
-            LLMMessage(role="system", content='Return the JSON object {"answer":"ok"}.'),
+            LLMMessage(role="system", content='Return the JSON object {"result":{"answer":"ok"}}.'),
             LLMMessage(role="user", content="This is a synthetic connectivity check."),
         )
     )
@@ -31,7 +37,7 @@ def test_local_ollama_structured_output():
     async def run() -> None:
         async with OllamaClient(settings) as client:
             response = await client.generate(request, SyntheticOutput)
-        assert response.output.answer == "ok"
+        assert response.output.result.answer == "ok"
         assert response.metadata.model == settings.model
         assert 0 < response.metadata.elapsed_seconds <= settings.timeout_seconds
         assert response.metadata.input_tokens is not None and response.metadata.input_tokens > 0

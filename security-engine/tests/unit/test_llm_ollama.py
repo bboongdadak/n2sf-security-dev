@@ -9,7 +9,7 @@ from uuid import UUID
 
 import httpx
 import pytest
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from security_engine.core.llm import (
     LLMClient,
@@ -175,14 +175,70 @@ def test_generate_reuses_client_and_returns_metadata(caplog):
     assert FAKE_PRIVATE_VALUE not in caplog.text
 
 
+def test_chat_request_limit_uses_serialized_utf8_bytes_before_any_http_request():
+    limit = 128 * 1024
+    prefix = '한"\\\n' * 1024
+    paths = []
+    bodies = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if request.url.path == "/api/version":
+            return httpx.Response(200, json={"version": "0.40.19"})
+        bodies.append(request.content)
+        return httpx.Response(200, json=_chat_envelope(request))
+
+    def make_request(content: str) -> LLMRequest:
+        return LLMRequest(messages=(LLMMessage(role="user", content=content),))
+
+    async def run() -> None:
+        async with OllamaClient(OllamaSettings(), transport=httpx.MockTransport(handle)) as client:
+            await client.generate(make_request(prefix), Output)
+            content_at_limit = prefix + "x" * (limit - len(bodies[0]))
+            result = await client.generate(make_request(content_at_limit), Output)
+            assert result.output.number == 7
+            assert len(bodies[1]) == limit
+            assert "한".encode() in bodies[1]
+            assert b"\\n" in bodies[1]
+            assert json.loads(bodies[1])["messages"][0]["content"] == content_at_limit
+
+            paths.clear()
+            with pytest.raises(LLMRequestError):
+                await client.generate(make_request(content_at_limit + "x"), Output)
+            assert paths == []
+
+    asyncio.run(run())
+
+
+def test_chat_request_limit_includes_response_schema():
+    class LargeSchemaOutput(BaseModel):
+        value: str = Field(description=FAKE_PRIVATE_VALUE + "x" * (128 * 1024))
+
+    def handle(_request: httpx.Request) -> httpx.Response:
+        pytest.fail("An oversized request must be rejected before any HTTP access")
+
+    async def run() -> None:
+        async with OllamaClient(OllamaSettings(), transport=httpx.MockTransport(handle)) as client:
+            with pytest.raises(LLMRequestError) as raised:
+                await client.generate(REQUEST, LargeSchemaOutput)
+        assert raised.value.__context__ is None
+        assert FAKE_PRIVATE_VALUE not in "".join(traceback.format_exception(raised.value))
+
+    asyncio.run(run())
+
+
 def test_typed_json_output_invokes_caller_validator_once():
     class Choice(StrEnum):
         READY = "ready"
+
+    class Details(BaseModel):
+        labels: dict[str, int]
 
     class TypedOutput(BaseModel):
         identifier: UUID
         choice: Choice
         counts: tuple[int, ...]
+        details: Details
 
         @model_validator(mode="after")
         def increment_count(self) -> Self:
@@ -190,7 +246,14 @@ def test_typed_json_output_invokes_caller_validator_once():
             return self
 
     identifier = UUID("12345678-1234-4321-abcd-1234567890ab")
-    content = json.dumps({"identifier": str(identifier), "choice": "ready", "counts": [1]})
+    content = json.dumps(
+        {
+            "identifier": str(identifier),
+            "choice": "ready",
+            "counts": [1],
+            "details": {"labels": {"synthetic-label": 3}},
+        }
+    )
 
     def handle(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -203,9 +266,54 @@ def test_typed_json_output_invokes_caller_validator_once():
             assert result.output.identifier == identifier
             assert result.output.choice is Choice.READY
             assert result.output.counts == (1, 2)
+            assert result.output.details.labels == {"synthetic-label": 3}
             assert result.metadata.input_tokens is None
             assert result.metadata.output_tokens is None
             assert result.metadata.total_duration_ns is None
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("root_extra", "nested_extra", "extra_at_root"),
+    [
+        (None, None, True),
+        ("allow", None, True),
+        (None, None, False),
+        (None, "allow", False),
+        (None, "ignore", False),
+    ],
+    ids=["root-default", "root-allow", "nested-default", "nested-allow", "nested-ignore"],
+)
+def test_rejects_undeclared_fields_at_each_response_model_level(
+    root_extra, nested_extra, extra_at_root
+):
+    class Details(BaseModel):
+        model_config = ConfigDict(extra=nested_extra)
+
+        quantity: int
+
+    class NestedOutput(BaseModel):
+        model_config = ConfigDict(extra=root_extra)
+
+        details: tuple[Details, ...]
+
+    details = {"quantity": 7}
+    output = {"details": [details]}
+    target = output if extra_at_root else details
+    target[FAKE_PRIVATE_VALUE] = 1
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        message = {"role": "assistant", "content": json.dumps(output)}
+        return httpx.Response(200, json=_chat_envelope(request, message=message))
+
+    async def run() -> None:
+        async with OllamaClient(OllamaSettings(), transport=_transport_for(handle)) as client:
+            with pytest.raises(LLMResponseError) as raised:
+                await client.generate(REQUEST, NestedOutput)
+        assert raised.value.stage == "schema"
+        assert raised.value.__context__ is None
+        assert FAKE_PRIVATE_VALUE not in "".join(traceback.format_exception(raised.value))
 
     asyncio.run(run())
 
@@ -412,6 +520,7 @@ def test_total_deadline_takes_priority_over_synchronous_validation_failure(monke
 
         class InvalidOutput(BaseModel):
             value: str
+            number: int
 
             @model_validator(mode="after")
             def reject(self) -> Self:

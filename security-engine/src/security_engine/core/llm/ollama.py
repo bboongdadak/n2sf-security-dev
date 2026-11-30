@@ -28,6 +28,7 @@ from .errors import (
 from .models import LLMMetadata, LLMRequest, LLMResponse
 
 _OLLAMA_VERSION = "0.40.19"
+_MAX_REQUEST_BYTES = 128 * 1024
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _LOCAL_URL = re.compile(r"http://(?:127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?/?")
 _MODEL_PART = r"[A-Za-z0-9_][A-Za-z0-9_.-]*"
@@ -157,10 +158,13 @@ def _encode_chat_request(model: str, request: LLMRequest, response_model: type[B
             "shift": False,
             "options": {"num_gpu": 0, "num_ctx": 4096, "num_predict": 512, "temperature": 0},
         }
-        return json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     except Exception:
         # Caller-provided schema generation can raise arbitrary exceptions.
         pass
+    else:
+        if len(body) <= _MAX_REQUEST_BYTES:
+            return body
     raise LLMRequestError()
 
 
@@ -214,7 +218,7 @@ def _validate_output[OutputT: BaseModel](content: str, response_model: type[Outp
     # Check duplicate keys before retaining Pydantic's JSON-mode type semantics.
     _parse_json(content, "json")
     try:
-        return response_model.model_validate_json(content, strict=True)
+        return response_model.model_validate_json(content, strict=True, extra="forbid")
     except Exception:
         # Validators supplied by callers may include model output in their errors.
         pass
