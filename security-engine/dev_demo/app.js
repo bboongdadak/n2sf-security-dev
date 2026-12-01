@@ -227,7 +227,7 @@ async function loadConfig() {
     updateForm();
   } catch {
     setState("failed", "연결 오류");
-    setError("모델 목록을 불러오지 못했습니다. Playground 서버를 확인한 뒤 페이지를 새로고침하세요.");
+    setError("모델 목록을 불러오지 못했습니다. Developer Demo 서버를 확인한 뒤 페이지를 새로고침하세요.");
   }
 }
 

@@ -37,19 +37,19 @@ class MemoryConnection:
 
 
 @pytest.fixture
-def playground(monkeypatch):
+def dev_demo(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    return importlib.import_module("serve_playground")
+    return importlib.import_module("serve_dev_demo")
 
 
 @pytest.fixture
-def server(playground, monkeypatch):
+def server(dev_demo, monkeypatch):
     def init(http_server, address, handler):
         http_server.server_address = address
         http_server.server_port = address[1]
 
-    monkeypatch.setattr(playground.ThreadingHTTPServer, "__init__", init)
-    return playground.PlaygroundServer(settings=OllamaSettings())
+    monkeypatch.setattr(dev_demo.ThreadingHTTPServer, "__init__", init)
+    return dev_demo.DevDemoServer(settings=OllamaSettings())
 
 
 def http(server, target, *, method="GET", fields=(), body=b"", host=None):
@@ -57,8 +57,8 @@ def http(server, target, *, method="GET", fields=(), body=b"", host=None):
     request = f"{method} {target} HTTP/1.1\r\n"
     request += "".join(f"{name}: {value}\r\n" for name, value in [*host, *fields]) + "\r\n"
     connection = MemoryConnection(request.encode("ascii") + body)
-    server_module = importlib.import_module("serve_playground")
-    server_module.PlaygroundHandler(connection, ("127.0.0.1", 1), server)
+    server_module = importlib.import_module("serve_dev_demo")
+    server_module.DevDemoHandler(connection, ("127.0.0.1", 1), server)
     head, _, payload = connection.response.getvalue().partition(b"\r\n\r\n")
     status_line, *lines = head.decode("ascii").split("\r\n")
     headers = dict(line.split(": ", 1) for line in lines)
@@ -86,7 +86,7 @@ def parse_events(response):
     return [json.loads(line) for line in body.splitlines()]
 
 
-def mock_ollama(playground, monkeypatch, output=EMPTY):
+def mock_ollama(dev_demo, monkeypatch, output=EMPTY):
     requests = []
 
     async def respond(request):
@@ -111,7 +111,7 @@ def mock_ollama(playground, monkeypatch, output=EMPTY):
         )
 
     monkeypatch.setattr(
-        playground,
+        dev_demo,
         "OllamaClient",
         lambda settings: OllamaClient(settings, transport=httpx.MockTransport(respond)),
     )
@@ -138,7 +138,7 @@ def test_loopback_default_config_and_http_policy(server):
     assert any(case["id"] == "phase55-dev-mixed-operation" for case in new_cases)
     assert config["models"][0]["id"] == OllamaSettings().model
     assert config["models"][1]["id"] == "qwen3:1.7b-q4_K_M"
-    assert http(server, "/scripts/serve_playground.py")[0] == 404
+    assert http(server, "/scripts/serve_dev_demo.py")[0] == 404
     assert http(server, "/api/analyze", method="OPTIONS")[0] == 405
 
 
@@ -188,17 +188,17 @@ def test_malformed_request_returns_static_errors(server, fields, data, status, c
     assert json.loads(body) == {"type": "error", "code": code}
 
 
-def test_request_header_size_is_bounded(playground, server):
+def test_request_header_size_is_bounded(dev_demo, server):
     status, _, body = http(
-        server, "/api/config", fields=[("X-Synthetic", "a" * playground.MAX_HEADER_BYTES)]
+        server, "/api/config", fields=[("X-Synthetic", "a" * dev_demo.MAX_HEADER_BYTES)]
     )
     assert status == 431
     assert json.loads(body)["code"] == "invalid_request"
 
 
-def test_request_body_deadline_is_measured_from_the_headers(playground, monkeypatch, server):
-    times = iter((0.0, 0.0, playground.REQUEST_SECONDS + 0.1))
-    monkeypatch.setattr(playground, "monotonic", times.__next__)
+def test_request_body_deadline_is_measured_from_the_headers(dev_demo, monkeypatch, server):
+    times = iter((0.0, 0.0, dev_demo.REQUEST_SECONDS + 0.1))
+    monkeypatch.setattr(dev_demo, "monotonic", times.__next__)
     status, _, body = post(server)
     assert status == 408
     assert json.loads(body)["code"] == "request_timeout"
@@ -222,19 +222,19 @@ def test_request_body_deadline_is_measured_from_the_headers(playground, monkeypa
     ],
 )
 def test_invalid_analysis_fields_do_not_call_the_model(
-    playground, monkeypatch, server, params, status, code
+    dev_demo, monkeypatch, server, params, status, code
 ):
-    requests = mock_ollama(playground, monkeypatch)
+    requests = mock_ollama(dev_demo, monkeypatch)
     actual, _, data = post(server, **params)
     assert actual == status
     assert json.loads(data)["code"] == code
     assert not requests
 
 
-def test_ready_progress_actual_response_and_raw_opt_in(playground, monkeypatch, server, capsys):
+def test_ready_progress_actual_response_and_raw_opt_in(dev_demo, monkeypatch, server, capsys):
     raw_name = "<script>synthetic marker</script>"
     output = {**EMPTY, "entities": [{"name": raw_name, "type": "department"}]}
-    requests = mock_ollama(playground, monkeypatch, output)
+    requests = mock_ollama(dev_demo, monkeypatch, output)
     without_raw = parse_events(post(server, case_id="dev-operation"))[-1]
     assert without_raw["raw_enabled"] is False
     assert "raw" not in without_raw["trace"]["chunks"][0]
@@ -262,7 +262,7 @@ def test_ready_progress_actual_response_and_raw_opt_in(playground, monkeypatch, 
     assert not logs.out and not logs.err
 
 
-def test_source_and_exact_normalized_integers_are_data(playground, monkeypatch, server):
+def test_source_and_exact_normalized_integers_are_data(dev_demo, monkeypatch, server):
     subject = "모의물결사업"
     amount = "999999999999999999억원"
     evidence = f"{subject}의 예산은 {amount}이다."
@@ -281,7 +281,7 @@ def test_source_and_exact_normalized_integers_are_data(playground, monkeypatch, 
             }
         ],
     }
-    mock_ollama(playground, monkeypatch, output)
+    mock_ollama(dev_demo, monkeypatch, output)
     text = f"<em>합성 문장.</em>\n\n{evidence}"
     report = parse_events(post(server, text=text))[-1]
     assert report["result"]["input"]["text"] == text
@@ -298,8 +298,8 @@ def test_source_and_exact_normalized_integers_are_data(playground, monkeypatch, 
     assert report["display_values"]["normalizations"] == [str(expected)]
 
 
-def test_analysis_progress_reflects_only_sequential_generation(playground, monkeypatch, server):
-    requests = mock_ollama(playground, monkeypatch)
+def test_analysis_progress_reflects_only_sequential_generation(dev_demo, monkeypatch, server):
+    requests = mock_ollama(dev_demo, monkeypatch)
     text = server.cases["public-long"].text
     events = parse_events(post(server, text=text))
     report = events[-1]
@@ -311,7 +311,7 @@ def test_analysis_progress_reflects_only_sequential_generation(playground, monke
     ]
 
 
-def test_only_one_analysis_can_run_and_the_slot_is_reusable(playground, monkeypatch, server):
+def test_only_one_analysis_can_run_and_the_slot_is_reusable(dev_demo, monkeypatch, server):
     entered = Event()
     release = Event()
 
@@ -320,7 +320,7 @@ def test_only_one_analysis_can_run_and_the_slot_is_reusable(playground, monkeypa
         assert release.wait(3)
         return EMPTY
 
-    requests = mock_ollama(playground, monkeypatch, respond)
+    requests = mock_ollama(dev_demo, monkeypatch, respond)
     with ThreadPoolExecutor(max_workers=1) as executor:
         first = executor.submit(post, server)
         try:
@@ -340,9 +340,9 @@ def test_only_one_analysis_can_run_and_the_slot_is_reusable(playground, monkeypa
     ("text", "expected"), [("모형의 합성 문장이다.", "failed"), ("192.0.2.34 주소다.", "partial")]
 )
 def test_ollama_failure_preserves_real_analysis_status(
-    playground, monkeypatch, server, text, expected
+    dev_demo, monkeypatch, server, text, expected
 ):
-    mock_ollama(playground, monkeypatch, httpx.Response(503))
+    mock_ollama(dev_demo, monkeypatch, httpx.Response(503))
     events = parse_events(post(server, text=text))
     assert [event.get("stage", event["type"]) for event in events] == ["started", "llm", "result"]
     report = events[-1]
@@ -351,7 +351,7 @@ def test_ollama_failure_preserves_real_analysis_status(
     assert report["trace"]["chunks"][0]["error"] == "llm_processing_error"
 
 
-def test_analysis_deadline_emits_sanitized_error_and_releases_lock(playground, monkeypatch, server):
+def test_analysis_deadline_emits_sanitized_error_and_releases_lock(dev_demo, monkeypatch, server):
     cancelled = Event()
 
     async def slow():
@@ -360,19 +360,19 @@ def test_analysis_deadline_emits_sanitized_error_and_releases_lock(playground, m
         finally:
             cancelled.set()
 
-    mock_ollama(playground, monkeypatch, slow)
-    monkeypatch.setattr(playground, "ANALYSIS_SECONDS", 0.05)
+    mock_ollama(dev_demo, monkeypatch, slow)
+    monkeypatch.setattr(dev_demo, "ANALYSIS_SECONDS", 0.05)
     events = parse_events(post(server))
     assert events[-1] == {"type": "error", "code": "analysis_timeout"}
     assert cancelled.is_set()
     assert not server.analysis_lock.locked()
 
 
-def test_unexpected_error_is_sanitized(playground, monkeypatch, server, capsys):
+def test_unexpected_error_is_sanitized(dev_demo, monkeypatch, server, capsys):
     async def fail():
         raise RuntimeError("synthetic private marker")
 
-    mock_ollama(playground, monkeypatch, fail)
+    mock_ollama(dev_demo, monkeypatch, fail)
     events = parse_events(post(server))
     assert events[-1] == {"type": "error", "code": "analysis_error"}
     assert "synthetic private marker" not in str(events)

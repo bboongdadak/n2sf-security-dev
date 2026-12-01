@@ -1,4 +1,4 @@
-"""Serve Playground and stream a local information analysis."""
+"""Serve Developer Demo and stream a local information analysis."""
 
 import asyncio
 import json
@@ -52,7 +52,7 @@ ASSETS = {
     "/style.css": ("style.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
 }
-PLAYGROUND = Path(__file__).resolve().parents[1] / "playground"
+DEV_DEMO = Path(__file__).resolve().parents[1] / "dev_demo"
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -182,13 +182,13 @@ class ClientDisconnected(Exception):
     pass
 
 
-class PlaygroundServer(ThreadingHTTPServer):
+class DevDemoServer(ThreadingHTTPServer):
     def __init__(self, port: int = PORT, *, settings: OllamaSettings | None = None) -> None:
         self.settings = OllamaSettings.from_env() if settings is None else settings
         development = (case for case in load_phase55_cases() if case.split == "phase55-development")
         self.cases = {case.id: case for case in (*load_cases(), *development)}
         self.analysis_lock = Lock()
-        super().__init__((HOST, port), PlaygroundHandler)
+        super().__init__((HOST, port), DevDemoHandler)
         self.host = f"{HOST}:{self.server_port}"
         self.origin = f"http://{self.host}"
 
@@ -197,8 +197,8 @@ class PlaygroundServer(ThreadingHTTPServer):
         pass
 
 
-class PlaygroundHandler(BaseHTTPRequestHandler):
-    server: PlaygroundServer
+class DevDemoHandler(BaseHTTPRequestHandler):
+    server: DevDemoServer
 
     def setup(self) -> None:
         super().setup()
@@ -265,7 +265,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.OK, "application/json", _encode(config))
         elif self.path in ASSETS:
             filename, content_type = ASSETS[self.path]
-            self._send(HTTPStatus.OK, content_type, (PLAYGROUND / filename).read_bytes())
+            self._send(HTTPStatus.OK, content_type, (DEV_DEMO / filename).read_bytes())
         else:
             self._error(HTTPStatus.NOT_FOUND, "not_found")
 
@@ -405,11 +405,11 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     try:
-        server = PlaygroundServer()
+        server = DevDemoServer()
     except (OSError, LLMConfigurationError):
-        message = "Playground startup failed. Check the local port and LLM settings."
+        message = "Developer Demo startup failed. Check the local port and LLM settings."
         raise SystemExit(message) from None
-    print(f"N2SF Playground · {server.origin}", flush=True)
+    print(f"Developer Demo: {server.origin}", flush=True)
     with server:
         try:
             server.serve_forever()

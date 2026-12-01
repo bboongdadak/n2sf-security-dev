@@ -52,21 +52,23 @@
 - [x] Phase 4 합성 회귀, MockTransport 오류·부분 실패와 HTML·SVG 이스케이프 검증
 - [x] [시연 및 평가 실행 가이드](extraction-guide.md)
 - [x] 실제 Ollama CPU에서 통합 2개 및 합성 31개 순차 검증. 최종 13개의 상태 포함 주장 F1 51.9% / 72.7% ([평가 결과](extraction-evaluation.md#실제-cpu-ollama-결과))
-- [x] [루프백 Playground](extraction-guide.md#브라우저-playground)와 동일 호출 검증 비교 구현. 기본 pytest 351개와 실제 Ollama Playground HTTP 통합 2개 통과. Chrome에서 실제 분석 진행·결과, 관계 그래프, JSON 복사, 초기화, 마크업 안전 표시 검증
+- [x] [루프백 Playground](extraction-guide.md#브라우저-developer-demo)와 동일 호출 검증 비교 구현. 기본 pytest 351개와 실제 Ollama Playground HTTP 통합 2개 통과. Chrome에서 실제 분석 진행·결과, 관계 그래프, JSON 복사, 초기화, 마크업 안전 표시 검증
 - [x] 용도·방향 조사까지 포함된 원시 이름을 관계의 주체로 확정하는 경우 보완 및 검증
 - [x] 공통 분석 모듈의 통합 검증 및 잔여 결함 보완 기록 ([분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md))
 
-## Phase 5.5. 분석 정확도와 Playground
+## Phase 5.5. 분석 정확도와 Developer Demo
 
 - [x] [선행연구](phase-5-5-research.md)와 절·논항 검증 설계
 - [x] 복합절의 긍정·부정, 생략 논항, 귀속이 명시된 속성 및 진단 상세화
 - [x] Playground의 반응형 개요·원문 근거·방향 그래프·표·진단·JSON
 - [x] 실제 Ollama와 Chrome, 동일 응답 재생 및 재호출 비교, 독립 코드 검토와 수정 ([Phase 5.5 평가](phase-5-5-evaluation.md))
-- [x] Playground 직접 입력과 결과 중심 UI 검증. Chrome 390·768·1280·1920·2560·3840px에서 빈 화면, 개요 및 방향 그래프 확인. 실제 Ollama 두 모델, 그래프 선택·원문 근거·진단·JSON, 입력 한도와 오류 처리 검증 및 독립 재검토 완료. pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check` 통과. [실행 가이드](extraction-guide.md#브라우저-playground)
+- [x] Playground 직접 입력과 결과 중심 UI 검증. Chrome 390·768·1280·1920·2560·3840px에서 빈 화면, 개요 및 방향 그래프 확인. 실제 Ollama 두 모델, 그래프 선택·원문 근거·진단·JSON, 입력 한도와 오류 처리 검증 및 독립 재검토 완료. pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check` 통과. [실행 가이드](extraction-guide.md#브라우저-developer-demo)
 
 - [x] Playground의 페이지·탭 제목을 Developer Demo로 정리하고 상단 루프백 배지를 제거했다. HTTP 응답의 HTML과 기존 루프백 보안 검증을 확인했다. 독립 검토, pytest 385개, Ruff 린트·포맷 검사를 통과했다.
 
 - [x] Developer Demo의 분석 전 화면 높이 대응을 개선했다. Chrome 100%에서 1280 × 720부터 3840 × 2160까지 지정한 다섯 뷰포트와 각 높이를 120px 줄인 콘텐츠 영역에서 세로 스크롤 없이 입력창, 두 버튼과 패널 하단을 확인했다. 80%·125% 배율 및 모바일, 낮은 화면의 스크롤과 실제 Ollama 분석 결과의 관계 그래프·진단·JSON을 검증했다. 독립 검토, pytest 385개 및 Ruff 린트·포맷 검사를 통과했다.
+
+- [x] Developer Demo의 실행 파일, 정적 리소스 경로, 테스트 및 실행 가이드 명칭을 통일했다. 루프백 서버의 시작 출력, Chrome 100% 배치와 Qwen3 두 모델의 실제 분석, 관계 그래프·근거·진단·JSON을 확인했다. 독립 검토, pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [실행 가이드](extraction-guide.md#브라우저-developer-demo)
 
 ## Phase 6. 정보 결합 위험 탐지
 
@@ -81,4 +83,4 @@
 
 ## Current Task
 
-Phase 5.5 구현과 Playground 최종 UI 검증을 마쳤다. [공통 정보 분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md)
+Phase 5.5 구현과 Developer Demo 최종 UI 검증을 마쳤다. [공통 정보 분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md)

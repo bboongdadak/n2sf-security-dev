@@ -2,16 +2,16 @@
 
 Python 3.12와 기존 `uv` 환경을 사용한다. 실제 추론은 Phase 4가 지원하는 루프백 Ollama 0.40.19와 로컬에 설치된 모델을 사용한다. 기본 모델은 `qwen3:4b-instruct-2507-q4_K_M`이다. 분할별 호출은 순차로 실행하고 CPU를 사용한다. 모델과 서버 주소는 기존 `OllamaSettings`의 환경변수로 조정할 수 있다. [LLM 환경변수](llm.md#환경변수와-타임아웃)
 
-## 브라우저 Playground
+## 브라우저 Developer Demo
 
-로컬 Ollama를 실행하고 모델을 설치한 환경에서 Playground를 시작한다.
+로컬 Ollama를 실행하고 모델을 설치한 환경에서 Developer Demo를 시작한다.
 
 ```bash
 cd security-engine
-uv run python scripts/serve_playground.py
+uv run python scripts/serve_dev_demo.py
 ```
 
-같은 컴퓨터의 브라우저에서 Playground를 열고 Qwen3 4B 또는 1.7B를 선택한다. 분석할 원문을 직접 입력한 뒤 **분석 실행**을 누른다. 넓은 화면에서는 입력과 결과가 약 35:65로 배치되고 좁은 화면에서는 결과가 입력 아래에 표시된다. [Playground 열기](http://127.0.0.1:8080/)
+같은 컴퓨터의 브라우저에서 Developer Demo를 열고 Qwen3 4B 또는 1.7B를 선택한다. 분석할 원문을 직접 입력한 뒤 **분석 실행**을 누른다. 넓은 화면에서는 입력과 결과가 약 35:65로 배치되고 좁은 화면에서는 결과가 입력 아래에 표시된다. [Developer Demo 열기](http://127.0.0.1:8080/)
 
 실행 중에는 서버가 보낸 실제 단계와 경과 시간을 표시한다. 기본 결과 탭인 **개요**에서 개체·속성·관계 수, 성공·부분 성공·실패 상태, 제외·미해결 기록과 실행 지표를 확인할 수 있다. 진단의 정확한 원문 범위는 분석기가 기록한 경우에 표시된다. 관계 그래프에서는 개체나 방향 관계를 선택해 상세 정보와 원문 근거를 열 수 있다. 확대·축소·화면 맞춤·전체 화면도 지원한다. JSON 탭은 원본 직렬화 문자열의 구문 강조, 검색, 접기와 복사를 지원한다.
 
@@ -64,7 +64,7 @@ uv run ruff format --check .
 git diff --check
 
 N2SF_RUN_OLLAMA_INTEGRATION=1 uv run pytest -v tests/integration
-N2SF_RUN_PLAYGROUND_INTEGRATION=1 uv run pytest -v tests/integration/test_playground_ollama.py
+N2SF_RUN_DEV_DEMO_INTEGRATION=1 uv run pytest -v tests/integration/test_dev_demo_ollama.py
 uv run python scripts/evaluate_extraction.py --split final --output /tmp/n2sf-phase5-final.json
 uv run python scripts/evaluate_extraction.py --split legacy --output /tmp/n2sf-phase5-legacy.json
 ```

@@ -12,16 +12,16 @@ import pytest
 from security_engine.core.models import AnalysisResult
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("N2SF_RUN_PLAYGROUND_INTEGRATION") != "1",
-    reason="Enable N2SF_RUN_PLAYGROUND_INTEGRATION=1 with both models installed in local Ollama",
+    os.environ.get("N2SF_RUN_DEV_DEMO_INTEGRATION") != "1",
+    reason="Enable N2SF_RUN_DEV_DEMO_INTEGRATION=1 with both models installed in local Ollama",
 )
 
 
 @pytest.fixture
 def server(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
-    playground = importlib.import_module("serve_playground")
-    with playground.PlaygroundServer(0) as http_server:
+    dev_demo = importlib.import_module("serve_dev_demo")
+    with dev_demo.DevDemoServer(0) as http_server:
         worker = Thread(target=http_server.serve_forever, kwargs={"poll_interval": 0.05})
         worker.start()
         try:
@@ -35,7 +35,7 @@ def server(monkeypatch):
     ("model", "raw_enabled"),
     [("qwen3:4b-instruct-2507-q4_K_M", True), ("qwen3:1.7b-q4_K_M", False)],
 )
-def test_synthetic_playground_request_uses_real_local_ollama(server, model, raw_enabled):
+def test_synthetic_dev_demo_request_uses_real_local_ollama(server, model, raw_enabled):
     assert server.server_address == ("127.0.0.1", server.server_port)
     client = HTTPConnection(*server.server_address, timeout=190)
     try:
