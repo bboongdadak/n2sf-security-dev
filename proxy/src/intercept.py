@@ -5,24 +5,21 @@ import math
 import os
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
 from mitmproxy import http
 
-from contracts import ChatRequest, DecisionRequest, DecisionResponse
+from contracts import DecisionRequest, DecisionResponse
+from provider_adapter import LocalChatAdapter
 
-TARGET_HOST = "127.0.0.1"
-TARGET_PORT = 18000
-TARGET_PATH = "/chat"
-DESTINATION = f"http://{TARGET_HOST}:{TARGET_PORT}{TARGET_PATH}"
 PENDING_EVENT_KEY = "n2sf_pending_history"
 logger = logging.getLogger(__name__)
 
 
 class Interception:
     def __init__(self) -> None:
+        self.adapter = LocalChatAdapter()
         self.engine_url = os.getenv(
             "ENGINE_DECISION_URL", "http://127.0.0.1:18001/decisions"
         )
@@ -32,35 +29,24 @@ class Interception:
 
         self.history_path = Path(os.getenv("HISTORY_EVENTS_PATH", "history_events.jsonl"))
 
-    @staticmethod
-    def matches_target(request: http.Request) -> bool:
-        return (
-            request.scheme == "http"
-            and request.host == TARGET_HOST
-            and request.port == TARGET_PORT
-            and request.method == "POST"
-            and urlsplit(request.path).path == TARGET_PATH
-        )
-
     def requestheaders(self, flow: http.HTTPFlow) -> None:
-        if self.matches_target(flow.request):
+        if self.adapter.matches(flow.request):
             flow.request.stream = False
 
     async def request(self, flow: http.HTTPFlow) -> None:
-        if not self.matches_target(flow.request):
+        if not self.adapter.matches(flow.request):
             return
 
         request_id = uuid4().hex
         try:
-            payload = flow.request.json()
-            chat = ChatRequest.model_validate(payload)
+            chat, payload = self.adapter.extract(flow.request)
         except (TypeError, ValueError, RecursionError):
             self.stop_request(flow, request_id, 400, "invalid_request")
             return
 
         request = DecisionRequest(
             request_id=request_id,
-            destination=DESTINATION,
+            destination=self.adapter.destination,
             prompt=chat.prompt,
             conversation_id=chat.conversation_id,
         )
@@ -79,17 +65,15 @@ class Interception:
             return
 
         if decision.action == "MASK":
-            payload["prompt"] = decision.masked_prompt
             try:
-                flow.request.content = json.dumps(payload, allow_nan=False).encode("utf-8")
+                self.adapter.replace_prompt(flow.request, payload, decision.masked_prompt)
             except (ValueError, RecursionError):
                 self.stop_request(flow, request_id, 503, "mask_rewrite_failed", decision.action)
                 return
-            flow.request.headers["Content-Type"] = "application/json"
 
         flow.metadata[PENDING_EVENT_KEY] = {
             "request_id": request_id,
-            "destination": DESTINATION,
+            "destination": self.adapter.destination,
             "decision": decision.action,
             "reason_code": decision.reason_code,
         }
@@ -123,7 +107,7 @@ class Interception:
         )
         self.record_event(
             request_id=request_id,
-            destination=DESTINATION,
+            destination=self.adapter.destination,
             decision=decision,
             reason_code=reason_code,
             outcome="NOT_FORWARDED",
