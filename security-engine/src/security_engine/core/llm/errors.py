@@ -2,6 +2,8 @@
 
 from typing import Literal
 
+from .models import LLMMetadata
+
 
 class LLMError(Exception):
     """Base exception for LLM operations."""
@@ -51,10 +53,20 @@ class LLMHTTPError(LLMError):
 class LLMResponseError(LLMError):
     _message = "Internal LLM response failed validation."
 
-    def __init__(self, stage: Literal["envelope", "json", "schema"]) -> None:
+    def __init__(
+        self,
+        stage: Literal["envelope", "json", "schema"],
+        *,
+        metadata: LLMMetadata | None = None,
+    ) -> None:
         super().__init__()
         self.stage = stage
+        self.metadata = metadata
 
 
 class LLMGenerationInterruptedError(LLMError):
     _message = "Internal LLM generation did not finish normally."
+
+    def __init__(self, *, metadata: LLMMetadata | None = None) -> None:
+        super().__init__()
+        self.metadata = metadata
