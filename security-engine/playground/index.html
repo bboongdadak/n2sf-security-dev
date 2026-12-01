@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>정보 분석 Playground · N2SF</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">N2SF <span class="brand-detail">Security Engine</span></div>
+      <span class="local">루프백 전용</span>
+    </div>
+  </header>
+  <main>
+    <h1>정보 분석 Playground</h1>
+
+    <div class="workspace">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <div class="panel-heading">
+          <h2 id="input-heading">분석 입력</h2>
+        </div>
+        <form id="analyze-form" autocomplete="off">
+          <div class="field">
+            <label for="model">분석 모델</label>
+            <select id="model" name="model" required disabled></select>
+          </div>
+          <div class="field">
+            <label for="source">분석할 원문</label>
+            <textarea id="source" name="source" rows="10" required spellcheck="false" aria-describedby="source-error"></textarea>
+            <p id="source-error" class="field-error" role="alert" hidden></p>
+          </div>
+          <div class="actions">
+            <button type="button" id="reset-button" class="button secondary">초기화</button>
+            <button type="submit" id="analyze" class="button primary" disabled>분석 실행</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-heading">
+        <div class="panel-heading">
+          <h2 id="result-heading">분석 결과</h2>
+          <span id="badge" class="badge" role="status" hidden></span>
+        </div>
+        <div id="run-summary" class="run-summary" hidden>
+          <p id="activity" role="status" hidden></p>
+          <dl id="run-metrics" class="metrics run-metrics" hidden>
+            <div id="elapsed-metric" hidden><dt>경과 시간</dt><dd id="elapsed" class="measure"></dd></div>
+            <div id="calls-metric" hidden><dt>LLM 호출</dt><dd id="calls" class="measure"></dd></div>
+            <div id="input-metric" hidden><dt>입력 토큰</dt><dd id="input-tokens" class="measure"></dd></div>
+            <div id="output-metric" hidden><dt>출력 토큰</dt><dd id="output-tokens" class="measure"></dd></div>
+            <div id="model-metric" class="model-metric" hidden><dt id="model-label">사용 모델</dt><dd id="active-model"></dd></div>
+          </dl>
+          <p id="error" class="run-error" role="alert" hidden></p>
+        </div>
+
+        <div id="result-content" hidden>
+          <div id="result-tabs" class="tabs" role="tablist" aria-label="분석 결과 보기">
+            <button type="button" id="tab-overview" role="tab" aria-selected="true" aria-controls="overview">개요</button>
+            <button type="button" id="tab-evidence" role="tab" aria-selected="false" aria-controls="source-evidence" tabindex="-1">원문 및 근거</button>
+            <button type="button" id="tab-graph" role="tab" aria-selected="false" aria-controls="graph-panel" tabindex="-1">관계 그래프</button>
+            <button type="button" id="tab-claims" role="tab" aria-selected="false" aria-controls="claims" tabindex="-1">속성 및 관계</button>
+            <button type="button" id="tab-validation" role="tab" aria-selected="false" aria-controls="validation" tabindex="-1">검증 및 진단</button>
+            <button type="button" id="tab-json" role="tab" aria-selected="false" aria-controls="json" tabindex="-1">JSON</button>
+          </div>
+          <div id="overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+            <section aria-labelledby="overview-heading">
+              <h3 id="overview-heading">추출 및 검증 집계</h3>
+              <dl class="metrics result-metrics">
+                <div><dt>개체</dt><dd id="overview-entity-count" class="measure">0</dd></div>
+                <div><dt>속성</dt><dd id="overview-attribute-count" class="measure">0</dd></div>
+                <div><dt>관계</dt><dd id="overview-relation-count" class="measure">0</dd></div>
+                <div><dt title="검증된 개체와 속성 및 관계의 합계">검증 통과</dt><dd id="verified-count" class="measure">0</dd></div>
+                <div><dt>제외·미해결 기록</dt><dd id="held-count" class="measure">0</dd></div>
+              </dl>
+            </section>
+            <section aria-labelledby="overview-diagnostic-heading">
+              <h3 id="overview-diagnostic-heading">검증 요약</h3>
+              <div id="overview-diagnostics"></div>
+            </section>
+          </div>
+          <div id="source-evidence" class="tab-panel" role="tabpanel" aria-labelledby="tab-evidence" tabindex="0" hidden>
+            <section>
+              <div class="section-heading"><h3>분석 원문</h3><button id="reset-evidence" type="button" class="button secondary small" hidden>전체 근거 표시</button></div>
+              <p id="evidence-selection" class="context" role="status" hidden></p>
+              <pre id="evidence" class="evidence"></pre>
+              <p class="legend"><span class="swatch" aria-hidden="true"></span> 검증된 원문 구간. 위치는 Unicode 문자 기준이며 끝 위치는 포함하지 않습니다.</p>
+            </section>
+            <section><h3>개체 <span id="entity-count" class="count"></span></h3><div id="entities"></div></section>
+          </div>
+          <div id="graph-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-graph" tabindex="0" hidden>
+            <section id="graph-workbench">
+              <div class="section-heading graph-heading">
+                <h3>관계 그래프</h3>
+                <div class="graph-controls" role="group" aria-label="그래프 보기 조절">
+                  <button id="graph-zoom-out" type="button" class="button secondary small" aria-label="축소" title="축소">−</button>
+                  <output id="graph-zoom" class="measure" aria-label="화면 맞춤 대비 배율">100%</output>
+                  <button id="graph-zoom-in" type="button" class="button secondary small" aria-label="확대" title="확대">+</button>
+                  <button id="graph-fit" type="button" class="button secondary small">화면 맞춤</button>
+                  <button id="graph-fullscreen" type="button" class="button secondary small">전체 화면</button>
+                </div>
+              </div>
+              <p id="graph-ui-status" class="context" role="status" hidden></p>
+              <p id="graph-note" class="context" hidden></p>
+              <div id="graph" class="graph"></div>
+              <p id="graph-legend" class="legend" hidden>→ 관계 방향 · 실선 긍정 · 파선 부정 · 간선의 상태 표기로 확실성과 가정을 확인할 수 있습니다.</p>
+              <details id="graph-inspector" class="disclosure" open>
+                <summary>선택 상세</summary>
+                <div id="graph-detail" aria-live="polite"></div>
+              </details>
+            </section>
+          </div>
+          <div id="claims" class="tab-panel" role="tabpanel" aria-labelledby="tab-claims" tabindex="0" hidden>
+            <section><h3>관계 <span id="relation-count" class="count"></span></h3><div id="relations"></div></section>
+            <section><h3>속성 <span id="attribute-count" class="count"></span></h3><div id="attributes"></div></section>
+          </div>
+          <div id="validation" class="tab-panel" role="tabpanel" aria-labelledby="tab-validation" tabindex="0" hidden>
+            <section><h3>보류·제외 및 복구</h3><div id="rejections"></div></section>
+            <section><h3>분석 단계</h3><div id="stages" class="stages"></div></section>
+            <section><h3>분할 및 모델 호출 기록</h3><div id="chunks"></div></section>
+            <details class="disclosure"><summary>규칙 기반 탐지</summary><div id="rules"></div></details>
+            <details class="disclosure"><summary>정규화 전후</summary><div id="normalizations"></div></details>
+          </div>
+          <div id="json" class="tab-panel" role="tabpanel" aria-labelledby="tab-json" tabindex="0" hidden>
+            <section>
+              <div class="section-heading json-heading">
+                <h3>AnalysisResult JSON</h3>
+                <button type="button" id="copy" class="button secondary small">JSON 복사</button>
+              </div>
+              <div class="json-controls">
+                <label for="json-search">JSON 검색</label>
+                <input type="search" id="json-search" autocomplete="off" spellcheck="false" placeholder="키 또는 값">
+                <p id="json-match-count" class="context" role="status"></p>
+              </div>
+              <p id="copy-status" class="context" role="status" hidden></p>
+              <textarea id="copy-fallback" aria-label="복사용 원본 JSON" readonly hidden></textarea>
+              <div id="json-output" class="json-output json-tree" role="region" aria-label="JSON 결과" tabindex="0"></div>
+            </section>
+          </div>
+        </div>
+
+        <p id="empty" class="empty">원문을 입력하고 분석을 실행하세요.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

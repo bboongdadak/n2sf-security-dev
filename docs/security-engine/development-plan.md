@@ -44,12 +44,25 @@
 
 ## Phase 5. 공통 정보 분석
 
-- [ ] 내부 LLM 원시 응답과 검증된 공통 분석 결과의 취급 경계 분리
-- [ ] 정보 추출
-- [ ] 추출 근거와 실제 원문 스냅샷의 대응 검증
-- [ ] 개체 유형 및 술어 등 공통 어휘와 정보 값 정규화
-- [ ] 개체 식별
-- [ ] 공통 분석 모듈 통합 검증
+- [x] LangExtract, GLiNER, GLiREL, MinIE, BIPIA 논문·소스 검토 및 설계 사전 검토 ([선행연구](extraction-research.md))
+- [x] 내부 LLM 원시 응답과 검증된 공통 분석 결과의 취급 경계 분리
+- [x] 순차 입력 분할, 독립 규칙 후보와 LLM 추출 통합
+- [x] 정규화 이전 원문 스냅샷과 인용·좌표 대응 검증
+- [x] 개체·술어 어휘 및 값 정규화, 현재 입력 안의 명시적 별칭 식별
+- [x] Phase 4 합성 회귀, MockTransport 오류·부분 실패와 HTML·SVG 이스케이프 검증
+- [x] [시연 및 평가 실행 가이드](extraction-guide.md)
+- [x] 실제 Ollama CPU에서 통합 2개 및 합성 31개 순차 검증. 최종 13개의 상태 포함 주장 F1 51.9% / 72.7% ([평가 결과](extraction-evaluation.md#실제-cpu-ollama-결과))
+- [x] [루프백 Playground](extraction-guide.md#브라우저-playground)와 동일 호출 검증 비교 구현. 기본 pytest 351개와 실제 Ollama Playground HTTP 통합 2개 통과. Chrome에서 실제 분석 진행·결과, 관계 그래프, JSON 복사, 초기화, 마크업 안전 표시 검증
+- [x] 용도·방향 조사까지 포함된 원시 이름을 관계의 주체로 확정하는 경우 보완 및 검증
+- [x] 공통 분석 모듈의 통합 검증 및 잔여 결함 보완 기록 ([분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md))
+
+## Phase 5.5. 분석 정확도와 Playground
+
+- [x] [선행연구](phase-5-5-research.md)와 절·논항 검증 설계
+- [x] 복합절의 긍정·부정, 생략 논항, 귀속이 명시된 속성 및 진단 상세화
+- [x] Playground의 반응형 개요·원문 근거·방향 그래프·표·진단·JSON
+- [x] 실제 Ollama와 Chrome, 동일 응답 재생 및 재호출 비교, 독립 코드 검토와 수정 ([Phase 5.5 평가](phase-5-5-evaluation.md))
+- [x] Playground 직접 입력과 결과 중심 UI 검증. Chrome 390·768·1280·1920·2560·3840px에서 빈 화면, 개요 및 방향 그래프 확인. 실제 Ollama 두 모델, 그래프 선택·원문 근거·진단·JSON, 입력 한도와 오류 처리 검증 및 독립 재검토 완료. pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check` 통과. [실행 가이드](extraction-guide.md#브라우저-playground)
 
 ## Phase 6. 정보 결합 위험 탐지
 
@@ -64,4 +77,4 @@
 
 ## Current Task
 
-Phase 4 내부 LLM 사전 성능 평가, 공통 LLM 모듈 구현, 외부 코드 검토 보완 및 검증을 완료했다. Phase 5에서는 구조 검증을 통과한 LLM 출력의 원문 근거와 의미를 확인해 공통 분석 결과를 구성한다. [공통 LLM 모듈 명세](llm.md)
+Phase 5.5 구현과 Playground 최종 UI 검증을 마쳤다. [공통 정보 분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md)
