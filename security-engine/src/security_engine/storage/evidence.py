@@ -12,6 +12,8 @@ from security_engine.core.models import (
     BaseSchema,
     CoverageIssue,
     CoverageStatus,
+    CrossInputEntityReference,
+    EntityEvidenceKind,
     EvidenceReference,
     EvidenceSnapshot,
     EvidenceStoreLimits,
@@ -22,6 +24,7 @@ from security_engine.core.models import (
     InputData,
     PendingExposure,
     Reservation,
+    ResolvedEntityEvidence,
     ResolvedEvidence,
     ScopeKey,
     SnapshotToken,
@@ -180,6 +183,40 @@ class InMemoryEvidenceStore:
                 return self._snapshot(scope, _Partition(issues=set(self._initial_issues)))
             return self._snapshot(scope, part)
 
+    def snapshot_is_current(
+        self, token: SnapshotToken, *, pending: PendingExposure | None = None
+    ) -> bool:
+        """Check a snapshot and optionally the exact still-pending staged attempt."""
+        token = SnapshotToken.model_validate(token)
+        if pending is not None:
+            pending = PendingExposure.model_validate(pending)
+            if pending.scope != token.scope:
+                return False
+            pending_digest = self._digest(self._serialized(pending))
+        with self._lock:
+            if token.epoch != self._epoch:
+                return False
+            part = self._partitions.get(token.scope)
+            if part is None:
+                return (
+                    pending is None
+                    and token.version == 0
+                    and len(self._partitions) < self._limits.max_scopes
+                )
+            if token.version != part.version:
+                return False
+            if pending is None:
+                return True
+            operation = part.operations.get(pending.operation_id)
+            staged = part.events.get(pending.event_id)
+            return (
+                operation is not None
+                and operation.receipt.state is ExposureState.PENDING
+                and staged is not None
+                and staged[1].operation_id == pending.operation_id
+                and hmac.compare_digest(staged[0], pending_digest)
+            )
+
     def reserve(
         self, scope: ScopeKey, operation_id: UUID, expected_token: SnapshotToken
     ) -> Reservation:
@@ -277,21 +314,7 @@ class InMemoryEvidenceStore:
         reference = EvidenceReference.model_validate(reference)
         token = SnapshotToken.model_validate(token)
         with self._lock:
-            part = self._partitions.get(scope)
-            if part is None or reference.scope != scope:
-                raise EvidenceStoreError("evidence reference is unavailable")
-            self._require_current_token(scope, part, token)
-            retained = part.history.get(reference.operation_id)
-            if retained is None:
-                raise EvidenceStoreError("evidence reference is unavailable")
-            record, _ = retained
-            analysis = record.analysis
-            if (
-                record.input.input_id != reference.input_id
-                or analysis is None
-                or analysis.metadata.analysis_id != reference.analysis_id
-            ):
-                raise EvidenceStoreError("evidence reference is unavailable")
+            record, analysis = self._require_evidence(scope, reference, token)
             for statement in analysis.statements:
                 if (
                     statement.statement_id == reference.statement_id
@@ -304,6 +327,55 @@ class InMemoryEvidenceStore:
                         statement=statement,
                     )
             raise EvidenceStoreError("evidence reference is unavailable")
+
+    def resolve_entity(
+        self, scope: ScopeKey, reference: CrossInputEntityReference, token: SnapshotToken
+    ) -> ResolvedEntityEvidence:
+        scope = ScopeKey.model_validate(scope)
+        reference = CrossInputEntityReference.model_validate(reference)
+        token = SnapshotToken.model_validate(token)
+        if reference.kind is not EntityEvidenceKind.CONFIRMED:
+            raise EvidenceStoreError("evidence reference is unavailable")
+        with self._lock:
+            record, analysis = self._require_evidence(scope, reference, token)
+            for entity in analysis.entities:
+                if entity.entity_id == reference.entity_id:
+                    mention_ids = set(entity.mention_ids)
+                    return ResolvedEntityEvidence(
+                        reference=reference,
+                        receipt=record.receipt,
+                        input=record.input,
+                        entity=entity,
+                        mentions=tuple(
+                            mention
+                            for mention in analysis.mentions
+                            if mention.mention_id in mention_ids
+                        ),
+                    )
+            raise EvidenceStoreError("evidence reference is unavailable")
+
+    def _require_evidence(
+        self,
+        scope: ScopeKey,
+        reference: EvidenceReference | CrossInputEntityReference,
+        token: SnapshotToken,
+    ) -> tuple[ExposureRecord, AnalysisResult]:
+        part = self._partitions.get(scope)
+        if part is None or reference.scope != scope:
+            raise EvidenceStoreError("evidence reference is unavailable")
+        self._require_current_token(scope, part, token)
+        retained = part.history.get(reference.operation_id)
+        if retained is None:
+            raise EvidenceStoreError("evidence reference is unavailable")
+        record, _ = retained
+        analysis = record.analysis
+        if (
+            record.input.input_id != reference.input_id
+            or analysis is None
+            or analysis.metadata.analysis_id != reference.analysis_id
+        ):
+            raise EvidenceStoreError("evidence reference is unavailable")
+        return record, analysis
 
     def _snapshot(self, scope: ScopeKey, part: _Partition) -> EvidenceSnapshot:
         confirmed = tuple(record for record, _ in part.history.values())
