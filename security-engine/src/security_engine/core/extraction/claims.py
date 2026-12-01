@@ -9,16 +9,21 @@ from security_engine.core.models import SourceSpan, StatementCertainty, Statemen
 from .normalization import normalize_literal
 from .raw import RawAttribute, RawClaim, RawRelation
 from .source import SUBJECT_PARTICLES, Document, Window, trusted_offsets
-from .vocabulary import RELATIONS, Predicate, normalize_predicate
+from .vocabulary import RELATIONS, EntityType, Predicate, normalize_predicate
 
 # Required case particles, fixed predicates and a fully consumed scoped ending
 # are independent of the model's polarity and certainty fields.
 SUBJECT = "(?:" + "|".join(SUBJECT_PARTICLES) + ")"
 TRANSITIVE = r"(?:을|를)"
 STATE_ENDS = (
-    (r"한다|합니다", StatementPolarity.POSITIVE, StatementCertainty.CERTAIN, False),
     (
-        r"하지[ \t]+(?:않는다|않습니다)",
+        r"한다|합니다|했다|하였습니다|하였다|했습니다",
+        StatementPolarity.POSITIVE,
+        StatementCertainty.CERTAIN,
+        False,
+    ),
+    (
+        r"하지[ \t]+(?:않는다|않습니다|않았다|않았습니다)",
         StatementPolarity.NEGATIVE,
         StatementCertainty.CERTAIN,
         False,
@@ -42,7 +47,7 @@ STATE_ENDS = (
         False,
     ),
     (
-        r"하는지(?:는)?[ \t]+(?:알[ \t]+수[ \t]+없다|확인되지[ \t]+않았다)",
+        r"하는지(?:는)?[ \t]+(?:(?:알|확인할)[ \t]+수[ \t]+없다|확인되지[ \t]+않았다)",
         StatementPolarity.POSITIVE,
         StatementCertainty.UNKNOWN,
         False,
@@ -79,6 +84,11 @@ STATIC_RELATIONS = {
         "연결",
     ),
 }
+TRANSITIVE_STEMS = {
+    Predicate.OPERATES: "운영",
+    Predicate.USES: "사용",
+    Predicate.RESPONSIBLE_FOR: "담당",
+}
 ATTRIBUTE_WORDS = {
     Predicate.IDENTIFIER: r"식별[ \t]?(?:코드|번호|자)|업무[ \t]?코드|코드",
     Predicate.BUDGET: r"예산(?:액)?",
@@ -89,7 +99,7 @@ ATTRIBUTE_WORDS = {
     Predicate.NUMBER: r"(?:수치|수량|개수|숫자)",
 }
 CLAIM_LEXEMES = re.compile(
-    r"(?:운영|담당)(?:하|한|할|함)|"
+    rf"(?:{'|'.join(TRANSITIVE_STEMS.values())})(?:하|한|할|함|했)|"
     r"(?:소속|연결)(?:되|된|될|돼|하|한|할|함|이다|이[ \t]+아니)|(?:금액|"
     + "|".join(ATTRIBUTE_WORDS.values())
     + r")(?:은|는|도)(?=[ \t]+)"
@@ -100,10 +110,41 @@ NON_AGENT_END = re.compile(
     r"(?:에게서|한테서|에서|에게|한테|부터|으로|로|에)"
     r"(?:만|까지|조차|마저|도|부터|뿐|이라도|라도|이나|나|든지)*\Z"
 )
-NAME_HEAD = re.compile(
-    r"(?:부서|팀|센터|기관|사업|프로젝트|정보시스템|시스템|장치|망|네트워크|시설)\Z"
+NAME_HEADS = {
+    "대학교": EntityType.ORGANIZATION,
+    "대학": EntityType.ORGANIZATION,
+    "기관": EntityType.ORGANIZATION,
+    "조직": EntityType.ORGANIZATION,
+    "부서": EntityType.DEPARTMENT,
+    "전공": EntityType.DEPARTMENT,
+    "학과": EntityType.DEPARTMENT,
+    "팀": EntityType.DEPARTMENT,
+    "센터": EntityType.DEPARTMENT,
+    "사업": EntityType.PROJECT,
+    "프로젝트": EntityType.PROJECT,
+    "정보시스템": EntityType.INFORMATION_SYSTEM,
+    "시스템": EntityType.INFORMATION_SYSTEM,
+    "장치": EntityType.DEVICE,
+    "망": EntityType.NETWORK,
+    "네트워크": EntityType.NETWORK,
+    "시설": EntityType.FACILITY,
+    "문서": EntityType.DOCUMENT,
+}
+NON_NAME_MODIFIER = re.compile(
+    r"(?:그|해당|이|저|경우|뒤|후|때|다음|가정|가상|가상의|만약|예시|아닌|않는|"
+    r"및|또는|혹은|그리고|내지|또|겸|안|못|결코|아마(?:도)?|가령|예컨대|혹시|아직|잠정|"
+    r"어쩌면|아무래도|어떤|어느|모든|각각|여러|다른|이런|그런|저런|"
+    r"이미|다시|서로|어제|오늘|내일|당시|현재|최근|곧|이후|직전|향후|지난|오는)\Z"
+    r"|(?:가정|문서|서류|자료|기록|규정|표기|설명|문맥|문헌|이론|원칙|정황|실무|보도)상\Z"
+    r"|(?:지만|는데|으나|으며|더라도|더라면|거든|다면|[하이]면|므로|으니|으니까)\Z"
+    r"|(?:에서|으로|에게|한테|라고|다는|라는|하는|했던|된|한|할|[건컨]대|"
+    r"[의이가을를은는와과])\Z"
 )
-NON_NAME_PARTICLE = re.compile(r"(?:에서|으로|에게|한테|[의이가을를은는])\Z")
+DEMONSTRATIVES = ("그", "해당")
+REFERENCE_NAME = re.compile(
+    rf"(?:{'|'.join(DEMONSTRATIVES)})[ \t]+(?P<head>{'|'.join(NAME_HEADS)})\Z"
+)
+MAX_NAME_WORDS = 4
 
 
 @dataclass(frozen=True)
@@ -118,6 +159,7 @@ class VerifiedClaim:
     value: str | int | None = None
     anchor: SourceSpan | None = None
     shared_argument: SourceSpan | None = None
+    reference: SourceSpan | None = None
 
     @property
     def source_spans(self) -> tuple[SourceSpan, ...]:
@@ -144,6 +186,7 @@ def _relation_forms(
     *,
     shared_subject: bool = False,
     shared_target: bool = False,
+    target_first: bool = False,
 ) -> tuple[str, tuple]:
     subject_particle = rf"(?:{SUBJECT}|도)" if shared_target else SUBJECT
     subject_term = (
@@ -151,8 +194,15 @@ def _relation_forms(
     )
     target_term = "" if shared_target else rf"(?P<target>{re.escape(target)})"
     terms = subject_term + target_term
-    if predicate in (Predicate.OPERATES, Predicate.RESPONSIBLE_FOR):
-        stem = "운영" if predicate is Predicate.OPERATES else "담당"
+    if predicate in TRANSITIVE_STEMS:
+        stem = TRANSITIVE_STEMS[predicate]
+        if target_first:
+            terms = (
+                target_term
+                + r"(?:을|를|은|는)[ \t]+"
+                + rf"(?P<subject>{re.escape(subject)})(?:이|가)[ \t]+"
+            )
+            return terms + f"(?P<anchor>{stem})", STATE_ENDS
         target_particle = r"(?:을|를|은|는|도)" if shared_subject else TRANSITIVE
         separator = "" if shared_target else target_particle + r"[ \t]+"
         return terms + separator + f"(?P<anchor>{stem})", STATE_ENDS
@@ -198,11 +248,11 @@ def _attribute_forms(subject: str, target: str, predicate: Predicate) -> tuple[s
 def _name_token(value: str) -> bool:
     # Extracted names remain available to the entity-only path. Claim roles use a
     # smaller grammar so model-supplied names cannot absorb a qualifying phrase.
-    tokens = value.split(" ")
+    tokens = re.split(r"[ \t]+", value)
     if len(tokens) > 1 and (
-        len(tokens) != 2
-        or not NAME_HEAD.fullmatch(tokens[-1])
-        or NON_NAME_PARTICLE.search(tokens[0])
+        len(tokens) > MAX_NAME_WORDS
+        or tokens[-1] not in NAME_HEADS
+        or any(_unsafe_modifier(token) for token in tokens[:-1])
     ):
         return False
     return all(
@@ -214,6 +264,20 @@ def _name_token(value: str) -> bool:
             for char in token
         )
         for token in tokens
+    )
+
+
+def _nominal_head(value: str) -> str | None:
+    return next((head for head in NAME_HEADS if value.endswith(head)), None)
+
+
+def _unsafe_modifier(token: str) -> bool:
+    if NON_NAME_MODIFIER.search(token) or NON_AGENT_END.search(token):
+        return True
+    # Detect case-marked nominal heads without rejecting bare modifiers like "지도".
+    return any(
+        token.endswith(particle) and _nominal_head(token.removesuffix(particle))
+        for particle in ("도", "만", "조차", "마저", "까지", "처럼", "보다")
     )
 
 

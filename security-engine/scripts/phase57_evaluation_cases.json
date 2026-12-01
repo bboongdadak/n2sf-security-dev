@@ -1,0 +1,111 @@
+[
+  {
+    "id": "phase57-eval-reference",
+    "split": "phase57-evaluation",
+    "tags": ["coreference", "object-topicalization", "compound-name"],
+    "text": "아침팀은 솔개 통합 관제 시스템을 운영하고, 해당 시스템은 저녁팀이 사용한다.",
+    "entities": [["아침팀", "department"], ["솔개 통합 관제 시스템", "information_system"], ["저녁팀", "department"]],
+    "attributes": [],
+    "relations": [["아침팀", "operates", "솔개 통합 관제 시스템", "positive", "certain", false], ["저녁팀", "uses", "솔개 통합 관제 시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-explicit-topic",
+    "split": "phase57-evaluation",
+    "tags": ["direction", "past-tense"],
+    "text": "청록 기록 시스템은 구름팀이 사용했다.",
+    "entities": [["청록 기록 시스템", "information_system"], ["구름팀", "department"]],
+    "attributes": [],
+    "relations": [["구름팀", "uses", "청록 기록 시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-hierarchy",
+    "split": "phase57-evaluation",
+    "tags": ["genitive", "affiliation", "mixed-predicate"],
+    "text": "여울기관의 종이별팀은 나무 지도 시스템을 사용한다.",
+    "entities": [["여울기관", "organization"], ["종이별팀", "department"], ["나무 지도 시스템", "information_system"]],
+    "attributes": [],
+    "relations": [["종이별팀", "member_of", "여울기관", "positive", "certain", false], ["종이별팀", "uses", "나무 지도 시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-ellipsis",
+    "split": "phase57-evaluation",
+    "tags": ["object-ellipsis", "compound", "negative"],
+    "text": "새벽팀은 연못관제시스템을 사용하며 가람팀도 사용하지 않는다.",
+    "entities": [["새벽팀", "department"], ["연못관제시스템", "information_system"], ["가람팀", "department"]],
+    "attributes": [],
+    "relations": [["새벽팀", "uses", "연못관제시스템", "positive", "certain", false], ["가람팀", "uses", "연못관제시스템", "negative", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-subject-ellipsis",
+    "split": "phase57-evaluation",
+    "tags": ["subject-ellipsis", "mixed-predicate", "compound"],
+    "text": "초승팀은 꽃잎 정보시스템을 운영하고 은못 관제 시스템을 사용한다.",
+    "entities": [["초승팀", "department"], ["꽃잎 정보시스템", "information_system"], ["은못 관제 시스템", "information_system"]],
+    "attributes": [],
+    "relations": [["초승팀", "operates", "꽃잎 정보시스템", "positive", "certain", false], ["초승팀", "uses", "은못 관제 시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-negative",
+    "split": "phase57-evaluation",
+    "tags": ["negative", "direction"],
+    "text": "소나무팀은 겨울 기록 장치를 사용하지 않는다.",
+    "entities": [["소나무팀", "department"], ["겨울 기록 장치", "device"]],
+    "attributes": [],
+    "relations": [["소나무팀", "uses", "겨울 기록 장치", "negative", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-modal",
+    "split": "phase57-evaluation",
+    "tags": ["uncertainty", "hypothesis"],
+    "text": "잎결팀이 가을 지도 시스템을 사용할 가능성이 있다. 모람팀이 눈꽃시스템을 사용한다고 가정한다.",
+    "entities": [["잎결팀", "department"], ["가을 지도 시스템", "information_system"], ["모람팀", "department"], ["눈꽃시스템", "information_system"]],
+    "attributes": [],
+    "relations": [["잎결팀", "uses", "가을 지도 시스템", "positive", "uncertain", false], ["모람팀", "uses", "눈꽃시스템", "positive", "certain", true]]
+  },
+  {
+    "id": "phase57-eval-modal-scope",
+    "split": "phase57-evaluation",
+    "tags": ["uncertain-scope", "compound", "no-relation"],
+    "text": "아람팀은 솔잎시스템을 운영하며 나리시스템을 사용할 가능성이 있다.",
+    "entities": [["아람팀", "department"], ["솔잎시스템", "information_system"], ["나리시스템", "information_system"]],
+    "attributes": [],
+    "relations": []
+  },
+  {
+    "id": "phase57-eval-ambiguous-ref",
+    "split": "phase57-evaluation",
+    "tags": ["ambiguous", "coreference", "no-cross-sentence"],
+    "text": "개나리팀은 달무리시스템을 운영한다. 라온팀은 햇살시스템을 운영한다. 그 시스템은 샛별팀이 사용한다.",
+    "entities": [["개나리팀", "department"], ["달무리시스템", "information_system"], ["라온팀", "department"], ["햇살시스템", "information_system"], ["샛별팀", "department"]],
+    "attributes": [],
+    "relations": [["개나리팀", "operates", "달무리시스템", "positive", "certain", false], ["라온팀", "operates", "햇살시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "phase57-eval-homonym",
+    "split": "phase57-evaluation",
+    "tags": ["homonym", "distinct-owners", "attributes"],
+    "text": "고드름 계측 장치의 IP 주소는 192.0.2.76이다. 고드름 계측 장치의 식별코드는 SF-5148이다.",
+    "entities": [["고드름 계측 장치", "device"], ["192.0.2.76", "ip_address"], ["고드름 계측 장치", "device"], ["SF-5148", "identifier"]],
+    "attributes": [["고드름 계측 장치", "ip_address", "192.0.2.76", "positive", "certain", false], ["고드름 계측 장치", "identifier", "SF-5148", "positive", "certain", false]],
+    "relations": [],
+    "subject_offsets": {"ip_address": 0, "identifier": 32}
+  },
+  {
+    "id": "phase57-eval-direction",
+    "split": "phase57-evaluation",
+    "tags": ["direction", "particle", "no-relation"],
+    "text": "점검용으로 새싹망에서 강물 관제 시스템을 사용한다.",
+    "entities": [["새싹망", "network"], ["강물 관제 시스템", "information_system"]],
+    "attributes": [],
+    "relations": []
+  },
+  {
+    "id": "phase57-eval-attribute",
+    "split": "phase57-evaluation",
+    "tags": ["compound-name", "budget", "multiple-owners"],
+    "text": "푸른 연꽃 사업의 예산은 7,200원이다. 비늘 광학 장치의 색상은 보라색이다.",
+    "entities": [["푸른 연꽃 사업", "project"], ["7,200원", "amount"], ["비늘 광학 장치", "device"]],
+    "attributes": [["푸른 연꽃 사업", "budget", "7200", "positive", "certain", false], ["비늘 광학 장치", "color", "보라색", "positive", "certain", false]],
+    "relations": []
+  }
+]

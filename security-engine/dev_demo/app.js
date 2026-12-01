@@ -34,6 +34,7 @@ const reasons = new Map(Object.entries({
   type_conflict: "같은 구간에 대해 개체 유형이 충돌함",
   unresolved_reference: "최종 주장의 논항을 연결할 수 없음",
   unresolved_alias: "별칭 연결에 필요한 근거 부족",
+  unresolved_coreference: "지시 표현의 선행 개체를 하나로 확인할 수 없음",
   suspected_instruction: "데이터 안에 지시문으로 판정된 구간이 있음",
   claim_not_verified: "원문에 주장 단서가 있으나 확인할 수 없음",
   hard_boundary: "문장 중간에서 분할됨",
@@ -654,9 +655,10 @@ function diagnosticRecords(trace) {
   const rejections = trace.rejections.map((item) => ({
     ...item,
     disposition: ["llm", "chunking"].includes(item.stage) ||
-      ["claim_not_verified", "unresolved_reference", "unresolved_alias"].includes(item.reason)
+      ["claim_not_verified", "unresolved_reference", "unresolved_alias",
+        "unresolved_coreference"].includes(item.reason)
       ? "unresolved" : "excluded",
-    code: item.category ?? item.reason,
+    code: item.reason === "unresolved_coreference" ? item.reason : (item.category ?? item.reason),
   }));
   const findings = (trace.findings ?? []).map((item) => ({
     ...item,

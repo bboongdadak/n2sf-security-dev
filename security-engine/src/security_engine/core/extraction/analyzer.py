@@ -30,7 +30,14 @@ from security_engine.core.models import (
     StatementPolarity,
 )
 
-from .claims import VerifiedClaim, plausible_claim_contexts, verify_claim
+from .claims import (
+    DEMONSTRATIVES,
+    NAME_HEADS,
+    REFERENCE_NAME,
+    VerifiedClaim,
+    plausible_claim_contexts,
+    verify_claim,
+)
 from .clauses import recoverable_claims
 from .normalization import normalize_literal, normalize_value, rule_candidates
 from .raw import RawClaim, RawExtraction, RawRelation
@@ -41,6 +48,7 @@ from .source import (
     MAX_CALLS,
     Document,
     Window,
+    is_word,
     make_request,
     split_document,
     trusted_offsets,
@@ -67,7 +75,12 @@ INVALID_EVIDENCE = {
     "cross_context_quote",
     "quote_missing_component",
 }
-ARGUMENT_ERRORS = {"missing_reference", "reference_at_wrong_position", "unresolved_reference"}
+ARGUMENT_ERRORS = {
+    "missing_reference",
+    "reference_at_wrong_position",
+    "unresolved_reference",
+    "unresolved_coreference",
+}
 LIMIT_ERRORS = {"hard_boundary", "call_limit", "observed_input_budget_overrun"}
 
 
@@ -150,16 +163,19 @@ def _window_candidates(
     window: Window,
     output: RawExtraction,
     diagnostics: Diagnostics,
-) -> tuple[dict[SourceSpan, set[EntityType]], set[VerifiedClaim]]:
+) -> tuple[dict[SourceSpan, set[EntityType]], dict[SourceSpan, EntityType], set[VerifiedClaim]]:
     proposals = _propose_mentions(document, window, output, diagnostics)
     offered = defaultdict(set)
     for variants in proposals.values():
         for variant in variants:
             for span in variant.spans:
                 offered[span].add(variant.kind)
-    scoped = recoverable_claims(document, window, offered)
+    scope = recoverable_claims(document, window, offered)
+    scoped = scope.claims
+    for span in sorted(scope.unresolved, key=lambda item: item.start):
+        diagnostics.record("resolution", "unresolved_coreference", INCOMPLETE, window, span)
     verified = set()
-    anchored = set()
+    anchored = {(_surface(document, span), span) for span in scope.anchors}
     raw_claims = (*output.attributes, *output.relations)
     for claim in raw_claims:
         relation = isinstance(claim, RawRelation)
@@ -178,9 +194,13 @@ def _window_candidates(
                 _claim_category(document, window, claim, reason, scoped),
             )
             continue
-        needed = [(claim.subject, candidate.subject)]
+        needed = [
+            (claim.subject, _raw_referent(document, claim.subject, candidate.subject, candidate))
+        ]
         if relation:
-            needed.append((claim.object, candidate.target))
+            needed.append(
+                (claim.object, _raw_referent(document, claim.object, candidate.target, candidate))
+            )
         if not all(
             any(
                 span in proposal.spans and proposal.kind not in VALUE_TYPES
@@ -225,33 +245,96 @@ def _window_candidates(
         ] = None
 
     mentions = defaultdict(set)
+    resolved_references = {candidate.reference for candidate in scoped}
     for name, variants in proposals.items():
         for proposal in variants:
-            candidate_spans = proposal.spans
-            if len(candidate_spans) > 1:
-                candidate_spans = tuple(
-                    span for span in candidate_spans if (name, span) in anchored
-                )
+            candidate_spans = []
+            for span in proposal.spans:
+                reference_span = _reference_span(document, span)
+                if reference_span is None:
+                    candidate_spans.append(span)
+                elif reference_span not in resolved_references:
+                    diagnostics.record(
+                        "resolution", "unresolved_coreference", INCOMPLETE, window, reference_span
+                    )
+            if not candidate_spans:
+                continue
+            if len(proposal.spans) > 1:
+                candidate_spans = [span for span in candidate_spans if (name, span) in anchored]
             if not candidate_spans:
                 diagnostics.record("evidence", "ambiguous_text", INVALID, window)
             for span in candidate_spans:
-                mentions[span].add(proposal.kind)
-    return mentions, verified
+                if not _shadowed_mention(document, span, scope.anchors):
+                    mentions[span].add(proposal.kind)
+    return mentions, scope.mentions, verified
 
 
 def _surface(document: Document, span: SourceSpan) -> str:
     return document.text[span.start : span.end]
 
 
+def _reference_span(document: Document, span: SourceSpan) -> SourceSpan | None:
+    name = _surface(document, span)
+    if REFERENCE_NAME.fullmatch(name):
+        return span
+    if name not in NAME_HEADS:
+        return None
+    # A model may omit the determiner when it lists an entity. Check its exact
+    # original position before treating the head as an independent mention.
+    cursor = span.start
+    while cursor and document.text[cursor - 1] in " \t":
+        cursor -= 1
+    if cursor == span.start:
+        return None
+    for determiner in DEMONSTRATIVES:
+        start = cursor - len(determiner)
+        if (
+            start >= 0
+            and (start == 0 or not is_word(document.text[start - 1]))
+            and document.text[start:cursor] == determiner
+        ):
+            return document.span(start, span.end)
+    return None
+
+
+def _shadowed_mention(document: Document, span: SourceSpan, anchors: set[SourceSpan]) -> bool:
+    if span in anchors:
+        return False
+    for child in anchors:
+        if child.end != span.end or not span.start < child.start:
+            continue
+        if any(
+            span.start == owner.start < owner.end < child.start
+            and document.text[owner.end : child.start].rstrip() == "의"
+            for owner in anchors
+        ):
+            return True
+    return False
+
+
+def _raw_referent(
+    document: Document, name: str, span: SourceSpan, claim: VerifiedClaim
+) -> SourceSpan:
+    if (
+        claim.reference
+        and span == claim.shared_argument
+        and _surface(document, claim.reference) == name
+    ):
+        return claim.reference
+    return span
+
+
 def _same_claim(
     document: Document, raw: RawClaim, claim: VerifiedClaim, *, exact_value: bool = True
 ) -> bool:
-    if raw.subject != _surface(document, claim.subject):
+    subject = _raw_referent(document, raw.subject, claim.subject, claim)
+    if raw.subject != _surface(document, subject):
         return False
     if normalize_predicate(raw.predicate) is not claim.predicate:
         return False
     if isinstance(raw, RawRelation):
-        return claim.value is None and raw.object == _surface(document, claim.target)
+        target = _raw_referent(document, raw.object, claim.target, claim)
+        return claim.value is None and raw.object == _surface(document, target)
     if claim.value is None:
         return False
     if exact_value:
@@ -301,7 +384,12 @@ def _verify_candidate(
         return verify_claim(document, window, raw)
     supported = []
     for candidate in matching:
-        cited = (candidate.subject, candidate.target, candidate.anchor)
+        cited = tuple(
+            candidate.reference
+            if span == candidate.shared_argument and candidate.reference
+            else span
+            for span in (candidate.subject, candidate.target, candidate.anchor)
+        )
         if all(
             span == candidate.shared_argument or quote.start <= span.start < span.end <= quote.end
             for span in cited
@@ -475,6 +563,7 @@ class InformationAnalyzer:
 
         chunks = []
         llm_mentions = defaultdict(set)
+        source_mentions = {}
         verified_claims = set()
         for window in windows:
             span = document.span(window.start, window.end)
@@ -493,23 +582,28 @@ class InformationAnalyzer:
                 chunks.append(
                     ChunkTrace(window.start, window.end, perf_counter() - call_start, error=code)
                 )
-                continue
-            elapsed = perf_counter() - call_start
-            chunks.append(
-                ChunkTrace(
-                    window.start,
-                    window.end,
-                    elapsed,
-                    response.metadata,
-                    output if capture_raw else None,
+                output = RawExtraction(entities=(), attributes=(), relations=())
+            else:
+                chunks.append(
+                    ChunkTrace(
+                        window.start,
+                        window.end,
+                        perf_counter() - call_start,
+                        response.metadata,
+                        output if capture_raw else None,
+                    )
                 )
+                if (
+                    response.metadata.input_tokens is not None
+                    and response.metadata.input_tokens > CONTEXT_TOKENS - GENERATION_TOKENS
+                ):
+                    diagnostics.record(
+                        "llm", "observed_input_budget_overrun", INCOMPLETE, window, span
+                    )
+            mentions, lexical_mentions, claims = _window_candidates(
+                document, window, output, diagnostics
             )
-            if (
-                response.metadata.input_tokens is not None
-                and response.metadata.input_tokens > CONTEXT_TOKENS - GENERATION_TOKENS
-            ):
-                diagnostics.record("llm", "observed_input_budget_overrun", INCOMPLETE, window, span)
-            mentions, claims = _window_candidates(document, window, output, diagnostics)
+            source_mentions.update(lexical_mentions)
             for source, kinds in mentions.items():
                 llm_mentions[source].update(kinds)
             verified_claims.update(claims)
@@ -519,7 +613,7 @@ class InformationAnalyzer:
                 "chunking", "call_limit", INCOMPLETE, span=document.span(covered, len(input.text))
             )
 
-        rule_types = {item.source_span: item.kind for item in rules}
+        rule_types = {**source_mentions, **{item.source_span: item.kind for item in rules}}
         accepted_types = _choose_types(llm_mentions, rule_types, diagnostics)
         claims = _eligible_claims(verified_claims, accepted_types, diagnostics)
         supported_contexts = {document.context(item.evidence.start) for item in claims}
@@ -537,7 +631,7 @@ class InformationAnalyzer:
         result = AnalysisResult(
             input=input,
             metadata=AnalysisMetadata(
-                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.1"
+                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.2"
             ),
             status=status,
             issues=tuple(diagnostics.issues),

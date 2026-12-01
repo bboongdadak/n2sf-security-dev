@@ -2,35 +2,45 @@
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 
 from security_engine.core.models import SourceSpan, StatementCertainty, StatementPolarity
 
 from .claims import (
     ATTRIBUTE_WORDS,
     ATTRIBUTION,
+    CLAIM_LEXEMES,
     COPULA_ENDS,
+    MAX_NAME_WORDS,
+    NAME_HEADS,
     NON_AGENT_END,
     NON_DECLARATIVE,
+    REFERENCE_NAME,
+    TRANSITIVE_STEMS,
     VerifiedClaim,
     _name_token,
+    _nominal_head,
     _relation_forms,
     _trimmed_context,
 )
 from .normalization import AMOUNT, DATE, IP, NUMBER, normalize_literal
-from .source import Document, Window
+from .source import Document, Window, whole_term
 from .vocabulary import RELATIONS, VALUE_TYPES, EntityType, Predicate
 
 WS = r"[ \t]+"
 CONJUNCTIVE_END = r"(?:지만|고|며|는데|나)"
-VERB_CONTINUES = rf"(?:하{CONJUNCTIVE_END}|(?:했|하였)으나|하는{WS}반면|한다{WS}(?:반면|및))"
+VERB_CONTINUES = (
+    rf"(?:하{CONJUNCTIVE_END}|(?:했|하였)(?:으나|지만|고|으며|는데)|"
+    rf"하는{WS}반면|한다{WS}(?:반면|및))"
+)
 NEGATIVE_END = rf"(?:지만|고|으며|는데|으나|았으나|는{WS}반면|는다{WS}(?:반면|및))"
 VERB_NEG_CONTINUES = rf"하지{WS}않{NEGATIVE_END}"
 STATIC_CONTINUES = rf"(?:되{CONJUNCTIVE_END}|(?:됐|되었)으나|되는{WS}반면|된다{WS}(?:반면|및))"
 STATIC_NEG_CONTINUES = rf"되지{WS}않{NEGATIVE_END}"
 COPULA_CONTINUES = rf"(?:이지만|이고|이며|인데|이나|이었으나|였으나|인{WS}반면|이다{WS}(?:반면|및))"
 BOUNDARY = re.compile(
-    rf"(?:운영|담당)(?:{VERB_CONTINUES}|{VERB_NEG_CONTINUES})(?!\w)"
+    rf"(?:{'|'.join(TRANSITIVE_STEMS.values())})(?:{VERB_CONTINUES}|{VERB_NEG_CONTINUES})(?!\w)"
     rf"|(?:소속|연결)(?:{STATIC_CONTINUES}|{STATIC_NEG_CONTINUES})(?!\w)"
     rf"|{COPULA_CONTINUES}(?!\w)"
 )
@@ -56,6 +66,13 @@ SYSTEM_TYPES = {
     EntityType.FACILITY,
     EntityType.NETWORK,
 }
+CASE_END = re.compile(r"(?P<particle>[은는이가을를도의])[ \t]+")
+CASE_WORD = re.compile(r"\S+")
+SPACE = re.compile(WS)
+NON_AFFILIATION = re.compile(
+    r"(?<!\w)(?:외부|외주|협력|협업|제휴|상대|경쟁|방문|타사|타기관|공동|고객|"
+    r"거래|발주|수주|파견|위탁)(?=\w|[ \t])"
+)
 
 
 @dataclass(frozen=True)
@@ -64,6 +81,72 @@ class Clause:
     end: int
     body: str
     continues: bool
+
+
+@dataclass
+class Scope:
+    claims: set[VerifiedClaim] = field(default_factory=set)
+    mentions: dict[SourceSpan, EntityType] = field(default_factory=dict)
+    anchors: set[SourceSpan] = field(default_factory=set)
+    unresolved: set[SourceSpan] = field(default_factory=set)
+
+
+@dataclass
+class Nominals:
+    roles: dict[SourceSpan, EntityType]
+    lexical: dict[SourceSpan, EntityType] = field(default_factory=dict)
+    owners: dict[SourceSpan, SourceSpan] = field(default_factory=dict)
+    references: dict[SourceSpan, str] = field(default_factory=dict)
+
+
+def _nominals_at(
+    document: Document, clause: Clause, start: int, nominals: Nominals
+) -> Iterator[tuple[SourceSpan, str, int]]:
+    text = document.text
+    position = start
+    for _ in range(MAX_NAME_WORDS):
+        word = CASE_WORD.match(text, position, clause.end)
+        if word is None:
+            break
+        after = SPACE.match(text, word.end(), clause.end)
+        if after is None:
+            break
+        match = CASE_END.match(text, word.end() - 1, clause.end)
+        if match and match.start() > start and whole_term(text, start, match.start()):
+            end = match.start()
+            name = text[start:end]
+            span = document.span(start, end)
+            reference = REFERENCE_NAME.fullmatch(name)
+            head = _nominal_head(name) if _name_token(name) else None
+            if reference:
+                nominals.references[span] = reference["head"]
+                nominals.roles[span] = NAME_HEADS[reference["head"]]
+            elif head and span not in nominals.roles:
+                nominals.lexical[span] = NAME_HEADS[head]
+                nominals.roles[span] = NAME_HEADS[head]
+            if span in nominals.roles:
+                yield span, match["particle"], match.end()
+        position = after.end()
+
+
+def _phrase_ends(document: Document, clause: Clause, start: int, nominals: Nominals) -> list[int]:
+    ends = []
+    for span, particle, after in _nominals_at(document, clause, start, nominals):
+        if particle != "의":
+            ends.append(after)
+        elif span not in nominals.references:
+            # A single genitive is allowed. Stacked or coordinated genitives have no
+            # unique bounded phrase in this grammar.
+            for child, child_particle, tail in _nominals_at(document, clause, after, nominals):
+                if child_particle != "의" and child not in nominals.references:
+                    nominals.owners[child] = span
+                    ends.append(tail)
+    return ends
+
+
+def _nominals(document: Document, clause: Clause, nominals: Nominals) -> None:
+    for tail in _phrase_ends(document, clause, clause.start, nominals):
+        _phrase_ends(document, clause, tail, nominals)
 
 
 def _clauses(document: Document, context: SourceSpan) -> tuple[Clause, ...]:
@@ -95,14 +178,26 @@ def _relation_match(
     subject: SourceSpan,
     target: SourceSpan,
     shared: SourceSpan | None,
+    *,
+    subject_owner: SourceSpan | None = None,
+    target_owner: SourceSpan | None = None,
+    target_first: bool = False,
 ) -> VerifiedClaim | None:
     text = document.text
-    left, right = (text[span.start : span.end] for span in (subject, target))
+    subject_start = (subject_owner or subject).start
+    target_start = (target_owner or target).start
+    left = text[subject_start : subject.end]
+    right = text[target_start : target.end]
     pattern, forms = _relation_forms(
-        left, right, predicate, shared_subject=shared == subject, shared_target=shared == target
+        left,
+        right,
+        predicate,
+        shared_subject=shared == subject,
+        shared_target=shared == target,
+        target_first=target_first,
     )
     if clause.continues:
-        if predicate in (Predicate.OPERATES, Predicate.RESPONSIBLE_FOR):
+        if predicate in TRANSITIVE_STEMS:
             forms = _continued_forms(VERB_CONTINUES, VERB_NEG_CONTINUES)
         else:
             forms = _continued_forms(
@@ -111,8 +206,8 @@ def _relation_match(
     for ending, polarity, certainty, hypothetical in forms:
         match = re.fullmatch(f"{pattern}(?:{ending})", clause.body)
         if match and (
-            (shared == subject or clause.start + match.start("subject") == subject.start)
-            and (shared == target or clause.start + match.start("target") == target.start)
+            (shared == subject or clause.start + match.start("subject") == subject_start)
+            and (shared == target or clause.start + match.start("target") == target_start)
         ):
             lo, hi = match.span("anchor")
             return VerifiedClaim(
@@ -132,49 +227,87 @@ def _relation_match(
 def _relation_candidates(
     document: Document,
     clause: Clause,
-    roles: dict[SourceSpan, EntityType],
+    nominals: Nominals,
     previous: VerifiedClaim | None,
+    compound: bool,
 ) -> set[VerifiedClaim]:
     present = {
-        span: kind for span, kind in roles.items() if clause.start <= span.start < clause.end
+        span: kind
+        for span, kind in nominals.roles.items()
+        if clause.start <= span.start < span.end <= clause.end
     }
-    first = {span: kind for span, kind in present.items() if span.start == clause.start}
+    owners = nominals.owners
+    first = {
+        span: kind for span, kind in present.items() if owners.get(span, span).start == clause.start
+    }
     candidates = set()
-    for subject in first:
-        if NON_AGENT_END.search(document.text[subject.start : subject.end]):
-            continue
-        for target in present:
-            if target.start <= subject.end:
+    for front in first:
+        for rear in present:
+            if owners.get(rear, rear).start <= front.end:
                 continue
-            for predicate in RELATIONS:
-                match = _relation_match(document, clause, predicate, subject, target, None)
-                if match:
-                    candidates.add(match)
+            for target_first, predicates in ((False, RELATIONS), (True, TRANSITIVE_STEMS)):
+                subject, target = (rear, front) if target_first else (front, rear)
+                if NON_AGENT_END.search(document.text[subject.start : subject.end]):
+                    continue
+                if subject in nominals.references and target in nominals.references:
+                    continue
+                for predicate in predicates:
+                    extended = (
+                        target_first
+                        or predicate is Predicate.USES
+                        or front in owners
+                        or rear in owners
+                        or any(
+                            len(document.text[span.start : span.end].split()) > 2
+                            for span in (front, rear)
+                        )
+                    )
+                    if not compound and not extended:
+                        continue
+                    match = _relation_match(
+                        document,
+                        clause,
+                        predicate,
+                        subject,
+                        target,
+                        None,
+                        subject_owner=owners.get(subject),
+                        target_owner=owners.get(target),
+                        target_first=target_first,
+                    )
+                    if match:
+                        candidates.add(match)
     if candidates or previous is None or previous.predicate not in RELATIONS:
         return candidates
 
     for span, kind in first.items():
+        if span in owners or span in nominals.references:
+            continue
         predicate = previous.predicate
-        if predicate in (Predicate.OPERATES, Predicate.RESPONSIBLE_FOR):
+        if predicate in TRANSITIVE_STEMS:
             # A topicalized object must have the established object type. A new
             # agent of the same type can inherit the already established object.
             particle = document.text[span.end : span.end + 1]
-            same_as_agent = kind == roles[previous.subject]
-            same_as_object = kind == roles[previous.target]
+            same_as_agent = kind == nominals.roles[previous.subject]
+            same_as_object = kind == nominals.roles[previous.target]
             topicalized = particle in ("은", "는", "도")
             if topicalized and same_as_agent and same_as_object:
                 continue
             if particle in ("을", "를") or (
                 same_as_object
                 and kind in SYSTEM_TYPES
-                and roles[previous.subject] in AGENT_TYPES
+                and nominals.roles[previous.subject] in AGENT_TYPES
                 and topicalized
             ):
-                match = _relation_match(
-                    document, clause, predicate, previous.subject, span, previous.subject
-                )
-                if match:
-                    candidates.add(match)
+                # Explicit accusative licenses a shared subject across different
+                # transitive predicates. Topic marking alone keeps the earlier verb.
+                stems = TRANSITIVE_STEMS if particle in ("을", "를") else (predicate,)
+                for stem in stems:
+                    match = _relation_match(
+                        document, clause, stem, previous.subject, span, previous.subject
+                    )
+                    if match:
+                        candidates.add(match)
             if same_as_agent and kind in AGENT_TYPES:
                 if NON_AGENT_END.search(document.text[span.start : span.end]):
                     continue
@@ -241,9 +374,89 @@ def _attribute_candidates(
     return candidates
 
 
+def _link_reference(
+    document: Document,
+    candidate: VerifiedClaim,
+    earlier: list[VerifiedClaim],
+    nominals: Nominals,
+) -> tuple[VerifiedClaim | None, SourceSpan | None]:
+    references = {candidate.subject, candidate.target} & nominals.references.keys()
+    if not references:
+        return candidate, None
+    reference = next(iter(references))
+    head = nominals.references[reference]
+    expected_type = NAME_HEADS[head]
+    earlier_arguments = {
+        span
+        for claim in earlier
+        for span in (
+            claim.subject,
+            claim.target,
+            nominals.owners.get(claim.subject),
+            nominals.owners.get(claim.target),
+        )
+        if span is not None
+        and span in nominals.roles
+        and span not in nominals.references
+        and span.end <= reference.start
+    }
+    antecedents = {
+        span
+        for span in earlier_arguments
+        if nominals.roles[span] == expected_type
+        or NAME_HEADS.get(_nominal_head(document.text[span.start : span.end])) == expected_type
+    }
+    if len(antecedents) != 1 or candidate.shared_argument is not None:
+        return None, reference
+    antecedent = next(iter(antecedents))
+    if nominals.roles[antecedent] != expected_type or not document.text[
+        antecedent.start : antecedent.end
+    ].endswith(head):
+        return None, reference
+    return (
+        replace(
+            candidate,
+            subject=antecedent if reference == candidate.subject else candidate.subject,
+            target=antecedent if reference == candidate.target else candidate.target,
+            shared_argument=antecedent,
+            reference=reference,
+        ),
+        None,
+    )
+
+
+def _membership(
+    document: Document, candidate: VerifiedClaim, child: SourceSpan, nominals: Nominals
+) -> VerifiedClaim | None:
+    owner = nominals.owners[child]
+    child_name = document.text[child.start : child.end]
+    if (
+        candidate.polarity is not StatementPolarity.POSITIVE
+        or candidate.certainty is not StatementCertainty.CERTAIN
+        or candidate.is_hypothetical
+        or NON_AFFILIATION.search(child_name)
+        or _nominal_head(child_name) not in ("전공", "학과", "부서", "팀", "센터")
+        or _nominal_head(document.text[owner.start : owner.end])
+        not in ("대학교", "대학", "기관", "조직")
+        or nominals.roles.get(child) is not EntityType.DEPARTMENT
+        or nominals.roles.get(owner) is not EntityType.ORGANIZATION
+    ):
+        return None
+    return VerifiedClaim(
+        Predicate.MEMBER_OF,
+        child,
+        owner,
+        candidate.evidence,
+        StatementPolarity.POSITIVE,
+        StatementCertainty.CERTAIN,
+        False,
+        anchor=document.span(owner.end, owner.end + 1),
+    )
+
+
 def recoverable_claims(
     document: Document, window: Window, mention_types: dict[SourceSpan, set[EntityType]]
-) -> set[VerifiedClaim]:
+) -> Scope:
     """Require every clause in a coordinated context to parse before sharing arguments."""
     contexts = defaultdict(dict)
     for span, kinds in mention_types.items():
@@ -255,8 +468,12 @@ def recoverable_claims(
         context = document.context(span.start)
         if window.start <= context.start and context.end <= window.end:
             contexts[context][span] = kind
+    for match in CLAIM_LEXEMES.finditer(document.text, window.start, window.end):
+        context = document.context(match.start())
+        if window.start <= context.start and context.end <= window.end:
+            contexts[context]
 
-    found = set()
+    found = Scope()
     for context, roles in contexts.items():
         full = document.text[context.start : context.end]
         if (
@@ -269,12 +486,39 @@ def recoverable_claims(
         compound = len(clauses) > 1
         if compound and COMPOUND_SCOPE.search(full):
             continue
-        matched = []
+        nominals = Nominals(roles)
         for clause in clauses:
-            previous = matched[-1] if matched else None
-            candidates = _attribute_candidates(document, clause, roles, previous)
-            if compound:
-                candidates.update(_relation_candidates(document, clause, roles, previous))
+            _nominals(document, clause, nominals)
+        for span in mention_types:
+            if span in nominals.lexical:
+                # An explicit type conflict is handled by the original mention
+                # validator. Source recovery cannot silently choose between labels.
+                del nominals.lexical[span]
+                del roles[span]
+        nominals.owners = {
+            span: owner
+            for span, owner in nominals.owners.items()
+            if span in roles and owner in roles
+        }
+        matched = []
+        previous = None
+        unresolved = set()
+        context_mentions = {}
+        context_anchors = set()
+        context_claims = set()
+        for clause in clauses:
+            attribute_roles = {
+                span: kind
+                for span, kind in roles.items()
+                if span not in nominals.references
+                and (
+                    span not in nominals.lexical
+                    or compound
+                    or len(document.text[span.start : span.end].split()) > 2
+                )
+            }
+            candidates = _attribute_candidates(document, clause, attribute_roles, previous)
+            candidates.update(_relation_candidates(document, clause, nominals, previous, compound))
             if len(candidates) != 1:
                 break
             candidate = next(iter(candidates))
@@ -286,7 +530,31 @@ def recoverable_claims(
             if not compound:
                 # Preserve the original source context, including leading document markers.
                 candidate = replace(candidate, evidence=context)
+            linked, gap = _link_reference(document, candidate, matched, nominals)
             matched.append(candidate)
+            previous = linked
+            if gap:
+                unresolved.add(gap)
+            if linked is not None:
+                context_claims.add(linked)
+            for argument in (candidate.subject, candidate.target):
+                if argument in roles and argument not in nominals.references:
+                    context_anchors.add(argument)
+                if argument in nominals.lexical:
+                    context_mentions[argument] = nominals.lexical[argument]
+                if argument not in nominals.owners:
+                    continue
+                owner = nominals.owners[argument]
+                context_anchors.add(owner)
+                if owner in nominals.lexical:
+                    context_mentions[owner] = nominals.lexical[owner]
+                if linked is not None:
+                    affiliation = _membership(document, candidate, argument, nominals)
+                    if affiliation is not None:
+                        context_claims.add(affiliation)
         if len(matched) == len(clauses):
-            found.update(matched)
+            found.claims.update(context_claims)
+            found.mentions.update(context_mentions)
+            found.anchors.update(context_anchors)
+            found.unresolved.update(unresolved)
     return found

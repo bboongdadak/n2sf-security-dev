@@ -25,6 +25,7 @@ class Predicate(StrEnum):
     MEMBER_OF = "member_of"
     RESPONSIBLE_FOR = "responsible_for"
     OPERATES = "operates"
+    USES = "uses"
     CONNECTED_TO = "connected_to"
     IDENTIFIER = "identifier"
     BUDGET = "budget"
@@ -62,6 +63,7 @@ PREDICATE_ALIASES = {
     "소속": Predicate.MEMBER_OF,
     "담당": Predicate.RESPONSIBLE_FOR,
     "운영": Predicate.OPERATES,
+    "사용": Predicate.USES,
     "연결": Predicate.CONNECTED_TO,
     "식별자": Predicate.IDENTIFIER,
     "식별코드": Predicate.IDENTIFIER,
@@ -77,6 +79,7 @@ RELATIONS = {
     Predicate.MEMBER_OF,
     Predicate.RESPONSIBLE_FOR,
     Predicate.OPERATES,
+    Predicate.USES,
     Predicate.CONNECTED_TO,
 }
 VALUE_TYPES = {

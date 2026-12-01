@@ -10,13 +10,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from demo_extraction import make_input
-from evaluate_extraction import equal, gold, hybrid_predictions, metrics, summarize
+from evaluate_extraction import equal, gold, hybrid_predictions, metrics, raw_predictions, summarize
 from extraction_cases import (
     LEGACY_CASES,
     PHASE55_CASES,
+    PHASE57_CASES,
     PUBLIC_CASES,
     load_cases,
     load_phase55_cases,
+    load_phase57_cases,
 )
 
 from security_engine.core import extraction, llm
@@ -89,19 +91,39 @@ async def evaluate(cases, *, capture=None, replay=None):
                     raise ValueError("Recorded model differs from configured model")
                 client = ReplayClient(record["calls"])
             result, trace = await extraction.InformationAnalyzer(client).analyze_with_trace(
-                make_input(case.text)
+                make_input(case.text), capture_raw=True
             )
             if replay is not None:
                 client.assert_exhausted()
 
             expected = gold(case)
-            predicted, evidence_errors = hybrid_predictions(result, trace)
+            predicted, evidence_errors = hybrid_predictions(
+                result,
+                trace,
+                entity_level=case.split.startswith("phase57-"),
+                subject_offsets=case.subject_offsets,
+            )
+            raw, raw_evidence_errors = raw_predictions(case, trace)
             row = {
                 "id": case.id,
                 "split": case.split,
                 "status": result.status.value,
                 "llm_calls": trace.llm_calls,
+                "llm_seconds": sum(chunk.elapsed_seconds for chunk in trace.chunks),
+                "entities": len(result.entities),
+                "mentions": len(result.mentions),
                 "rejections": dict(Counter(item.reason for item in trace.rejections)),
+                "candidate_errors": dict(
+                    Counter(item.category for item in trace.rejections if item.category)
+                ),
+                "raw_counts": metrics(expected, raw),
+                "raw_evidence_errors": raw_evidence_errors,
+                "false_positives": {
+                    key: sorted((predicted[key] - expected[key]).elements()) for key in expected
+                },
+                "false_negatives": {
+                    key: sorted((expected[key] - predicted[key]).elements()) for key in expected
+                },
                 "hybrid": {
                     "counts": metrics(expected, predicted),
                     "seconds": trace.elapsed_seconds,
@@ -126,10 +148,15 @@ async def evaluate(cases, *, capture=None, replay=None):
     splits = {}
     for split in sorted({row["split"] for row in rows}):
         group = [row for row in rows if row["split"] == split]
+        candidate_errors = Counter()
+        for row in group:
+            candidate_errors.update(row["candidate_errors"])
         splits[split] = {
             **summarize(group, "hybrid"),
             "status_counts": dict(Counter(row["status"] for row in group)),
             "partial_rate": sum(row["status"] == "partial" for row in group) / len(group),
+            "llm_seconds": sum(row["llm_seconds"] for row in group),
+            "candidate_errors": candidate_errors,
         }
     return {
         "mode": "replay" if replay is not None else "live",
@@ -137,7 +164,7 @@ async def evaluate(cases, *, capture=None, replay=None):
         "model": settings.model,
         "data_sha256": {
             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in (PHASE55_CASES, PUBLIC_CASES, LEGACY_CASES)
+            for p in (PHASE55_CASES, PUBLIC_CASES, LEGACY_CASES, *PHASE57_CASES)
         },
         "analysis_source_sha256": source_hashes,
         "splits": splits,
@@ -148,9 +175,9 @@ async def evaluate(cases, *, capture=None, replay=None):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="new report file")
-    parser.add_argument(
-        "--split", action="append", choices=("final", "phase55-development", "phase55-evaluation")
-    )
+    phase55 = ("final", "phase55-development", "phase55-evaluation")
+    phase57 = ("phase57-development", "phase57-evaluation")
+    parser.add_argument("--split", action="append", choices=(*phase55, *phase57))
     parser.add_argument("--case", action="append", help="subset by synthetic case ID")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--capture", type=Path, help="new isolated synthetic-response JSONL file")
@@ -158,9 +185,8 @@ def main() -> None:
     args = parser.parse_args()
     cases = tuple(
         case
-        for case in (*load_phase55_cases(), *load_cases())
-        if case.split in (args.split or ("final", "phase55-development", "phase55-evaluation"))
-        and (args.case is None or case.id in args.case)
+        for case in (*load_phase55_cases(), *load_cases(), *load_phase57_cases())
+        if case.split in (args.split or phase55) and (args.case is None or case.id in args.case)
     )
     if not cases or (args.case and {case.id for case in cases} != set(args.case)):
         parser.error("no matching cases")

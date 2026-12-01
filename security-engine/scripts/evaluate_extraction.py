@@ -152,7 +152,9 @@ def raw_predictions(case: Case, trace) -> tuple[dict[str, Counter], Counter]:
     return counters(entities, attributes, relations), issues
 
 
-def hybrid_predictions(result, trace) -> tuple[dict[str, Counter], Counter]:
+def hybrid_predictions(
+    result, trace, *, entity_level: bool = False, subject_offsets: tuple[tuple[str, int], ...] = ()
+) -> tuple[dict[str, Counter], Counter]:
     text = result.input.text
     entities = [
         (text[item.source_span.start : item.source_span.end], item.entity_type)
@@ -163,6 +165,12 @@ def hybrid_predictions(result, trace) -> tuple[dict[str, Counter], Counter]:
         entity.entity_id: [mentions[key] for key in entity.mention_ids]
         for entity in result.entities
     }
+    if entity_level:
+        entities = [
+            (text[span.start : span.end], item.entity_type)
+            for item in result.entities
+            for span in references[item.entity_id][:1]
+        ]
     errors = Counter()
     spans = [*mentions.values(), *(span for s in result.statements for span in s.source_spans)]
     for span in spans:
@@ -177,12 +185,20 @@ def hybrid_predictions(result, trace) -> tuple[dict[str, Counter], Counter]:
         supported = [span for span in names if enclosed(span, evidence)]
         if not supported:
             errors["component_outside_quote"] += 1
+        if entity_level:
+            return text[names[0].start : names[0].end]
         return " / ".join(dict.fromkeys(text[s.start : s.end] for s in (supported or names)))
 
     attributes, relations = [], []
+    expected_subject_starts = dict(subject_offsets)
     for statement in result.statements:
         evidence = statement.source_spans
         subject = entity_name(statement.subject, evidence)
+        if statement.predicate in expected_subject_starts and not any(
+            span.start == expected_subject_starts[statement.predicate] and enclosed(span, evidence)
+            for span in references[statement.subject.entity_id]
+        ):
+            errors["wrong_subject_occurrence"] += 1
         is_relation = isinstance(statement.object, EntityReference)
         if is_relation:
             value = entity_name(statement.object, evidence)

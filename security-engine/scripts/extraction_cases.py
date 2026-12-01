@@ -7,6 +7,10 @@ from pathlib import Path
 PUBLIC_CASES = Path(__file__).with_name("extraction_cases.json")
 LEGACY_CASES = Path(__file__).with_name("llm_evaluation_cases.json")
 PHASE55_CASES = Path(__file__).with_name("phase55_cases.json")
+PHASE57_CASES = tuple(
+    Path(__file__).with_name(f"phase57_{split}_cases.json")
+    for split in ("development", "evaluation")
+)
 Claim = tuple[str, str, str, str, str, bool]
 
 
@@ -19,6 +23,7 @@ class Case:
     entities: tuple[tuple[str, str], ...]
     attributes: tuple[Claim, ...]
     relations: tuple[Claim, ...]
+    subject_offsets: tuple[tuple[str, int], ...] = ()
 
 
 def load_cases() -> tuple[Case, ...]:
@@ -47,6 +52,10 @@ def load_phase55_cases() -> tuple[Case, ...]:
     return _read_cases(PHASE55_CASES)
 
 
+def load_phase57_cases() -> tuple[Case, ...]:
+    return tuple(case for path in PHASE57_CASES for case in _read_cases(path))
+
+
 def _read_cases(path: Path) -> tuple[Case, ...]:
     return tuple(
         Case(
@@ -57,6 +66,7 @@ def _read_cases(path: Path) -> tuple[Case, ...]:
             entities=tuple(map(tuple, row["entities"])),
             attributes=tuple(map(tuple, row["attributes"])),
             relations=tuple(map(tuple, row["relations"])),
+            subject_offsets=tuple(row.get("subject_offsets", {}).items()),
         )
         for row in json.loads(path.read_text(encoding="utf-8"))
     )

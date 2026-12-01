@@ -893,3 +893,233 @@ def test_raw_relation_direction_and_evidence_diagnostics_are_distinct():
     output["relations"] = [relation("없는 관계 문장이다.")]
     _, trace, _ = analyze(POSITIVE, output)
     assert trace.rejections[0].category == "evidence_mismatch"
+
+
+def test_genitive_and_reordered_reference_have_distinct_endpoints_and_source_evidence():
+    owner, team, system, operator = "누름대학교", "푸른물학과", "햇살 운영 관제 시스템", "단풍팀"
+    child = f"{owner}의 {team}"
+    first = f"{child}는 {system}을 사용했고"
+    second = f"해당 시스템을 {operator}이 운영했다."
+    source = f"{first}, {second}"
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [
+                entity(child, "department"),
+                entity(system, "information_system"),
+                entity(operator, "department"),
+            ],
+            "relations": [relation(second, subject=operator, target=system)],
+        },
+    )
+    affiliation, usage, operation_claim = result.statements
+    assert result.status is AnalysisStatus.SUCCESS
+    assert not trace.rejections
+    assert surfaces(result) == [owner, team, system, operator]
+    assert [item.predicate for item in result.statements] == ["member_of", "uses", "operates"]
+    assert affiliation.subject == usage.subject
+    assert affiliation.object != affiliation.subject
+    assert operation_claim.object == usage.object
+    assert operation_claim.subject != usage.subject
+    assert [source[span.start : span.end] for span in operation_claim.source_spans] == [
+        system,
+        second,
+    ]
+
+
+def test_coreference_candidate_cannot_use_only_the_predicate_as_raw_evidence():
+    source = f"{SUBJECT}는 {TARGET}을 사용하고, 그 시스템은 보리팀이 운영한다."
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [*operation()["entities"], entity("보리팀", "department")],
+            "relations": [relation("보리팀이 운영한다.", subject="보리팀", target=TARGET)],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert result.issues == (AnalysisIssueCode.INVALID_DATA,)
+    assert [item.predicate for item in result.statements] == ["uses", "operates"]
+    assert [item.reason for item in trace.rejections] == ["quote_missing_component"]
+
+
+@pytest.mark.parametrize("first_type", ["department", "information_system"])
+def test_reference_competing_nominal_heads_cannot_be_discarded_by_model_typing(first_type):
+    first, second, operator = "은유정보시스템", "가락정보시스템", "가마팀"
+    source = f"{first}은 {second}을 사용하며, 그 시스템은 {operator}이 운영한다."
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [
+                entity(first, first_type),
+                entity(second, "information_system"),
+                entity("그 시스템", "information_system"),
+                entity(operator, "department"),
+            ],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert [item.predicate for item in result.statements] == ["uses"]
+    assert surfaces(result) == [first, second, operator]
+    assert [item.reason for item in trace.rejections] == ["unresolved_coreference"]
+
+
+def test_matching_surface_does_not_merge_two_reference_candidates():
+    source = (
+        f"{SUBJECT}는 {TARGET}을 사용하며, 잘피팀은 {TARGET}을 사용하고, "
+        "그 시스템은 밝은팀이 운영한다."
+    )
+    result, trace, _ = analyze(source, EMPTY)
+    assert result.status is AnalysisStatus.PARTIAL
+    assert [item.predicate for item in result.statements] == ["uses", "uses"]
+    assert result.statements[0].object != result.statements[1].object
+    assert surfaces(result).count(TARGET) == 2
+    assert [item.reason for item in trace.rejections] == ["unresolved_coreference"]
+
+
+@pytest.mark.parametrize("child", ["상대팀", "외부 협력 팀", "달무리 장치"])
+def test_genitive_possession_alone_does_not_establish_membership(child):
+    text = f"푸른물대학교의 {child}는 들별팀이 운영한다."
+    result, _, _ = analyze(text, EMPTY)
+    assert result.status is AnalysisStatus.SUCCESS
+    assert [item.predicate for item in result.statements] == ["operates"]
+    assert surfaces(result) == ["푸른물대학교", child, "들별팀"]
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        "아마 ",
+        "가령 ",
+        "어제 ",
+        "예컨대 ",
+        "안 ",
+        "가정상 ",
+        "문서상 ",
+        "어쩌면 ",
+        "추측건대 ",
+        "아무래도 ",
+        "보도상 ",
+    ],
+)
+def test_uncertain_time_or_example_prefix_cannot_be_absorbed_as_a_name(prefix):
+    claimed_name, target = prefix + SUBJECT, "소리기록장치"
+    source = f"{claimed_name}는 {target}를 사용한다."
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [entity(claimed_name, "department"), entity(target, "device")],
+            "relations": [relation(source, subject=claimed_name, target=target, predicate="uses")],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert not result.statements
+    assert "unsupported_semantics" in {item.reason for item in trace.rejections}
+
+
+@pytest.mark.parametrize("model_proposal", [False, True])
+@pytest.mark.parametrize("prefix", ["짐작건대", "생각컨대", "확실하지 않지만", "틀릴지도 모르지만"])
+def test_discourse_verb_ending_cannot_be_absorbed_into_extended_nominal(prefix, model_proposal):
+    subject = f"{prefix} 잔비 부서"
+    target = "우리별장치"
+    source = f"{subject}는 {target}를 사용한다."
+    output = EMPTY
+    if model_proposal:
+        output = {
+            **EMPTY,
+            "entities": [entity(subject, "department"), entity(target, "device")],
+            "relations": [relation(source, subject=subject, target=target, predicate="uses")],
+        }
+    result, trace, _ = analyze(source, output)
+    assert not result.statements
+    assert "claim_not_verified" in {item.reason for item in trace.rejections}
+
+
+@pytest.mark.parametrize("target", ["하늘망과 고운망", "고요프로그램과 햇살 시스템"])
+def test_a_coordinated_target_is_not_a_compound_entity_claim_role(target):
+    source = f"{SUBJECT}는 {target}을 사용한다."
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [entity(SUBJECT, "department"), entity(target, "network")],
+            "relations": [relation(source, target=target, predicate="uses")],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert not result.statements
+    assert "unsupported_semantics" in {item.reason for item in trace.rejections}
+
+
+@pytest.mark.parametrize("first, first_type", [("들녘서버", "device"), ("들녘장치", "department")])
+def test_typed_antecedent_with_different_head_prevents_unsafe_coreference(first, first_type):
+    target, operator = "조릿대장치", "은실팀"
+    source = f"{first}는 {target}를 사용하며, 그 장치는 {operator}이 운영한다."
+    result, trace, _ = analyze(
+        source,
+        {
+            **EMPTY,
+            "entities": [
+                entity(first, first_type),
+                entity(target, "device"),
+                entity(operator, "department"),
+            ],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert [item.predicate for item in result.statements] == ["uses"]
+    assert [item.reason for item in trace.rejections] == ["unresolved_coreference"]
+
+
+@pytest.mark.parametrize("proposed_name", ["해당 시설", "시설"])
+def test_unresolved_demonstrative_entity_does_not_silently_disappear(proposed_name):
+    text = "해당 시설은 현재 중단되었습니다."
+    result, trace, _ = analyze(text, {**EMPTY, "entities": [entity(proposed_name, "facility")]})
+    assert result.status is AnalysisStatus.FAILED
+    assert result.issues == (AnalysisIssueCode.INCOMPLETE,)
+    assert not result.entities
+    assert [item.reason for item in trace.rejections] == ["unresolved_coreference"]
+    position = trace.rejections[0].source_span
+    assert text[position.start : position.end] == "해당 시설"
+
+
+def test_demonstrative_head_proposal_is_not_promoted_or_relocated_for_raw_claim():
+    system, operator = "밀이삭 기록 시스템", "단풍팀"
+    first = f"{SUBJECT}는 {system}을 사용하며"
+    second = f"해당 시스템은 {operator}이 운영한다."
+    text = f"{first}, {second}"
+    result, trace, _ = analyze(
+        text,
+        {
+            **EMPTY,
+            "entities": [
+                entity(SUBJECT, "department"),
+                entity(system, "information_system"),
+                entity(operator, "department"),
+                entity("시스템", "information_system", text.rindex("시스템")),
+            ],
+            "relations": [relation(second, subject=operator, target="시스템")],
+        },
+    )
+    assert result.status is AnalysisStatus.PARTIAL
+    assert surfaces(result) == [SUBJECT, system, operator]
+    assert [item.predicate for item in result.statements] == ["uses", "operates"]
+    assert [item.reason for item in trace.rejections] == ["unsupported_semantics"]
+
+
+def test_lexical_use_survives_transport_failure_with_original_error():
+    text = "온들부서는 기록 보관 장치를 사용하지 않았다."
+
+    def timeout(_decoded, request):
+        raise httpx.ReadTimeout("injected transport timeout", request=request)
+
+    result, trace, _ = analyze(text, timeout)
+    assert result.status is AnalysisStatus.PARTIAL
+    assert result.issues == (AnalysisIssueCode.PROCESSING_ERROR,)
+    assert [r.reason for r in trace.rejections] == ["llm_timeout"]
+    assert surfaces(result) == ["온들부서", "기록 보관 장치"]
+    assert result.statements[0].predicate == "uses"
+    assert result.statements[0].polarity is StatementPolarity.NEGATIVE
