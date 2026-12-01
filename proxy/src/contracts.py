@@ -14,7 +14,7 @@ class DecisionRequest(ChatRequest):
 
 
 class DecisionResponse(BaseModel):
-    action: Literal["ALLOW", "MASK", "BLOCK"]
+    action: Literal["ALLOW", "MASK", "BLOCK", "HOLD"]
     reason_code: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,80}$")
     masked_prompt: str | None = None
 

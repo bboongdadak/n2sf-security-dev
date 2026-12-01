@@ -19,7 +19,7 @@ python3 -m venv .venv
 .venv/bin/python proxy/test_integration.py
 ```
 
-세 서비스를 시작한 뒤 프록시를 거쳐 아래 표의 요청 6건을 보내고, 응답 상태·수신 본문·수신 서버의 `POST /chat` 로그 2건·JSONL 6건을 검증함. 실행마다 임시 디렉터리에 로그와 프록시 설정을 생성하고, 성공 여부와 관계없이 시작한 프로세스를 종료한 뒤 임시 파일을 정리함. 실패하면 서비스 로그를 출력하고 0이 아닌 코드로 종료함.
+세 서비스를 시작한 뒤 프록시를 거쳐 아래 표의 요청 7건을 보내고, 응답 상태·수신 본문·수신 서버의 `POST /chat` 로그 2건·JSONL 7건을 검증함. 실행마다 임시 디렉터리에 로그와 프록시 설정을 생성하고, 성공 여부와 관계없이 시작한 프로세스를 종료한 뒤 임시 파일을 정리함. 실패하면 서비스 로그를 출력하고 0이 아닌 코드로 종료함.
 
 ### 수동 실행
 
@@ -43,7 +43,7 @@ ENGINE_DECISION_URL=http://127.0.0.1:18001/decisions \
 다른 터미널에서 프록시로 테스트 요청을 전송함.
 
 ```bash
-for prompt in demo-allow demo-mask demo-block demo-timeout demo-invalid-decision demo-invalid-mask; do
+for prompt in demo-allow demo-mask demo-block demo-hold demo-timeout demo-invalid-decision demo-invalid-mask; do
   curl -sS --max-time 10 --noproxy "" -x http://127.0.0.1:18080 \
     http://127.0.0.1:18000/chat \
     -H 'Content-Type: application/json' \
@@ -51,7 +51,7 @@ for prompt in demo-allow demo-mask demo-block demo-timeout demo-invalid-decision
     -w ' HTTP %{http_code}\n'
 done
 
-tail -n 6 history_events.jsonl
+tail -n 7 history_events.jsonl
 ```
 
 | 테스트 입력 | HTTP 상태 | 수신 서버 도착 |
@@ -59,6 +59,7 @@ tail -n 6 history_events.jsonl
 | `demo-allow` | 200 | 원문 도착 |
 | `demo-mask` | 200 | 교체된 문구 `[마스킹됨]` 도착 |
 | `demo-block` | 403 | 미도착 |
+| `demo-hold` | 403 (임시) | 미도착 |
 | `demo-timeout` | 503 | 미도착 |
 | `demo-invalid-decision` | 503 | 미도착 |
 | `demo-invalid-mask` | 503 | 미도착 |
@@ -68,8 +69,9 @@ tail -n 6 history_events.jsonl
 ## 임시 판정 계약
 
 - 요청 필드는 `request_id`, `destination`, `prompt`, 선택적 `conversation_id`임.
-- 응답 필드는 `action`(`ALLOW`, `MASK`, `BLOCK`)과 `reason_code`임.
+- 응답 필드는 `action`(`ALLOW`, `MASK`, `BLOCK`, `HOLD`)과 `reason_code`임.
 - `MASK` 판정은 교체 문구인 `masked_prompt`가 필요함. 교체 문구가 없거나 공백뿐이거나 원문과 같으면 프록시가 `503`을 반환하고 전송을 중단함.
+- `HOLD` 판정은 전송을 중단하고 `request_id`와 엔진의 `reason_code`를 응답함. HTTP 상태는 팀 합의 전까지 임시로 `403`을 사용함. 이력에는 `HOLD`, `NOT_FORWARDED`, 엔진의 `reason_code`를 기록함.
 - API 주소는 `ENGINE_DECISION_URL`, 판정 제한 시간은 `ENGINE_TIMEOUT_SECONDS`로 설정함. 기본 제한 시간은 1.5초임.
 - 팀 계약이 확정되면 필드는 `proxy/src/contracts.py`, API 호출과 요청 매핑은 `proxy/src/intercept.py`에서 조정함.
 
@@ -79,7 +81,7 @@ tail -n 6 history_events.jsonl
 
 | 결과 | 의미 |
 |---|---|
-| `NOT_FORWARDED` | 차단 판정, 입력 오류 또는 엔진 오류로 프록시가 전송을 중단함. |
+| `NOT_FORWARDED` | 차단·보류 판정, 입력 오류 또는 엔진 오류로 프록시가 전송을 중단함. |
 | `UPSTREAM_RESPONDED` | 수신 서버가 응답했으며 응답 상태도 기록함. |
 | `UPSTREAM_UNCONFIRMED` | 허용 또는 마스킹 판정 후 수신 서버 응답을 확인할 수 없음. |
 

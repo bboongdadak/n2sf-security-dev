@@ -1,4 +1,4 @@
-"""Run the six local proxy integration cases with the project's virtual environment."""
+"""Run the local proxy integration cases with the project's virtual environment."""
 
 import json
 import os
@@ -39,6 +39,7 @@ CASES = (
     Case("demo-allow", 200, "ALLOW", "demo_allow", "demo-allow"),
     Case("demo-mask", 200, "MASK", "demo_mask", "[마스킹됨]"),
     Case("demo-block", 403, "BLOCK", "demo_block"),
+    Case("demo-hold", 403, "HOLD", "mask_attempt_limit_reached"),
     Case("demo-timeout", 503, None, "engine_timeout"),
     Case("demo-invalid-decision", 503, None, "engine_unavailable"),
     Case("demo-invalid-mask", 503, None, "engine_unavailable"),
@@ -203,7 +204,10 @@ def run(directory: Path) -> None:
         f"Expected two successful receiver POST /chat logs, got {received_statuses}.",
     )
     check_history(history, response_ids)
-    print("PASS: 6 proxy responses, 2 receiver POST /chat entries, 6 matching JSONL entries.")
+    print(
+        f"PASS: {len(CASES)} proxy responses, 2 receiver POST /chat entries, "
+        f"{len(CASES)} matching JSONL entries."
+    )
 
 
 def interrupt(signum: int, _frame: object) -> None:

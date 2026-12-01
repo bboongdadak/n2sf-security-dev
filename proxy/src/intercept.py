@@ -73,7 +73,8 @@ class Interception:
             self.stop_request(flow, request_id, 503, "engine_unavailable")
             return
 
-        if decision.action == "BLOCK":
+        if decision.action in ("BLOCK", "HOLD"):
+            # HOLD uses 403 until the team agrees on its status code.
             self.stop_request(flow, request_id, 403, decision.reason_code, decision.action)
             return
 

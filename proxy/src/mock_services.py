@@ -22,6 +22,10 @@ async def decide(request: DecisionRequest):
         )
     if request.prompt == "demo-block":
         return DecisionResponse(action="BLOCK", reason_code="demo_block")
+    if request.prompt == "demo-hold":
+        return DecisionResponse(
+            action="HOLD", reason_code="mask_attempt_limit_reached"
+        ).model_dump(exclude_none=True)
     return DecisionResponse(action="ALLOW", reason_code="demo_allow")
 
 
