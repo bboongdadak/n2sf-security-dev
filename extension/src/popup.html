@@ -8,22 +8,21 @@
   <script type="module" src="popup.js"></script>
 </head>
 <body>
-  <header><span>N2SF</span><h1>정보흐름 보호</h1></header>
   <main>
-    <section aria-labelledby="status-title">
-      <h2 id="status-title" role="status">설정 확인 중</h2>
-      <p id="state-description"></p>
-      <label id="system-check" hidden><input type="checkbox" id="system-direct">
-        이 테스트 환경에서 시스템 프록시를 사용하지 않음을 확인했습니다.</label>
-      <button type="button" id="toggle" disabled>보호 켜기</button>
-    </section>
-    <section>
-      <h2>메시지 검사</h2>
-      <p>선택한 서비스의 채팅 입력창에서 메시지를 보낼 때 브라우저 안에서 검사합니다. 확장을 업데이트했다면 열려 있던 탭을 새로고침하세요.</p>
-      <fieldset id="providers"><legend>검사할 서비스</legend></fieldset>
-      <button type="button" id="apply" hidden>선택 적용</button>
-      <p><strong>공유 코드 DEMO-1234</strong>를 보내면 확장이 <strong>공유 코드 [마스킹됨]</strong>으로 바꿔 전송합니다. 등록되지 않은 일반 질문은 보류됩니다.</p>
-    </section>
+    <div class="controls">
+      <div>
+        <span class="brand">N2SF</span>
+        <h1 id="protection-label">정보흐름 보호</h1>
+      </div>
+      <button type="button" id="toggle" role="switch" aria-labelledby="protection-label"
+        aria-checked="false" data-state="unknown" disabled>
+        <span id="toggle-text" aria-hidden="true">…</span>
+      </button>
+    </div>
+    <p id="state-description" role="status">설정 확인 중</p>
+    <label id="system-check" hidden><input type="checkbox" id="system-direct">
+      이 테스트 환경에서 시스템 프록시를 사용하지 않음을 확인했습니다.</label>
+    <button type="button" id="recover" hidden></button>
   </main>
 </body>
 </html>

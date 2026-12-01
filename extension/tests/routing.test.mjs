@@ -72,7 +72,7 @@ test("system mode requires explicit confirmation; conflicting settings and polic
   const control = proxyController(system, preferences());
   assert.deepEqual(await control.dispatch({type: "enable"}), {kind: "system"});
   assert.equal(system.changes.length, 0);
-  assert.deepEqual(await control.dispatch({type: "enable", systemDirectConfirmed: true}), {kind: "active", selected: []});
+  assert.deepEqual(await control.dispatch({type: "enable", systemDirectConfirmed: true}), {kind: "active", selected: PROVIDERS});
   assert.equal(system.layer.value.pacScript.mandatory, true);
   assert.deepEqual(await control.dispatch({type: "disable"}), {kind: "system"});
   assert.deepEqual(system.changes, ["set", "clear"]);
@@ -128,32 +128,32 @@ test("page access stays within the demo and the three exact HTTPS service hosts"
   assert.equal(manifest.incognito, "not_allowed");
 });
 
-test("service selection persists across worker restart without rerouting the live sites", async () => {
+test("one switch enables every provider, normalizes older settings on restart and releases all on OFF", async () => {
   const settings = chromeSetting({mode: "direct"});
   const stored = preferences();
-  await proxyController(settings, stored).dispatch({type: "enable"});
+  const active = {kind: "active", selected: PROVIDERS};
+  assert.deepEqual(await proxyController(settings, stored).dispatch({type: "enable"}), active);
+  assert.deepEqual(stored.data.selectedProviders, PROVIDERS);
+  await stored.set({selectedProviders: ["claude.ai"]});
   const reopened = proxyController(settings, stored);
-  await reopened.dispatch({type: "select", selected: ["claude.ai"]});
-  assert.deepEqual(await reopened.read(), {kind: "active", selected: ["claude.ai"]});
+  assert.deepEqual(await reopened.read(), active);
+  assert.deepEqual(stored.data.selectedProviders, PROVIDERS);
   const selected = runInNewContext(settings.layer.value.pacScript.data + "\nFindProxyForURL");
   assert.equal(selected("https://chatgpt.com/", "chatgpt.com"), "DIRECT");
   assert.equal(selected("https://claude.ai/", "claude.ai"), "DIRECT");
   assert.deepEqual(settings.changes, ["set"]);
-  await assert.rejects(reopened.dispatch({type: "select", selected: ["example.test"]}));
-  await reopened.dispatch({type: "select", selected: []});
-  const demoOnly = runInNewContext(settings.layer.value.pacScript.data + "\nFindProxyForURL");
-  assert.equal(demoOnly(DEMO_URL, new URL(DEMO_URL).hostname), "PROXY 127.0.0.1:18080");
-  assert.equal(demoOnly("https://claude.ai/", "claude.ai"), "DIRECT");
+  assert.deepEqual(await reopened.dispatch({type: "disable"}), {kind: "direct"});
+  assert.deepEqual(stored.data.selectedProviders, []);
 });
 
-test("an existing active 0.1 installation migrates once and retains its opted-in providers", async () => {
+test("an existing active 0.1 installation migrates once to protection on all providers", async () => {
   const settings = chromeSetting({mode: "system"});
   const stored = preferences();
   Object.assign(settings.layer, {
     levelOfControl: ours, value: {mode: "pac_script", pacScript: {mandatory: true, data: oldPac}},
   });
   const controller = proxyController(settings, stored);
-  const migrated = {kind: "active", selected: ["chatgpt.com", "claude.ai"]};
+  const migrated = {kind: "active", selected: PROVIDERS};
   assert.deepEqual(await controller.read(), migrated);
   assert.deepEqual(stored.data.selectedProviders, migrated.selected);
   assert.equal(settings.layer.value.pacScript.data, PAC);
@@ -168,7 +168,7 @@ test("ownership changes deactivate composer checks and never migrate another ext
   const settings = chromeSetting({mode: "direct"});
   const stored = preferences();
   const controller = proxyController(settings, stored);
-  await controller.dispatch({type: "enable", selected: PROVIDERS});
+  await controller.dispatch({type: "enable"});
   Object.assign(settings.layer, {
     levelOfControl: "controlled_by_other_extensions",
     value: {mode: "pac_script", pacScript: {mandatory: true, data: oldPac}},

@@ -49,18 +49,21 @@ async function exerciseGestures(tab, host) {
   }
 }
 const toggle = document.querySelector('#toggle');
-const title = document.querySelector('#status-title');
+const switchReady = state => toggle.dataset.state === state &&
+  toggle.getAttribute('aria-checked') === String(state === 'on') &&
+  toggle.textContent.trim() === state.toUpperCase();
 let stage = 'initial';
 try {
   await fetch('COLLECTOR/started', {method:'POST', signal:AbortSignal.timeout(3000)});
-  await waitFor(() => title.textContent === '보호 꺼짐');
+  await waitFor(() => switchReady('off'));
+  if (getComputedStyle(toggle).backgroundColor !== 'rgb(173, 52, 52)') throw new Error('OFF color');
   const initial = await rpc();
   if (initial.kind === 'system') document.querySelector('#system-direct').click();
-  for (const box of document.querySelectorAll('#providers input')) box.click();
   stage = 'enable';
   toggle.click();
-  await waitFor(() => title.textContent === '보호 경로 사용 중');
-  if (document.querySelector('#last-notice, #audit-status, #demo, #dashboard') ||
+  await waitFor(() => switchReady('on'));
+  if (getComputedStyle(toggle).backgroundColor !== 'rgb(22, 112, 71)') throw new Error('ON color');
+  if (document.querySelector('#providers, #apply, #last-notice, #audit-status, #demo, #dashboard') ||
       [...document.links].some(link => [DEMO_URL, DASHBOARD_URL].includes(link.href))) {
     throw new Error('Unexpected demo log or navigation in the user popup');
   }
@@ -99,7 +102,7 @@ try {
   await waitFor(async () => (await chrome.tabs.get(demo.id)).title === 'n2sf-qa-complete');
   stage = 'disable';
   toggle.click();
-  await waitFor(() => title.textContent === '보호 꺼짐');
+  await waitFor(() => switchReady('off'));
   if ((await rpc()).kind !== initial.kind) throw new Error('Original proxy setting not restored');
   stage = 'release';
   await chrome.tabs.update(firstTab.id, {url:'https://chatgpt.com/fixture#off'});

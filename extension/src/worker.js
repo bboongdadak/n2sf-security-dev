@@ -9,9 +9,12 @@ async function refreshBadge() {
   try {
     const { kind } = await controller.read();
     const active = kind === "active";
-    await chrome.action.setBadgeBackgroundColor({ color: active ? "#196546" : "#56636b" });
-    await chrome.action.setBadgeText({ text: active ? "ON" : "" });
+    await chrome.action.setBadgeBackgroundColor({
+      color: kind === "changed" ? "#58645e" : active ? "#167047" : "#ad3434",
+    });
+    await chrome.action.setBadgeText({ text: kind === "changed" ? "?" : active ? "ON" : "OFF" });
   } catch {
+    await chrome.action.setBadgeBackgroundColor({ color: "#58645e" });
     await chrome.action.setBadgeText({ text: "?" });
   }
 }
@@ -21,7 +24,7 @@ chrome.runtime.onStartup.addListener(refreshBadge);
 chrome.runtime.onInstalled.addListener(refreshBadge);
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.url !== popup) return false;
-  if (!["status", "enable", "disable", "select"].includes(message?.type)) return false;
+  if (!["status", "enable", "disable"].includes(message?.type)) return false;
   controller.dispatch(message).then(
     state => reply({ ok: true, state }),
     () => reply({ ok: false }),
