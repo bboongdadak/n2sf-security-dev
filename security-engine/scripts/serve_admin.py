@@ -15,8 +15,12 @@ from security_engine.storage.admin import AdminStore
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--demo", action="store_true", help="Seed synthetic data in a local database"
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="Seed synthetic data in a local database")
+    mode.add_argument(
+        "--local",
+        action="store_true",
+        help="Serve the local capture database without seeding example requests",
     )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument(
@@ -38,12 +42,13 @@ def main() -> None:
         policy = load_classification_policy(policy_path) if policy_path else None
     except ValueError as exc:
         parser.error(str(exc))
-    if args.demo:
+    if args.demo or args.local:
         database_url = database_url or f"sqlite:///{(runtime / 'admin-demo.sqlite3').as_posix()}"
         token = token or secrets.token_urlsafe(32)
         store = AdminStore(database_url, classification_policy=policy)
         store.create_schema()
-        seed_demo(store)
+        if args.demo:
+            seed_demo(store)
         store.close()
     elif not database_url or not token:
         parser.error("set N2SF_ADMIN_DATABASE_URL and N2SF_ADMIN_INGEST_TOKEN, or use --demo")

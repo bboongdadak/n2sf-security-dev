@@ -121,7 +121,7 @@ test("page access stays within the demo and the three exact HTTPS service hosts"
   const sites = PROVIDERS.map(host => "https://" + host + "/*");
   const patterns = ["http://n2sf-demo.test/*", "http://127.0.0.1/*", ...sites];
   assert.deepEqual(manifest.content_scripts.find(script => script.js.includes("src/dashboard-link.js")).include_globs,
-    ["http://127.0.0.1:8765/"]);
+    ["http://127.0.0.1:8765/", "http://127.0.0.1:8765/?request=*", "http://127.0.0.1:8765/?q=*"]);
   assert.ok(manifest.host_permissions.every(match => patterns.includes(match)));
   assert.deepEqual([...new Set(manifest.content_scripts.flatMap(script => script.matches))].sort(),
     patterns.sort());

@@ -1,3 +1,5 @@
+import type { RiskAssessment } from './risk';
+
 export type Action = 'ALLOW' | 'MASK' | 'BLOCK' | 'HOLD' | 'PENDING';
 export type Outcome = 'UPSTREAM_RESPONDED' | 'UPSTREAM_UNCONFIRMED' | 'NOT_FORWARDED' | 'PENDING' | 'BROWSER_ONLY';
 export type AnalysisStatus = 'success' | 'partial' | 'failed';
@@ -12,7 +14,13 @@ export interface Overview {
 }
 
 export interface RequestRow {
-  source?: 'engine' | 'chrome_extension';
+  combination_risk?: boolean;
+  source?: 'engine' | 'chrome_extension' | ServerDecision['source'];
+  browser_action?: Action | null;
+  browser_reason?: string | null;
+  browser_provider?: string | null;
+  browser_observation_id?: string | null;
+  decision_request_id?: string | null;
   request_id: string;
   created_at: string;
   principal_id: string | null;
@@ -76,22 +84,62 @@ export interface ClassificationResult {
   evidence: ClassificationEvidence[];
 }
 
+export interface QwenAnalysisStage {
+  status: 'pending' | 'completed' | 'failed';
+  model: string;
+  updated_at: string;
+  analyzer_version: string | null;
+  error_code: string | null;
+  classification: ClassificationResult | null;
+  predicates: Record<string, string>;
+}
+
+export interface QwenAnalysis extends QwenAnalysisStage {
+  processing_ms?: number;
+  replacement_analysis?: QwenAnalysisStage | null;
+  combination_review?: {
+    effective_grade: SecurityGrade | null;
+    replacement_effective_grade: SecurityGrade | null;
+    risk_analysis_ids: string[];
+    mask_spans: Array<[number, number]>;
+  } | null;
+}
+
 export interface AnalysisRecord {
   analysis_id: string;
   variant: 'original' | 'masked';
   text_hash: string;
   result: AnalysisResult;
   classifications?: ClassificationResult[];
+  risk_assessments?: RiskAssessment[];
+}
+export interface DifcBodyVersion {
+  body_version: number;
+  analysis_id: string | null;
+  original_grade: SecurityGrade | null;
+  effective_grade: SecurityGrade | null;
 }
 export interface DecisionRecord {
   decision_id: string;
-  analysis_id: string;
+  analysis_id: string | null;
   action: Action;
   reason_code: string;
   policy_version: string;
   created_at: string;
   original_grade?: string | null;
   effective_grade?: string | null;
+  difc?: {
+    policy_id: string;
+    body_versions?: DifcBodyVersion[];
+    original_body_version: number;
+    original_analysis_id: string | null;
+    original_grade: SecurityGrade | null;
+    effective_grade: SecurityGrade | null;
+    replacement_body_version: number | null;
+    replacement_analysis_id: string | null;
+    replacement_original_grade: SecurityGrade | null;
+    replacement_effective_grade: SecurityGrade | null;
+  } | null;
 }
 export interface TransmissionRecord {
   event_id: string;
@@ -103,8 +151,30 @@ export interface TransmissionRecord {
   observed_at: string;
   verified_delivery: boolean;
 }
+export interface ServerDecision {
+  request_id: string;
+  source: 'difc' | 'fixture' | 'browser_qwen' | 'gemini_qwen';
+  provider?: string | null;
+  action: Action;
+  reason_code: string;
+  policy_id: string;
+  created_at: string;
+}
+export interface BrowserObservation {
+  observation_id: string;
+  decision_request_id: string | null;
+  provider: string;
+  observed_at: string;
+  action: Action;
+  reason: string;
+}
 export interface RequestDetail {
+  history_sources?: Record<string, { request_id: string; analysis_id: string; input_id: string; text_hash: string; text: string; observed_at: string; action: Action }>;
+  qwen_analysis?: QwenAnalysis | null;
+  gemini_analysis?: QwenAnalysis | null;
   browser_decision?: { action: Action; reason: string };
+  server_decision?: ServerDecision | null;
+  browser_observations?: BrowserObservation[];
   request: { request_id: string; organization_id: string | null; principal_id: string | null; session_id: string | null; recipient_scope_id: string | null; destination_id: string | null; created_at: string };
   analyses: AnalysisRecord[];
   decisions: DecisionRecord[];

@@ -1,3 +1,5 @@
+document.getElementById("extension-version").textContent = "v" + chrome.runtime.getManifest().version;
+
 const descriptions = {
   direct: "",
   system: "ON으로 전환하면 로컬 데모는 시연 프록시를 거치고 다른 사이트는 직접 연결됩니다.",

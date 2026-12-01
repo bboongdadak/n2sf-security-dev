@@ -1,17 +1,20 @@
 """Versioned ingestion contracts for the local administrative audit service."""
 
 from datetime import UTC, datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, get_args
 from uuid import UUID
 
 from pydantic import AfterValidator, AwareDatetime, Field, model_validator
 
 from security_engine.core.models import AnalysisResult, BaseSchema, InputDirection, ScopeKey
+from security_engine.engines.aggregation.risk.models import RiskAssessmentResult
 
 ReasonCode = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]{1,80}$")]
 Action = Literal["ALLOW", "MASK", "BLOCK", "HOLD"]
 Outcome = Literal["NOT_FORWARDED", "UPSTREAM_RESPONDED", "UPSTREAM_UNCONFIRMED"]
 Grade = Literal["C", "S", "O"]
+BrowserProvider = Literal["chatgpt.com", "claude.ai", "gemini.google.com"]
+BROWSER_PROVIDERS = frozenset(get_args(BrowserProvider))
 
 
 def _utc_datetime(value: datetime) -> datetime:
@@ -26,8 +29,9 @@ UtcDatetime = Annotated[AwareDatetime, AfterValidator(_utc_datetime)]
 
 class BrowserObservation(BaseSchema):
     request_id: UUID
+    decision_request_id: UUID | None = None
     observed_at: UtcDatetime
-    provider: Literal["chatgpt.com", "claude.ai", "gemini.google.com"]
+    provider: BrowserProvider
     reason: Literal[
         "public_approved",
         "shared_code",
@@ -35,7 +39,20 @@ class BrowserObservation(BaseSchema):
         "public_unconfirmed",
         "unsupported_input",
         "mask_unconfirmed",
+        "server_allowed",
+        "server_masked",
+        "server_blocked",
+        "server_held",
+        "server_unavailable",
+        "draft_changed",
+        "composer_interrupted",
     ]
+
+    @model_validator(mode="after")
+    def separate_observation_identity(self) -> Self:
+        if self.request_id == self.decision_request_id:
+            raise ValueError("observation and decision request IDs must differ")
+        return self
 
     @property
     def action(self) -> str:
@@ -43,6 +60,9 @@ class BrowserObservation(BaseSchema):
             "public_approved": "ALLOW",
             "shared_code": "MASK",
             "restricted_key": "BLOCK",
+            "server_allowed": "ALLOW",
+            "server_masked": "MASK",
+            "server_blocked": "BLOCK",
         }.get(self.reason, "HOLD")
 
 
@@ -64,6 +84,18 @@ class AnalysisIngest(BaseSchema):
             or context.received_at is None
         ):
             raise ValueError("analysis context does not match verified scope")
+        return self
+
+
+class RiskAssessmentIngest(BaseSchema):
+    # The engine includes this timestamp in the digest of the exact staged PendingExposure.
+    pending_observed_at: UtcDatetime
+    result: RiskAssessmentResult = Field(repr=False)
+
+    @model_validator(mode="after")
+    def validate_audit_times(self) -> Self:
+        _utc_datetime(self.result.evaluated_at)
+        _utc_datetime(self.result.expires_at)
         return self
 
 

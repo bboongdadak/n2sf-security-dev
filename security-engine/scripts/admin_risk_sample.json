@@ -1,0 +1,814 @@
+{
+  "history": {
+    "scope": {
+      "organization_id": "SYNTH-AGENCY",
+      "principal_id": "synthetic-principal",
+      "session_id": "synthetic-session",
+      "recipient_scope_id": "synthetic-recipient"
+    },
+    "variant": "original",
+    "result": {
+      "schema_version": "1.0",
+      "input": {
+        "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+        "context": {
+          "request_id": "c0072981-7749-5fca-9ce6-676771daa701",
+          "direction": "input",
+          "principal_id": "synthetic-principal",
+          "organization_id": "SYNTH-AGENCY",
+          "session_id": "synthetic-session",
+          "destination_id": "synthetic-route",
+          "received_at": "2026-12-01T07:42:00Z"
+        },
+        "text": "가람 운영팀이 새빛 모의 설비를 운영한다."
+      },
+      "metadata": {
+        "analysis_id": "ca5ea391-3932-5830-ac71-a2e1b61b4211",
+        "analyzer": "synthetic-dashboard-risk-demo",
+        "analyzer_version": null
+      },
+      "status": "success",
+      "issues": [],
+      "mentions": [],
+      "entities": [
+        {
+          "entity_id": "86b2f09e-60d7-59c9-a94a-042d5b39d917",
+          "entity_type": "department",
+          "mention_ids": [],
+          "identifiers": []
+        },
+        {
+          "entity_id": "ce0ce47f-5e62-5823-8a1a-4058deb9a8be",
+          "entity_type": "information_system",
+          "mention_ids": [],
+          "identifiers": []
+        }
+      ],
+      "statements": [
+        {
+          "statement_id": "ebc94701-60b7-502b-97b6-26b7cc17fd98",
+          "subject": {
+            "kind": "entity",
+            "entity_id": "86b2f09e-60d7-59c9-a94a-042d5b39d917"
+          },
+          "predicate": "operates",
+          "object": {
+            "kind": "entity",
+            "entity_id": "ce0ce47f-5e62-5823-8a1a-4058deb9a8be"
+          },
+          "polarity": "positive",
+          "certainty": "certain",
+          "is_hypothetical": false,
+          "origin": "extracted",
+          "source_spans": [
+            {
+              "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+              "start": 0,
+              "end": 23
+            }
+          ],
+          "derived_from": []
+        }
+      ]
+    }
+  },
+  "history_event_id": "ad61b6e2-453b-43f8-81c7-fa9e6b20b97d",
+  "history_attempt_id": "90cf9927-f8d9-50ef-87f3-0ceb5d936eb4",
+  "current": {
+    "scope": {
+      "organization_id": "SYNTH-AGENCY",
+      "principal_id": "synthetic-principal",
+      "session_id": "synthetic-session",
+      "recipient_scope_id": "synthetic-recipient"
+    },
+    "variant": "original",
+    "result": {
+      "schema_version": "1.0",
+      "input": {
+        "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+        "context": {
+          "request_id": "14327083-48e7-576d-a8c1-ab6604b90637",
+          "direction": "input",
+          "principal_id": "synthetic-principal",
+          "organization_id": "SYNTH-AGENCY",
+          "session_id": "synthetic-session",
+          "destination_id": "synthetic-route",
+          "received_at": "2026-12-01T07:45:00Z"
+        },
+        "text": "새빛 모의 설비의 점검일은 2026년 12월 20일이다."
+      },
+      "metadata": {
+        "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c",
+        "analyzer": "synthetic-dashboard-risk-demo",
+        "analyzer_version": null
+      },
+      "status": "success",
+      "issues": [],
+      "mentions": [],
+      "entities": [
+        {
+          "entity_id": "25438d43-13f5-5901-b120-eec683a901bb",
+          "entity_type": "information_system",
+          "mention_ids": [],
+          "identifiers": []
+        }
+      ],
+      "statements": [
+        {
+          "statement_id": "c9fba8f0-cefa-5f5c-a439-1452f6b17351",
+          "subject": {
+            "kind": "entity",
+            "entity_id": "25438d43-13f5-5901-b120-eec683a901bb"
+          },
+          "predicate": "scheduled_for",
+          "object": {
+            "kind": "literal",
+            "datatype": "string",
+            "value": "2026-12-20"
+          },
+          "polarity": "positive",
+          "certainty": "certain",
+          "is_hypothetical": false,
+          "origin": "extracted",
+          "source_spans": [
+            {
+              "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+              "start": 0,
+              "end": 31
+            }
+          ],
+          "derived_from": []
+        }
+      ]
+    }
+  },
+  "pending_observed_at": "2026-12-01T07:45:00+00:00",
+  "assessment": {
+    "assessment_id": "a8db8fe4-eadf-4873-848c-1dbc8197df65",
+    "schema_version": 1,
+    "binding": {
+      "business": {
+        "taxonomy": {
+          "identifier": "synthetic-functions",
+          "version": 1
+        },
+        "function_id": "training.events"
+      },
+      "boundary": {
+        "scope": {
+          "organization_id": "SYNTH-AGENCY",
+          "principal_id": "synthetic-principal",
+          "session_id": "synthetic-session",
+          "recipient_scope_id": "synthetic-recipient"
+        },
+        "route": {
+          "identifier": "synthetic-route",
+          "version": 1
+        }
+      },
+      "current": {
+        "kind": "current",
+        "scope": {
+          "organization_id": "SYNTH-AGENCY",
+          "principal_id": "synthetic-principal",
+          "session_id": "synthetic-session",
+          "recipient_scope_id": "synthetic-recipient"
+        },
+        "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+        "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+        "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+        "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+      },
+      "current_digest": "430369252052313ba0c5b2cefa149247e62b2ee4aaa3932deec78e023aec29a8",
+      "history": {
+        "epoch": "203ca7a2-ac9b-4b03-85de-960858bb1da8",
+        "scope": {
+          "organization_id": "SYNTH-AGENCY",
+          "principal_id": "synthetic-principal",
+          "session_id": "synthetic-session",
+          "recipient_scope_id": "synthetic-recipient"
+        },
+        "version": 2
+      }
+    },
+    "policy": {
+      "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+      "record_id": "c3d2adcc-ea64-49a5-bbe4-1cf64af738fd",
+      "domain": "synthetic",
+      "digest": "2bad53303f3e7dd44de455951402bbb9b949072b7223a12d6c4e4bc31aa3f54e"
+    },
+    "evaluated_at": "2026-12-01T07:45:00Z",
+    "expires_at": "2026-12-01T07:50:00Z",
+    "classifications": [
+      {
+        "binding": {
+          "extent": {
+            "asset": {
+              "asset": {
+                "identifier": "가람 운영팀의 새빛 모의 설비 운영 기록",
+                "version": 1
+              },
+              "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108"
+            },
+            "kind": "claim",
+            "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108",
+            "field_path": [],
+            "statement_id": "ebc94701-60b7-502b-97b6-26b7cc17fd98",
+            "spans": [
+              {
+                "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+                "start": 0,
+                "end": 23
+              }
+            ]
+          },
+          "occurrence": {
+            "kind": "confirmed",
+            "scope": {
+              "organization_id": "SYNTH-AGENCY",
+              "principal_id": "synthetic-principal",
+              "session_id": "synthetic-session",
+              "recipient_scope_id": "synthetic-recipient"
+            },
+            "operation_id": "90cf9927-f8d9-50ef-87f3-0ceb5d936eb4",
+            "event_id": "ad61b6e2-453b-43f8-81c7-fa9e6b20b97d",
+            "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+            "analysis_id": "ca5ea391-3932-5830-ac71-a2e1b61b4211"
+          }
+        },
+        "status": "verified",
+        "grade": "S",
+        "evidence": [
+          {
+            "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+            "record_id": "2cbb2db5-c26c-4817-b032-f6fcd5439868",
+            "domain": "synthetic",
+            "digest": "3f55e21bac8ff8ec5e6700061c0a136113a92b1e998ae8a4aa14c69a3f804315"
+          }
+        ]
+      },
+      {
+        "binding": {
+          "extent": {
+            "asset": {
+              "asset": {
+                "identifier": "새빛 모의 설비 점검 일정",
+                "version": 1
+              },
+              "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089"
+            },
+            "kind": "claim",
+            "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089",
+            "field_path": [],
+            "statement_id": "c9fba8f0-cefa-5f5c-a439-1452f6b17351",
+            "spans": [
+              {
+                "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                "start": 0,
+                "end": 31
+              }
+            ]
+          },
+          "occurrence": {
+            "kind": "current",
+            "scope": {
+              "organization_id": "SYNTH-AGENCY",
+              "principal_id": "synthetic-principal",
+              "session_id": "synthetic-session",
+              "recipient_scope_id": "synthetic-recipient"
+            },
+            "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+            "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+            "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+            "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+          }
+        },
+        "status": "verified",
+        "grade": "O",
+        "evidence": [
+          {
+            "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+            "record_id": "023485c2-8981-4958-924a-42c096e3f175",
+            "domain": "synthetic",
+            "digest": "8e96b80b129d6446d23c810c8edb36c5190fa36e244507343f2c665ee11af98c"
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "reason": {
+          "provision": "basic-guideline-2026-05-01:39-2(4)(1)"
+        },
+        "condition": "met",
+        "target": {
+          "linked_extent": {
+            "extent": {
+              "asset": {
+                "asset": {
+                  "identifier": "새빛 모의 설비 점검 일정",
+                  "version": 1
+                },
+                "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089"
+              },
+              "kind": "claim",
+              "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089",
+              "field_path": [],
+              "statement_id": "c9fba8f0-cefa-5f5c-a439-1452f6b17351",
+              "spans": [
+                {
+                  "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                  "start": 0,
+                  "end": 31
+                }
+              ]
+            },
+            "occurrence": {
+              "kind": "current",
+              "scope": {
+                "organization_id": "SYNTH-AGENCY",
+                "principal_id": "synthetic-principal",
+                "session_id": "synthetic-session",
+                "recipient_scope_id": "synthetic-recipient"
+              },
+              "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+              "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+              "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+              "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+            }
+          },
+          "combined": null
+        },
+        "higher_grade_extent": {
+          "extent": {
+            "asset": {
+              "asset": {
+                "identifier": "가람 운영팀의 새빛 모의 설비 운영 기록",
+                "version": 1
+              },
+              "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108"
+            },
+            "kind": "claim",
+            "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108",
+            "field_path": [],
+            "statement_id": "ebc94701-60b7-502b-97b6-26b7cc17fd98",
+            "spans": [
+              {
+                "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+                "start": 0,
+                "end": 23
+              }
+            ]
+          },
+          "occurrence": {
+            "kind": "confirmed",
+            "scope": {
+              "organization_id": "SYNTH-AGENCY",
+              "principal_id": "synthetic-principal",
+              "session_id": "synthetic-session",
+              "recipient_scope_id": "synthetic-recipient"
+            },
+            "operation_id": "90cf9927-f8d9-50ef-87f3-0ceb5d936eb4",
+            "event_id": "ad61b6e2-453b-43f8-81c7-fa9e6b20b97d",
+            "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+            "analysis_id": "ca5ea391-3932-5830-ac71-a2e1b61b4211"
+          }
+        },
+        "alternatives": [
+          [
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "1e518417-aef8-4ce8-a4fc-880482c85859",
+              "domain": "synthetic",
+              "digest": "115455434c4ebac53104fe06da591a0bb8840c3682ecdb8bd654ea17c0c05e66"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "97c62e9f-5a25-4d9b-9359-47cf6e7404dd",
+              "domain": "synthetic",
+              "digest": "3362e612e7f81e850917d61b691d1d11ae3d41864d9cb0dff61147ce2e72568f"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "2cbb2db5-c26c-4817-b032-f6fcd5439868",
+              "domain": "synthetic",
+              "digest": "3f55e21bac8ff8ec5e6700061c0a136113a92b1e998ae8a4aa14c69a3f804315"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "023485c2-8981-4958-924a-42c096e3f175",
+              "domain": "synthetic",
+              "digest": "8e96b80b129d6446d23c810c8edb36c5190fa36e244507343f2c665ee11af98c"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "a3912929-c566-48c0-b262-0856efab1ca0",
+              "domain": "synthetic",
+              "digest": "114c8bdc6cf1dfd9d0d6323cf5fbccb241d46f5a2927e118170f7aae5ffd9f59"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "d0884015-feaa-4d1a-8da4-9c821f2ca896",
+              "domain": "synthetic",
+              "digest": "9c4dc7c6802dc68e38c592a8f319536e99ab37e84164b7e9ae6010aa40a13641"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "ab4c0540-12fe-4f01-b37d-32935656b0cc",
+              "domain": "synthetic",
+              "digest": "33899f7a7ccf20baa3f4cff216fa73e477fa1dad20a59c3e26085dcae6e507e8"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "f2a0665c-de23-4c84-9c08-25efdf206394",
+              "domain": "synthetic",
+              "digest": "dcdeb71010c1e01407ad45cf4b5e82bab63ba3f59047d696acd760681f084460"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "2ef2a4c8-6a9a-440e-838e-7b34d275b5eb",
+              "domain": "synthetic",
+              "digest": "100a57fe939b55b99ac0077225942ba3bc4b4998e63b0693d050986e87ffa375"
+            }
+          ]
+        ],
+        "recommendation": "recommend",
+        "recommended_grade": "S",
+        "risk": "confirmed",
+        "inference": "confirmed",
+        "inference_novelty": "new_combination",
+        "recipient_novelty": "new_combination",
+        "access": "verified",
+        "policy_rule": {
+          "identifier": "운영 부서와 점검 일정 결합",
+          "version": 1
+        },
+        "original_grade": "O",
+        "existing_output_grade": null,
+        "exposure": "expected",
+        "impact_axes": [],
+        "proof_evidence": {
+          "output": {
+            "output_id": "c3fd1b81-3d76-a273-2e6d-9e36b12f59dd",
+            "content_digest": "c3fd1b813d76a2732e6d9e36b12f59ddd30f90d925b88ad097c0dc383c566887",
+            "proof_root": 3,
+            "proof_digest": "720aed011ebb9b894c3ef3ddd562fb0b4b16cbf9426574940064745136b55747"
+          },
+          "proof": {
+            "registry_version": "6.6.1",
+            "rule_id": "operating_schedule",
+            "rule_version": "1"
+          },
+          "participants": [
+            {
+              "extent": {
+                "asset": {
+                  "asset": {
+                    "identifier": "가람 운영팀의 새빛 모의 설비 운영 기록",
+                    "version": 1
+                  },
+                  "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108"
+                },
+                "kind": "claim",
+                "content_digest": "fdca0f422c947be6c84d725ba1fa4e5e5ef5888b0365a2adace4c70fa89ed108",
+                "field_path": [],
+                "statement_id": "ebc94701-60b7-502b-97b6-26b7cc17fd98",
+                "spans": [
+                  {
+                    "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+                    "start": 0,
+                    "end": 23
+                  }
+                ]
+              },
+              "occurrence": {
+                "kind": "confirmed",
+                "scope": {
+                  "organization_id": "SYNTH-AGENCY",
+                  "principal_id": "synthetic-principal",
+                  "session_id": "synthetic-session",
+                  "recipient_scope_id": "synthetic-recipient"
+                },
+                "operation_id": "90cf9927-f8d9-50ef-87f3-0ceb5d936eb4",
+                "event_id": "ad61b6e2-453b-43f8-81c7-fa9e6b20b97d",
+                "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+                "analysis_id": "ca5ea391-3932-5830-ac71-a2e1b61b4211"
+              }
+            },
+            {
+              "extent": {
+                "asset": {
+                  "asset": {
+                    "identifier": "새빛 모의 설비 점검 일정",
+                    "version": 1
+                  },
+                  "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089"
+                },
+                "kind": "claim",
+                "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089",
+                "field_path": [],
+                "statement_id": "c9fba8f0-cefa-5f5c-a439-1452f6b17351",
+                "spans": [
+                  {
+                    "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                    "start": 0,
+                    "end": 31
+                  }
+                ]
+              },
+              "occurrence": {
+                "kind": "current",
+                "scope": {
+                  "organization_id": "SYNTH-AGENCY",
+                  "principal_id": "synthetic-principal",
+                  "session_id": "synthetic-session",
+                  "recipient_scope_id": "synthetic-recipient"
+                },
+                "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+                "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+                "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+              }
+            }
+          ],
+          "classifications": [
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "2cbb2db5-c26c-4817-b032-f6fcd5439868",
+              "domain": "synthetic",
+              "digest": "3f55e21bac8ff8ec5e6700061c0a136113a92b1e998ae8a4aa14c69a3f804315"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "023485c2-8981-4958-924a-42c096e3f175",
+              "domain": "synthetic",
+              "digest": "8e96b80b129d6446d23c810c8edb36c5190fa36e244507343f2c665ee11af98c"
+            }
+          ],
+          "extent_attestations": [
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "1e518417-aef8-4ce8-a4fc-880482c85859",
+              "domain": "synthetic",
+              "digest": "115455434c4ebac53104fe06da591a0bb8840c3682ecdb8bd654ea17c0c05e66"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "97c62e9f-5a25-4d9b-9359-47cf6e7404dd",
+              "domain": "synthetic",
+              "digest": "3362e612e7f81e850917d61b691d1d11ae3d41864d9cb0dff61147ce2e72568f"
+            }
+          ],
+          "access": [
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "a3912929-c566-48c0-b262-0856efab1ca0",
+              "domain": "synthetic",
+              "digest": "114c8bdc6cf1dfd9d0d6323cf5fbccb241d46f5a2927e118170f7aae5ffd9f59"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "d0884015-feaa-4d1a-8da4-9c821f2ca896",
+              "domain": "synthetic",
+              "digest": "9c4dc7c6802dc68e38c592a8f319536e99ab37e84164b7e9ae6010aa40a13641"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "ab4c0540-12fe-4f01-b37d-32935656b0cc",
+              "domain": "synthetic",
+              "digest": "33899f7a7ccf20baa3f4cff216fa73e477fa1dad20a59c3e26085dcae6e507e8"
+            },
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "f2a0665c-de23-4c84-9c08-25efdf206394",
+              "domain": "synthetic",
+              "digest": "dcdeb71010c1e01407ad45cf4b5e82bab63ba3f59047d696acd760681f084460"
+            }
+          ],
+          "impact": [],
+          "target_criterion": [
+            {
+              "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+              "record_id": "2ef2a4c8-6a9a-440e-838e-7b34d275b5eb",
+              "domain": "synthetic",
+              "digest": "100a57fe939b55b99ac0077225942ba3bc4b4998e63b0693d050986e87ffa375"
+            }
+          ],
+          "validity": {
+            "starts_at": "2026-12-01T07:45:00Z",
+            "ends_at": "2026-12-01T08:45:00Z"
+          },
+          "identity_assertions": [
+            "4b073b70-e6b8-5e0d-a359-ae6c4acede0c",
+            "a43370c5-c06d-5446-9f1e-42ab1837820a"
+          ],
+          "counterevidence": [],
+          "sources": [
+            [
+              {
+                "kind": "confirmed",
+                "scope": {
+                  "organization_id": "SYNTH-AGENCY",
+                  "principal_id": "synthetic-principal",
+                  "session_id": "synthetic-session",
+                  "recipient_scope_id": "synthetic-recipient"
+                },
+                "operation_id": "90cf9927-f8d9-50ef-87f3-0ceb5d936eb4",
+                "event_id": "ad61b6e2-453b-43f8-81c7-fa9e6b20b97d",
+                "input_id": "92cae419-5388-5b82-a038-73e837abfe93",
+                "analysis_id": "ca5ea391-3932-5830-ac71-a2e1b61b4211"
+              },
+              "ebc94701-60b7-502b-97b6-26b7cc17fd98"
+            ],
+            [
+              {
+                "kind": "current",
+                "scope": {
+                  "organization_id": "SYNTH-AGENCY",
+                  "principal_id": "synthetic-principal",
+                  "session_id": "synthetic-session",
+                  "recipient_scope_id": "synthetic-recipient"
+                },
+                "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+                "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+                "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+              },
+              "c9fba8f0-cefa-5f5c-a439-1452f6b17351"
+            ]
+          ]
+        }
+      }
+    ],
+    "coverage": "complete",
+    "gaps": [
+      {
+        "gap_id": "62dba062-c211-43f5-b92d-593d69b5a598",
+        "check": "semantic_discovery",
+        "policy": {
+          "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+          "record_id": "c3d2adcc-ea64-49a5-bbe4-1cf64af738fd",
+          "domain": "synthetic",
+          "digest": "2bad53303f3e7dd44de455951402bbb9b949072b7223a12d6c4e4bc31aa3f54e"
+        },
+        "extent": null,
+        "required": false,
+        "status": "partial",
+        "reason": "call_limit",
+        "resolution": null,
+        "target": null,
+        "reason_provision": null
+      }
+    ],
+    "dependencies": [
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "d827a0f0-e20d-41b2-a460-53aa1cde1796",
+        "domain": "synthetic",
+        "digest": "ed6f1aef29b87e3d837db6941bdf44c78498dab27306db789d62774491361460"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "29153688-4839-42cb-861d-a9adab127aa9",
+        "domain": "synthetic",
+        "digest": "ed0a3181bd54e4d59197a542e33ee08415d0161148194db85576707d7c964ce3"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "1e518417-aef8-4ce8-a4fc-880482c85859",
+        "domain": "synthetic",
+        "digest": "115455434c4ebac53104fe06da591a0bb8840c3682ecdb8bd654ea17c0c05e66"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "97c62e9f-5a25-4d9b-9359-47cf6e7404dd",
+        "domain": "synthetic",
+        "digest": "3362e612e7f81e850917d61b691d1d11ae3d41864d9cb0dff61147ce2e72568f"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "2cbb2db5-c26c-4817-b032-f6fcd5439868",
+        "domain": "synthetic",
+        "digest": "3f55e21bac8ff8ec5e6700061c0a136113a92b1e998ae8a4aa14c69a3f804315"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "023485c2-8981-4958-924a-42c096e3f175",
+        "domain": "synthetic",
+        "digest": "8e96b80b129d6446d23c810c8edb36c5190fa36e244507343f2c665ee11af98c"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "a3912929-c566-48c0-b262-0856efab1ca0",
+        "domain": "synthetic",
+        "digest": "114c8bdc6cf1dfd9d0d6323cf5fbccb241d46f5a2927e118170f7aae5ffd9f59"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "d0884015-feaa-4d1a-8da4-9c821f2ca896",
+        "domain": "synthetic",
+        "digest": "9c4dc7c6802dc68e38c592a8f319536e99ab37e84164b7e9ae6010aa40a13641"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "ab4c0540-12fe-4f01-b37d-32935656b0cc",
+        "domain": "synthetic",
+        "digest": "33899f7a7ccf20baa3f4cff216fa73e477fa1dad20a59c3e26085dcae6e507e8"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "f2a0665c-de23-4c84-9c08-25efdf206394",
+        "domain": "synthetic",
+        "digest": "dcdeb71010c1e01407ad45cf4b5e82bab63ba3f59047d696acd760681f084460"
+      },
+      {
+        "ledger_id": "3d188cb6-cf56-4427-8311-d38641916173",
+        "record_id": "2ef2a4c8-6a9a-440e-838e-7b34d275b5eb",
+        "domain": "synthetic",
+        "digest": "100a57fe939b55b99ac0077225942ba3bc4b4998e63b0693d050986e87ffa375"
+      }
+    ],
+    "costs": {
+      "visited_proofs": 1,
+      "work_items": 197,
+      "model_calls": 0,
+      "lookup_operations": 9,
+      "elapsed_seconds": 0.01500000013038516
+    },
+    "clauses": [
+      {
+        "reason": {
+          "provision": "basic-guideline-2026-05-01:39-2(4)(1)"
+        },
+        "condition": "met",
+        "recommendation": "recommend"
+      },
+      {
+        "reason": {
+          "provision": "basic-guideline-2026-05-01:39-2(4)(2)"
+        },
+        "condition": "not_applicable",
+        "recommendation": "no_uplift"
+      }
+    ],
+    "recommendations": [
+      {
+        "target": {
+          "linked_extent": {
+            "extent": {
+              "asset": {
+                "asset": {
+                  "identifier": "새빛 모의 설비 점검 일정",
+                  "version": 1
+                },
+                "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089"
+              },
+              "kind": "claim",
+              "content_digest": "3a20e6e45c4a6dda2bfba329f59c91ac9c5f6864f815dfe763548588d789e089",
+              "field_path": [],
+              "statement_id": "c9fba8f0-cefa-5f5c-a439-1452f6b17351",
+              "spans": [
+                {
+                  "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+                  "start": 0,
+                  "end": 31
+                }
+              ]
+            },
+            "occurrence": {
+              "kind": "current",
+              "scope": {
+                "organization_id": "SYNTH-AGENCY",
+                "principal_id": "synthetic-principal",
+                "session_id": "synthetic-session",
+                "recipient_scope_id": "synthetic-recipient"
+              },
+              "operation_id": "0e4fe7dd-67b1-5303-81a7-9764d895276f",
+              "event_id": "379772b4-fef3-5b11-9a0a-dc9bdc90e452",
+              "input_id": "c6508379-7850-57b6-b4e2-88f56e1018bc",
+              "analysis_id": "a9ff402c-386e-5a39-ab1a-bbce55ffe61c"
+            }
+          },
+          "combined": null
+        },
+        "status": "recommend",
+        "original_grade": "O",
+        "existing_output_grade": null,
+        "recommended_grade": "S",
+        "reasons": [
+          {
+            "provision": "basic-guideline-2026-05-01:39-2(4)(1)"
+          }
+        ],
+        "policy_rules": [
+          {
+            "identifier": "운영 부서와 점검 일정 결합",
+            "version": 1
+          }
+        ]
+      }
+    ],
+    "risk": "confirmed",
+    "rejected_proofs": []
+  }
+}

@@ -45,6 +45,13 @@ def test_scoped_grant_and_replay(client):
         client.post(path, headers=headers, json={**record, "reason": "arbitrary"}).status_code
         == 422
     )
+    for invalid in ("not-a-uuid", record["request_id"]):
+        assert (
+            client.post(
+                path, headers=headers, json={**record, "decision_request_id": invalid}
+            ).status_code
+            == 422
+        )
     assert client.post(path, headers=headers, json=record).status_code == 201
     assert client.post(path, headers=headers, json=record).status_code == 200
     assert (

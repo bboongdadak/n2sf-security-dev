@@ -2,14 +2,23 @@ import {DASHBOARD_URL, PROVIDERS} from './routing.mjs';
 
 const prefix = 'audit-pending:';
 const reasons = new Set(['public_approved', 'shared_code', 'restricted_key',
-  'public_unconfirmed', 'unsupported_input', 'mask_unconfirmed']);
+  'public_unconfirmed', 'unsupported_input', 'mask_unconfirmed',
+  'server_allowed', 'server_masked', 'server_blocked', 'server_held', 'server_unavailable',
+  'draft_changed', 'composer_interrupted']);
 const storage = chrome.storage.local;
 let serial = Promise.resolve();
 let lastRelink = 0;
 
+function isDashboardPage(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.startsWith(DASHBOARD_URL)) return false;
+  const url = new URL(rawUrl);
+  return url.origin + url.pathname === DASHBOARD_URL;
+}
+
 async function notifyDashboard(type) {
-  const tabs = await chrome.tabs.query({url: DASHBOARD_URL});
-  await Promise.allSettled(tabs.map(tab => chrome.tabs.sendMessage(tab.id, {type}, {frameId:0})));
+  const tabs = await chrome.tabs.query({url: 'http://127.0.0.1/*'});
+  await Promise.allSettled(tabs.filter(tab => isDashboardPage(tab.url))
+    .map(tab => chrome.tabs.sendMessage(tab.id, {type}, {frameId:0})));
 }
 
 async function flush() {
@@ -54,18 +63,26 @@ async function flush() {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.tab) return false;
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.tab || sender.tab.incognito ||
+      typeof sender.url !== 'string') return false;
   const url = new URL(sender.url);
-  const linking = message?.type === 'audit-link' && url.href === DASHBOARD_URL &&
+  const linking = message?.type === 'audit-link' && isDashboardPage(sender.url) &&
     typeof message.token === 'string' && /^[a-f0-9]{64}$/.test(message.token);
   const reporting = message?.type === 'browser-decision' && reasons.has(message.reason) &&
     PROVIDERS.includes(url.hostname) && url.origin === 'https://' + url.hostname;
   if (!linking && !reporting) return false;
+  const decisionRequestId = message.decisionRequestId;
+  if (reporting && decisionRequestId !== undefined &&
+      (typeof decisionRequestId !== 'string' || decisionRequestId.length !== 36 ||
+       !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(decisionRequestId))) {
+    return false;
+  }
   // Save each event immediately, even when a previous request is waiting on the server.
   const id = crypto.randomUUID();
   const write = linking ? chrome.storage.session.set({observerToken:message.token}) :
     storage.set({[prefix + id]:{
       request_id:id, observed_at:new Date().toISOString(), provider:url.hostname, reason:message.reason,
+      ...(decisionRequestId ? {decision_request_id:decisionRequestId} : {}),
     }});
   serial = Promise.all([serial, write]).then(flush).then(
     () => reply({ok:true}), () => reply({ok:false})

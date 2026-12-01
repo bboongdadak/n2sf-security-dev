@@ -9,6 +9,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from security_engine.api.admin_models import AnalysisIngest, DecisionIngest, TransmissionIngest
 from security_engine.api.admin_policy import load_classification_policy
+from security_engine.engines.aggregation.risk.models import RiskAssessmentResult
 from security_engine.storage.admin import AdminStore
 
 DEMO_POLICY_PATH = Path(__file__).resolve().parents[1] / "policies/classification/admin-demo.json"
@@ -90,6 +91,56 @@ def analysis_payload(
             ],
         },
     }
+
+
+def seed_risk_sample(store: AdminStore) -> None:
+    """Replay one issued RiskEngine assessment and the synthetic history it used."""
+    sample = json.loads(Path(__file__).with_name("admin_risk_sample.json").read_text("utf-8"))
+    historical = _model(AnalysisIngest, sample["history"])
+    current = _model(AnalysisIngest, sample["current"])
+    result = _model(RiskAssessmentResult, sample["assessment"])
+    decision_id = record_id("risk-history/decision")
+    store.ingest_analysis(historical)
+    store.ingest_decision(
+        DecisionIngest(
+            decision_id=decision_id,
+            request_id=historical.result.input.context.request_id,
+            analysis_id=historical.result.metadata.analysis_id,
+            action="ALLOW",
+            reason_code="synthetic_authorized_transfer",
+            policy_version="synthetic-demo-v1",
+            created_at=historical.result.input.context.received_at,
+        )
+    )
+    store.ingest_transmission(
+        TransmissionIngest(
+            event_id=UUID(sample["history_event_id"]),
+            attempt_id=UUID(sample["history_attempt_id"]),
+            request_id=historical.result.input.context.request_id,
+            decision_id=decision_id,
+            payload_analysis_id=historical.result.metadata.analysis_id,
+            payload_text_hash=hashlib.sha256(historical.result.input.text.encode()).hexdigest(),
+            outcome="UPSTREAM_RESPONDED",
+            observed_at=historical.result.input.context.received_at,
+            actual_recipient_scope_id=historical.scope.recipient_scope_id,
+            verified_delivery=True,
+        )
+    )
+    store.ingest_analysis(current)
+    store.ingest_risk_assessment(
+        result, pending_observed_at=datetime.fromisoformat(sample["pending_observed_at"])
+    )
+    store.ingest_decision(
+        DecisionIngest(
+            decision_id=record_id("risk-review/decision"),
+            request_id=current.result.input.context.request_id,
+            analysis_id=current.result.metadata.analysis_id,
+            action="HOLD",
+            reason_code="review_required",
+            policy_version="synthetic-demo-v1",
+            created_at=result.evaluated_at + timedelta(seconds=1),
+        )
+    )
 
 
 def seed_demo(store: AdminStore) -> int:
@@ -237,7 +288,8 @@ def seed_demo(store: AdminStore) -> int:
                 },
             )
         )
-    return len(cases)
+    seed_risk_sample(store)
+    return len(cases) + 2  # One prior delivery and the evaluated request.
 
 
 def main() -> None:

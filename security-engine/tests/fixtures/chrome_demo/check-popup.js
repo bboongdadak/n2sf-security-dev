@@ -21,7 +21,9 @@ async function exerciseGestures(tab, host) {
   try {
     await waitFor(async () => {
       const page = await chrome.tabs.get(tab.id);
-      if (page.url !== fixtureUrl) throw new Error('unexpected test origin');
+      if (page.url !== fixtureUrl && page.url !== fixtureUrl + '/another-chat') {
+        throw new Error('unexpected test origin');
+      }
       if (page.title?.startsWith('provider-failed-')) {
         stage += '-' + page.title;
         throw new Error('provider checks failed');
@@ -43,7 +45,7 @@ async function exerciseGestures(tab, host) {
         expression:"window.dispatchEvent(new Event('n2sf-fixture-gesture-finished'))",
       });
       return false;
-    }, 18000);
+    }, 55000);
   } finally {
     await chrome.debugger.detach(debug);
   }
@@ -63,13 +65,16 @@ try {
   toggle.click();
   await waitFor(() => switchReady('on'));
   if (getComputedStyle(toggle).backgroundColor !== 'rgb(22, 112, 71)') throw new Error('ON color');
-  if (document.querySelector('#providers, #apply, #last-notice, #audit-status, #demo, #dashboard') ||
+  if (document.querySelector('#providers, #apply, #last-notice, #audit-status, #demo, #dashboard, #decision-mode') ||
       [...document.links].some(link => [DEMO_URL, DASHBOARD_URL].includes(link.href))) {
     throw new Error('Unexpected demo log or navigation in the user popup');
   }
   const providers = ['chatgpt.com','claude.ai','gemini.google.com'];
   let firstTab;
   for (const host of providers) {
+    // Existing 0.4.0 installs may still carry either retired preference.
+    if (host === 'claude.ai') await chrome.storage.local.set({decisionMode:'demo'});
+    if (host === 'gemini.google.com') await chrome.storage.local.set({decisionMode:'server'});
     stage = 'provider-' + host;
     const tab = await chrome.tabs.create({url:'https://' + host + '/fixture', active:true});
     firstTab ??= tab;
@@ -92,9 +97,29 @@ try {
     const dashboardJs = async expression => (await chrome.debugger.sendCommand(
       dashboardTarget, 'Runtime.evaluate', {expression, returnByValue:true},
     )).result.value;
-    await waitFor(() => dashboardJs("document.querySelector('tbody')?.innerText.includes('크롬 확장')"));
-    await dashboardJs("document.querySelector('tbody .request-link').click()");
-    await waitFor(() => dashboardJs("document.querySelector('dialog')?.innerText.includes('외부 수신 여부는 관측하지 않았습니다.')"));
+    await waitFor(() => dashboardJs("!!document.querySelector('nav .nav-item')"));
+    await dashboardJs("[...document.querySelectorAll('nav .nav-item')].find(b => b.textContent.includes('요청 기록')).click()");
+    // Open the edited ChatGPT gesture by its visible browser outcome.
+    await waitFor(() => dashboardJs("!!document.querySelector('input[type=search]')"));
+    await dashboardJs(`(() => {
+      const field = document.querySelector('input[type=search]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'chatgpt.com');
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+    })()`);
+    const editedRow = "[...document.querySelectorAll('.requests-table tbody tr')].find(row => " +
+      "row.innerText.includes('chatgpt.com') && row.innerText.includes('초안 변경으로 전송 중단'))";
+    await waitFor(() => dashboardJs(`Boolean(${editedRow})`));
+    await dashboardJs(`${editedRow}.querySelector('.request-link').click()`);
+    await waitFor(() => dashboardJs(`(() => {
+      const stages = document.querySelectorAll('dialog .decision-stage');
+      return stages.length === 2 && stages[0].querySelector('h3').innerText === '서버 판정' &&
+        stages[0].querySelector('.badge')?.innerText === '마스킹' &&
+        stages[0].innerText.includes('fixture_masked') &&
+        stages[1].querySelector('h3').innerText === '크롬 확장 처리' &&
+        stages[1].querySelectorAll('.browser-observation').length === 1 &&
+        stages[1].querySelector('.badge')?.innerText === '보류' &&
+        stages[1].innerText.includes('초안 변경으로 전송 중단');
+    })()`));
   } finally {
     await chrome.debugger.detach(dashboardTarget);
   }

@@ -410,12 +410,20 @@ def test_sanitizes_inner_json_and_schema_errors(content, stage, caplog):
 
     def handle(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
-            200, json=_chat_envelope(request, message={"role": "assistant", "content": content})
+            200,
+            json=_chat_envelope(
+                request,
+                prompt_eval_count=19,
+                eval_count=12,
+                message={"role": "assistant", "content": content},
+            ),
         )
 
     with pytest.raises(LLMResponseError) as raised:
         _generate(_transport_for(handle))
     assert raised.value.stage == stage
+    assert raised.value.metadata.input_tokens == 19
+    assert raised.value.metadata.output_tokens == 12
     assert raised.value.__context__ is None
     assert FAKE_PRIVATE_VALUE not in caplog.text
     assert FAKE_PRIVATE_VALUE not in "".join(traceback.format_exception(raised.value))
@@ -447,6 +455,7 @@ def test_rejects_malformed_or_out_of_scope_envelope(fields):
     with pytest.raises(LLMResponseError) as raised:
         _generate(_transport_for(handle))
     assert raised.value.stage == "envelope"
+    assert raised.value.metadata is None
     assert FAKE_PRIVATE_VALUE not in "".join(traceback.format_exception(raised.value))
 
 
@@ -471,12 +480,17 @@ def test_reports_interruption_before_parsing_partial_content(done, reason):
                 request,
                 done=done,
                 done_reason=reason,
+                eval_count=512,
                 message={"role": "assistant", "content": FAKE_PRIVATE_VALUE},
             ),
         )
 
     with pytest.raises(LLMGenerationInterruptedError) as raised:
         _generate(_transport_for(handle))
+    if done:
+        assert raised.value.metadata.output_tokens == 512
+    else:
+        assert raised.value.metadata is None
     assert FAKE_PRIVATE_VALUE not in str(raised.value)
 
 

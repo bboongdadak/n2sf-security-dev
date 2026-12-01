@@ -40,7 +40,7 @@ from .claims import (
 )
 from .clauses import recoverable_claims
 from .normalization import normalize_literal, normalize_value, rule_candidates
-from .raw import RawClaim, RawExtraction, RawRelation
+from .raw import RawClaim, RawExtraction, RawExtractionEnvelope, RawRelation
 from .resolution import resolve
 from .source import (
     CONTEXT_TOKENS,
@@ -174,6 +174,8 @@ def _window_candidates(
     scoped = scope.claims
     for span in sorted(scope.unresolved, key=lambda item: item.start):
         diagnostics.record("resolution", "unresolved_coreference", INCOMPLETE, window, span)
+    for span in sorted(scope.unverified, key=lambda item: item.start):
+        diagnostics.record("semantics", "claim_not_verified", INCOMPLETE, window, span)
     verified = set()
     anchored = {(_surface(document, span), span) for span in scope.anchors}
     raw_claims = (*output.attributes, *output.relations)
@@ -570,38 +572,50 @@ class InformationAnalyzer:
             if window.hard_boundary:
                 diagnostics.record("chunking", "hard_boundary", INCOMPLETE, window, span)
             call_start = perf_counter()
+            metadata = None
+            error_code = None
+            invalid_candidates = ()
             try:
                 response = await self._client.generate(
                     make_request(input.text[window.start : window.end]),
-                    RawExtraction,
+                    RawExtractionEnvelope,
                 )
-                output = RawExtraction.model_validate(response.output)
+                metadata = response.metadata
+                envelope = RawExtractionEnvelope.model_validate(response.output)
+                output, invalid_candidates = envelope.validate_candidates()
             except (LLMError, ValidationError) as error:
-                code, issue = _llm_error(error)
-                diagnostics.record("llm", code, issue, window, span)
-                chunks.append(
-                    ChunkTrace(window.start, window.end, perf_counter() - call_start, error=code)
+                if isinstance(error, (LLMResponseError, LLMGenerationInterruptedError)):
+                    metadata = error.metadata
+                error_code, issue = _llm_error(error)
+                diagnostics.record("llm", error_code, issue, window, span)
+                output = None
+            if invalid_candidates:
+                error_code = "llm_invalid_schema"
+                diagnostics.record("llm", error_code, INVALID, window, span)
+            chunks.append(
+                ChunkTrace(
+                    window.start,
+                    window.end,
+                    perf_counter() - call_start,
+                    metadata=metadata,
+                    raw=output if capture_raw else None,
+                    error=error_code,
+                    invalid_candidates=invalid_candidates,
                 )
-                output = RawExtraction(entities=(), attributes=(), relations=())
-            else:
-                chunks.append(
-                    ChunkTrace(
-                        window.start,
-                        window.end,
-                        perf_counter() - call_start,
-                        response.metadata,
-                        output if capture_raw else None,
-                    )
-                )
-                if (
-                    response.metadata.input_tokens is not None
-                    and response.metadata.input_tokens > CONTEXT_TOKENS - GENERATION_TOKENS
-                ):
-                    diagnostics.record(
-                        "llm", "observed_input_budget_overrun", INCOMPLETE, window, span
-                    )
+            )
+            if (
+                metadata is not None
+                and metadata.input_tokens is not None
+                and metadata.input_tokens > CONTEXT_TOKENS - GENERATION_TOKENS
+            ):
+                diagnostics.record("llm", "observed_input_budget_overrun", INCOMPLETE, window, span)
             mentions, lexical_mentions, claims = _window_candidates(
-                document, window, output, diagnostics
+                document,
+                window,
+                output
+                if output is not None
+                else RawExtraction(entities=(), attributes=(), relations=()),
+                diagnostics,
             )
             source_mentions.update(lexical_mentions)
             for source, kinds in mentions.items():
@@ -631,7 +645,7 @@ class InformationAnalyzer:
         result = AnalysisResult(
             input=input,
             metadata=AnalysisMetadata(
-                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.2"
+                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.4"
             ),
             status=status,
             issues=tuple(diagnostics.issues),

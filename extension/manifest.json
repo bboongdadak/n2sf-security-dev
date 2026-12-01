@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "N2SF 정보흐름 보호",
-  "version": "0.3.3",
-  "description": "보호를 켜면 ChatGPT·Claude·Gemini의 채팅 전송을 검사하고 로컬 시연 채팅을 보안 프록시에 연결합니다.",
+  "version": "0.3.4",
+  "description": "보호를 켜면 ChatGPT·Claude·Gemini에서 보내기 전에 이 PC의 서버에 판정을 요청합니다.",
   "minimum_chrome_version": "102",
   "permissions": ["proxy", "webRequest", "storage", "alarms"],
   "host_permissions": ["http://n2sf-demo.test/*", "http://127.0.0.1/*"],
@@ -11,7 +11,7 @@
   "content_scripts": [
     {
       "matches": ["http://127.0.0.1/*"],
-      "include_globs": ["http://127.0.0.1:8765/"],
+      "include_globs": ["http://127.0.0.1:8765/", "http://127.0.0.1:8765/?request=*", "http://127.0.0.1:8765/?q=*"],
       "js": ["src/dashboard-link.js"],
       "run_at": "document_idle"
     },
@@ -22,9 +22,11 @@
     },
     {
       "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"],
-      "js": ["src/prompt-policy.js", "src/provider-mask.js", "src/provider-guard.js"],
+      "css": ["src/provider-block.css"],
+      "js": ["src/provider-block.js", "src/provider-mask.js", "src/provider-guard.js"],
       "run_at": "document_start"
     }
   ],
-  "action": {"default_popup": "src/popup.html", "default_title": "N2SF 정보흐름 보호"}
+  "action": {"default_popup": "src/popup.html", "default_title": "N2SF 정보흐름 보호"},
+  "options_ui": {"page": "src/developer-options.html", "open_in_tab": true}
 }

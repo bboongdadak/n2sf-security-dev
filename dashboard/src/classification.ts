@@ -14,14 +14,24 @@ export const evidenceLabels: Record<ClassificationEvidence['kind'], string> = {
   public_approval: '공개 승인 문구',
 };
 
+export const prototypeRuleLabels: Record<string, string> = {
+  'internal-system-ip': '내부 정보시스템의 IP 주소',
+  'internal-project-budget': '내부 프로젝트의 예산',
+  'private-key-header': '비밀키 시작 표식',
+};
+
 export function classificationsFor(record: AnalysisRecord) {
   return (record.classifications ?? []).filter(result =>
     result.analysis_id === record.analysis_id && result.input_id === record.result.input.input_id
   );
 }
 
+export function validEvidenceRange(inputId: string, span: SourceSpan) {
+  return span.input_id === inputId && Number.isSafeInteger(span.start) && Number.isSafeInteger(span.end)
+    && span.start >= 0 && span.end > span.start;
+}
+
 export function evidenceExcerpt(points: readonly string[], inputId: string, span: SourceSpan) {
-  if (span.input_id !== inputId || !Number.isSafeInteger(span.start) || !Number.isSafeInteger(span.end)
-    || span.start < 0 || span.end <= span.start || span.end > points.length) return null;
+  if (!validEvidenceRange(inputId, span) || span.end > points.length) return null;
   return points.slice(span.start, span.end).join('');
 }

@@ -12,6 +12,7 @@
     <div class="controls">
       <div>
         <span class="brand">N2SF</span>
+        <span id="extension-version"></span>
         <h1 id="protection-label">정보흐름 보호</h1>
       </div>
       <button type="button" id="toggle" role="switch" aria-labelledby="protection-label"
@@ -19,6 +20,7 @@
         <span id="toggle-text" aria-hidden="true">…</span>
       </button>
     </div>
+    <p id="decision-hint">보호를 켜면 ChatGPT·Claude·Gemini에 보내는 문장을 이 PC에서 검사합니다. Qwen 분석과 C/S/O 분류를 거쳐 전송 여부를 결정합니다.</p>
     <p id="state-description" role="status">설정 확인 중</p>
     <label id="system-check" hidden><input type="checkbox" id="system-direct">
       이 테스트 환경에서 시스템 프록시를 사용하지 않음을 확인했습니다.</label>

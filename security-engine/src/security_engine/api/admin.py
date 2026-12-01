@@ -3,6 +3,7 @@
 import hmac
 import os
 import re
+from datetime import date
 from pathlib import Path
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from security_engine.api.admin_models import (
     AnalysisIngest,
     BrowserObservation,
     DecisionIngest,
+    RiskAssessmentIngest,
     TransmissionIngest,
 )
 from security_engine.api.admin_policy import load_classification_policy
@@ -155,6 +157,14 @@ def create_app(
         result = store.ingest_classification(record)
         return JSONResponse(result, status_code=201 if result["created"] else 200)
 
+    @app.post("/internal/risk-assessments", dependencies=[Depends(authenticate)])
+    async def ingest_risk_assessment(request: Request):
+        record = await parse_body(request, RiskAssessmentIngest)
+        result = store.ingest_risk_assessment(
+            record.result, pending_observed_at=record.pending_observed_at
+        )
+        return JSONResponse(result, status_code=201 if result["created"] else 200)
+
     @app.post("/internal/decisions", dependencies=[Depends(authenticate)])
     async def ingest_decision(request: Request):
         record = await parse_body(request, DecisionIngest)
@@ -205,6 +215,14 @@ def create_app(
     @app.get("/api/requests/{request_id}")
     def request_detail(request_id: UUID):
         return store.detail(request_id)
+
+    @app.get("/api/console/requests")
+    def console_requests(day: date | None = None, q: str = Query(default="", max_length=256)):
+        return {"items": store.console_rows(day, q)}
+
+    @app.get("/api/console/requests/{request_id}")
+    def console_detail(request_id: UUID):
+        return store.console_detail(request_id)
 
     if dashboard_dir is not None:
         root = Path(dashboard_dir).resolve()

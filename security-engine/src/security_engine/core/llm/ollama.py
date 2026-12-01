@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+from time import perf_counter
 from types import TracebackType
 from typing import Annotated, Literal, Self
 
@@ -116,7 +117,9 @@ def _finite_json_float(value: str) -> float:
     return number
 
 
-def _parse_json(value: str, stage: Literal["envelope", "json"]) -> object:
+def _parse_json(
+    value: str, stage: Literal["envelope", "json"], metadata: LLMMetadata | None = None
+) -> object:
     try:
         return json.loads(
             value,
@@ -126,7 +129,7 @@ def _parse_json(value: str, stage: Literal["envelope", "json"]) -> object:
         )
     except (ValueError, RecursionError):
         pass
-    raise LLMResponseError(stage)
+    raise LLMResponseError(stage, metadata=metadata)
 
 
 def _decode_envelope(body: bytes) -> dict[str, object]:
@@ -168,7 +171,7 @@ def _encode_chat_request(model: str, request: LLMRequest, response_model: type[B
     raise LLMRequestError()
 
 
-def _get_content(envelope: dict[str, object], expected_model: str) -> str:
+def _get_content(envelope: dict[str, object], expected_model: str) -> tuple[str, bool]:
     if "error" in envelope:
         raise LLMResponseError("envelope")
     done = envelope.get("done")
@@ -177,8 +180,6 @@ def _get_content(envelope: dict[str, object], expected_model: str) -> str:
         raise LLMGenerationInterruptedError()
     if done is not True or not isinstance(reason, str):
         raise LLMResponseError("envelope")
-    if reason != "stop":
-        raise LLMGenerationInterruptedError()
     if envelope.get("model") != expected_model or any(
         envelope.get(name) not in (None, "") for name in ("remote_model", "remote_host")
     ):
@@ -191,7 +192,7 @@ def _get_content(envelope: dict[str, object], expected_model: str) -> str:
         or not isinstance(content := message.get("content"), str)
     ):
         raise LLMResponseError("envelope")
-    return content
+    return content, reason == "stop"
 
 
 def _get_metadata(envelope: dict[str, object], model: str, elapsed: float) -> LLMMetadata:
@@ -214,15 +215,17 @@ def _get_metadata(envelope: dict[str, object], model: str, elapsed: float) -> LL
     raise LLMResponseError("envelope")
 
 
-def _validate_output[OutputT: BaseModel](content: str, response_model: type[OutputT]) -> OutputT:
+def _validate_output[OutputT: BaseModel](
+    content: str, response_model: type[OutputT], metadata: LLMMetadata
+) -> OutputT:
     # Check duplicate keys before retaining Pydantic's JSON-mode type semantics.
-    _parse_json(content, "json")
+    _parse_json(content, "json", metadata)
     try:
         return response_model.model_validate_json(content, strict=True, extra="forbid")
     except Exception:
         # Validators supplied by callers may include model output in their errors.
         pass
-    raise LLMResponseError("schema")
+    raise LLMResponseError("schema", metadata=metadata)
 
 
 def _assemble_response[OutputT: BaseModel](
@@ -233,7 +236,7 @@ def _assemble_response[OutputT: BaseModel](
         return LLMResponse[response_model].model_construct(output=output, metadata=metadata)
     except Exception:
         pass
-    raise LLMResponseError("schema")
+    raise LLMResponseError("schema", metadata=metadata)
 
 
 async def _read_body(response: httpx.Response) -> bytes:
@@ -337,8 +340,8 @@ class OllamaClient:
         self, request: LLMRequest, response_model: type[OutputT]
     ) -> LLMResponse[OutputT]:
         loop = asyncio.get_running_loop()
-        started = loop.time()
-        deadline = started + self._settings.timeout_seconds
+        started = perf_counter()
+        deadline = loop.time() + self._settings.timeout_seconds
         model = self._settings.model
         local_model = f"{model}:local"
         try:
@@ -354,9 +357,11 @@ class OllamaClient:
                 if loop.time() >= deadline:
                     raise LLMTimeoutError("total")
                 envelope = _decode_envelope(await self._exchange("POST", "/api/chat", payload))
-                content = _get_content(envelope, local_model)
-                output = _validate_output(content, response_model)
-                metadata = _get_metadata(envelope, model, loop.time() - started)
+                content, completed = _get_content(envelope, local_model)
+                metadata = _get_metadata(envelope, model, perf_counter() - started)
+                if not completed:
+                    raise LLMGenerationInterruptedError(metadata=metadata)
+                output = _validate_output(content, response_model, metadata)
                 result = _assemble_response(output, response_model, metadata)
                 if loop.time() >= deadline:
                     raise LLMTimeoutError("total")

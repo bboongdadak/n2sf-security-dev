@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>로컬 판정 서버 설정 · N2SF</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="developer-options.js"></script>
+</head>
+<body class="options-page">
+  <main>
+    <span class="brand">N2SF</span>
+    <h1>로컬 판정 서버 설정</h1>
+    <p>ChatGPT·Claude·Gemini에 같은 포트를 적용합니다.</p>
+    <p id="gemini-endpoint" role="status">설정 확인 중…</p>
+    <form id="gemini-server-form" hidden>
+      <label for="gemini-port">로컬 서버 포트</label>
+      <input id="gemini-port" type="text" inputmode="numeric" maxlength="5"
+        autocomplete="off" spellcheck="false" aria-describedby="gemini-port-range">
+      <small id="gemini-port-range">1024~65535 사이의 포트를 입력하세요.</small>
+      <div class="server-buttons">
+        <button id="save-port" type="submit">저장</button>
+        <button id="reset-port" type="button">기본값 복원</button>
+      </div>
+      <p id="gemini-server-status" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>

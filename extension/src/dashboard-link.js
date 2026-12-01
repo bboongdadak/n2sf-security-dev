@@ -1,6 +1,6 @@
 // Runs only in the isolated extension world on the local dashboard.
 (() => {
-  if (location.href !== 'http://127.0.0.1:8765/' || window !== window.top) return;
+  if (location.origin + location.pathname !== 'http://127.0.0.1:8765/' || window !== window.top) return;
   let linking = false;
   async function link() {
     if (linking) return;
