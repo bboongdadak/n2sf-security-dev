@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import json
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
@@ -9,6 +12,7 @@ from pydantic import AwareDatetime, Field, field_validator, model_validator
 from security_engine.core.models.base import BaseSchema, NonBlankStr
 from security_engine.core.models.context import SourceSpan
 from security_engine.core.models.evidence import CoverageStatus, ScopeKey, SnapshotToken
+from security_engine.core.models.identity import CrossInputEntityReference, EntityEvidenceKind
 
 from .._inference_models import InferenceNovelty
 
@@ -21,6 +25,12 @@ ContentDigest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 def text_digest(text: str) -> str:
     """Bind the exact, unnormalized UTF-8 bytes."""
     return sha256(text.encode("utf-8")).hexdigest()
+
+
+def recipient_join_key(issuer: str, namespace: str, value: str) -> str:
+    """Reference a visible copy of an exact issuer-scoped identifier."""
+    encoded = json.dumps((issuer, namespace, value), ensure_ascii=False, separators=(",", ":"))
+    return text_digest(f"n2sf-risk/v1/join-key:{encoded}")
 
 
 class ValidityWindow(BaseSchema):
@@ -194,6 +204,21 @@ class ExtentBinding(BaseSchema):
             return (*source, "whole")
         return (*source, "coordinates", span.start, span.end)
 
+    @property
+    def substantive_key(self) -> tuple[object, ...]:
+        """Ignore extraction and occurrence identifiers when counting information scopes."""
+        extent = self.extent
+        whole = extent.kind is ExtentKind.WHOLE or (
+            len(extent.spans) == 1
+            and extent.spans[0].start == 0
+            and extent.content_digest == extent.asset.content_digest
+        )
+        return (
+            self.occurrence.scope,
+            extent.asset.content_digest,
+            () if whole else tuple(sorted((span.start, span.end) for span in extent.spans)),
+        )
+
 
 class AuthorityRole(StrEnum):
     ISSUE_POLICY = "issue_policy"
@@ -251,6 +276,7 @@ class ClassificationEvidence(BaseSchema):
     basis: ClassificationBasis = Field(repr=False)
     classification_policy: VersionReference = Field(repr=False)
     validity: ValidityWindow
+    occurrence: ExposureOccurrence | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def _basis_and_revision(self) -> Self:
@@ -258,6 +284,13 @@ class ClassificationEvidence(BaseSchema):
             raise ValueError("official basis must match the classification grade")
         if (self.revision == 1) != (self.supersedes is None):
             raise ValueError("a correction must reference the previous revision")
+        if self.occurrence is not None:
+            binding = ExtentBinding(extent=self.extent, occurrence=self.occurrence)
+            if (
+                binding.occurrence.scope.organization_id != self.scope.institution_id
+                or binding.occurrence.scope.recipient_scope_id != self.scope.recipient_scope_id
+            ):
+                raise ValueError("occurrence classification requires the exact policy scope")
         return self
 
 
@@ -321,6 +354,7 @@ class RecipientAccessEvidence(BaseSchema):
     observed_at: AwareDatetime
     validity: ValidityWindow
     freshness_seconds: PositiveInt
+    join_entity: CrossInputEntityReference | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def _access_shape(self) -> Self:
@@ -343,6 +377,19 @@ class RecipientAccessEvidence(BaseSchema):
             raise ValueError("combination means must be unique")
         if self.visibility is not AccessVisibility.AVAILABLE and self.means:
             raise ValueError("combination means require recipient visibility")
+        if self.join_entity is not None:
+            occurrence, entity = self.occurrence, self.join_entity
+            if (
+                self.kind is not AccessKind.JOIN_KEY
+                or occurrence is None
+                or entity.scope != occurrence.scope
+                or entity.operation_id != occurrence.operation_id
+                or entity.input_id != occurrence.input_id
+                or entity.analysis_id != occurrence.analysis_id
+                or (entity.kind is EntityEvidenceKind.PENDING)
+                != (occurrence.kind is OccurrenceKind.CURRENT)
+            ):
+                raise ValueError("join key requires an endpoint of the exact exposure occurrence")
         return self
 
 
@@ -381,6 +428,7 @@ class CombinationOutputReference(BaseSchema):
     output_id: UUID
     content_digest: ContentDigest = Field(repr=False)
     proof_root: NonNegativeInt
+    proof_digest: ContentDigest | None = Field(default=None, repr=False)
 
 
 class ImpactFactKind(StrEnum):
@@ -532,6 +580,8 @@ class PolicyLimits(BaseSchema):
     max_proof_alternatives: PositiveInt
     max_work_items: PositiveInt
     result_lifetime_seconds: PositiveInt
+    max_lookup_operations: PositiveInt = 2000
+    max_duration_ms: PositiveInt = 2000
 
 
 class InstitutionPolicySnapshot(BaseSchema):
@@ -634,6 +684,27 @@ class RiskStatus(StrEnum):
     UNEVALUATED = "unevaluated"
 
 
+class ExposureStatus(StrEnum):
+    OBSERVED = "observed"
+    EXPECTED = "expected"
+    UNCERTAIN = "uncertain"
+    EXCLUDED = "excluded"
+
+
+class ImpactChange(StrEnum):
+    INCREASED = "increased"
+    UNCHANGED = "unchanged"
+    DECREASED = "decreased"
+    UNDETERMINED = "undetermined"
+
+
+class ImpactAxisResult(BaseSchema):
+    axis: ImpactAxis
+    baseline: NonNegativeInt | None = None
+    after: NonNegativeInt | None = None
+    change: ImpactChange
+
+
 class RecommendationStatus(StrEnum):
     RECOMMEND = "recommend"
     NO_UPLIFT = "no_uplift"
@@ -654,6 +725,8 @@ class InspectionGap(BaseSchema):
     status: CheckStatus
     reason: Identifier = Field(repr=False)
     resolution: Identifier | None = Field(default=None, repr=False)
+    target: RecommendationTarget | None = Field(default=None, repr=False)
+    reason_provision: OfficialProvision | None = None
 
     @model_validator(mode="after")
     def _minimum_requirement(self) -> Self:
@@ -673,6 +746,52 @@ class RecommendationTarget(BaseSchema):
         return self
 
 
+class TargetCriterionPurpose(StrEnum):
+    QUALIFICATION = "qualification"
+    EXISTING_CLASSIFICATION = "existing_classification"
+
+
+class TargetCriterionEvidence(BaseSchema):
+    """Authority-attested application of an official criterion to one exact proof target."""
+
+    scope: PolicyScope = Field(repr=False)
+    policy: LedgerReference
+    target: RecommendationTarget = Field(repr=False)
+    proof: CombinationOutputReference = Field(repr=False)
+    purpose: TargetCriterionPurpose
+    basis: ClassificationBasis = Field(repr=False)
+    validity: ValidityWindow
+    classification_policy: VersionReference | None = Field(default=None, repr=False)
+
+    @model_validator(mode="after")
+    def _exact_proof_and_grade(self) -> Self:
+        if self.proof.proof_digest is None or self.basis.official.classification_grade is None:
+            raise ValueError("target criterion requires an exact proof and official grade basis")
+        if self.target.combined is not None and self.target.combined != self.proof:
+            raise ValueError("criterion targets another proof output")
+        if self.purpose is TargetCriterionPurpose.EXISTING_CLASSIFICATION:
+            if self.target.combined is None or self.classification_policy is None:
+                raise ValueError("existing output grade requires a classification policy")
+        elif self.classification_policy is not None:
+            raise ValueError("criterion qualification cannot declare an existing classification")
+        return self
+
+
+class ProofAssessmentEvidence(BaseSchema):
+    output: CombinationOutputReference = Field(repr=False)
+    proof: ProofRuleReference = Field(repr=False)
+    participants: tuple[ExtentBinding, ...] = Field(repr=False)
+    classifications: tuple[LedgerReference, ...] = ()
+    extent_attestations: tuple[LedgerReference, ...] = ()
+    access: tuple[LedgerReference, ...] = ()
+    impact: tuple[LedgerReference, ...] = ()
+    target_criterion: tuple[LedgerReference, ...] = ()
+    validity: ValidityWindow | None = Field(default=None, repr=False)
+    identity_assertions: tuple[UUID, ...] = Field(default=(), repr=False)
+    counterevidence: tuple[tuple[ExposureOccurrence, UUID], ...] = Field(default=(), repr=False)
+    sources: tuple[tuple[ExposureOccurrence, UUID], ...] = Field(default=(), repr=False)
+
+
 class RiskFinding(BaseSchema):
     reason: OfficialBasisReference
     condition: ClauseCondition
@@ -686,6 +805,12 @@ class RiskFinding(BaseSchema):
     inference_novelty: InferenceNovelty
     recipient_novelty: InferenceNovelty
     access: AccessStatus
+    policy_rule: VersionReference | None = Field(default=None, repr=False)
+    original_grade: SecurityGrade | None = None
+    existing_output_grade: SecurityGrade | None = None
+    exposure: ExposureStatus = ExposureStatus.UNCERTAIN
+    impact_axes: tuple[ImpactAxisResult, ...] = ()
+    proof_evidence: ProofAssessmentEvidence | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def _independent_status(self) -> Self:
@@ -714,10 +839,28 @@ class RiskFinding(BaseSchema):
         return self
 
 
+class ClauseAssessment(BaseSchema):
+    reason: OfficialBasisReference
+    condition: ClauseCondition
+    recommendation: RecommendationStatus
+
+
+class TargetRecommendation(BaseSchema):
+    target: RecommendationTarget = Field(repr=False)
+    status: RecommendationStatus
+    original_grade: SecurityGrade | None = None
+    existing_output_grade: SecurityGrade | None = None
+    recommended_grade: SecurityGrade | None = None
+    reasons: tuple[OfficialBasisReference, ...] = ()
+    policy_rules: tuple[VersionReference, ...] = Field(default=(), repr=False)
+
+
 class RiskCosts(BaseSchema):
     visited_proofs: NonNegativeInt = 0
     work_items: NonNegativeInt = 0
     model_calls: NonNegativeInt = 0
+    lookup_operations: NonNegativeInt = 0
+    elapsed_seconds: Annotated[float, Field(ge=0)] = 0
 
 
 class RiskAssessmentResult(BaseSchema):
@@ -733,6 +876,10 @@ class RiskAssessmentResult(BaseSchema):
     gaps: tuple[InspectionGap, ...] = Field(default=(), repr=False)
     dependencies: tuple[LedgerReference, ...] = ()
     costs: RiskCosts = RiskCosts()
+    clauses: tuple[ClauseAssessment, ...] = ()
+    recommendations: tuple[TargetRecommendation, ...] = Field(default=(), repr=False)
+    risk: RiskStatus = RiskStatus.UNEVALUATED
+    rejected_proofs: tuple[ProofAssessmentEvidence, ...] = Field(default=(), repr=False)
 
     @model_validator(mode="after")
     def _result_window(self) -> Self:

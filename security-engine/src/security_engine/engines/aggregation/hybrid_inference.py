@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass, field
+from hashlib import sha256
 from threading import RLock
 from time import monotonic
 from weakref import ReferenceType, ref
@@ -24,7 +25,7 @@ from security_engine.core.models import (
 )
 
 from ._graph_models import GraphIssue, KnowledgeGraphSnapshot
-from ._graph_projection import coverage_status
+from ._graph_projection import Projection, coverage_status
 from ._inference_models import (
     ClaimValidity,
     InferenceIssue,
@@ -48,6 +49,16 @@ from .rule_inference import DEFAULT_INFERENCE_REGISTRY, RuleInferenceEngine, _va
 
 class _Deadline(Exception):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class _IssuedHybrid:
+    result: ReferenceType[HybridInferenceResult]
+    digest: bytes
+
+
+def _issuance_digest(result: HybridInferenceResult) -> bytes:
+    return sha256(result.model_dump_json().encode()).digest()
 
 
 class _SemanticBudget(WorkBudget):
@@ -134,7 +145,7 @@ class HybridInferenceEngine:
             SemanticLimits.model_validate(limits) if limits is not None else SemanticLimits()
         )
         self._rules = RuleInferenceEngine(retriever, registry=self._registry, limits=rule_limits)
-        self._issued: dict[int, ReferenceType[HybridInferenceResult]] = {}
+        self._issued: dict[int, _IssuedHybrid] = {}
         self._lock = RLock()
 
     async def evaluate(
@@ -301,11 +312,13 @@ class HybridInferenceEngine:
             engine = owner()
             if engine is not None:
                 with engine._lock:
-                    if engine._issued.get(key) is reference:
+                    issued = engine._issued.get(key)
+                    if issued is not None and issued.result is reference:
                         del engine._issued[key]
 
+        digest = _issuance_digest(result)
         with self._lock:
-            self._issued[key] = ref(result, clear)
+            self._issued[key] = _IssuedHybrid(ref(result, clear), digest)
         return result
 
     def is_current(
@@ -319,8 +332,32 @@ class HybridInferenceEngine:
         """Validate issuance, current evidence, authority, and trusted claim validity."""
         with self._lock:
             issued = self._issued.get(id(result))
-            if issued is None or issued() is not result:
+            if issued is None or issued.result() is not result:
                 return False
         return self._rules.is_current(
             result.rules, authority=authority, current=current, validity=validity
         )
+
+    def _verified_risk_context(
+        self,
+        result: HybridInferenceResult,
+        *,
+        authority: IdentityAuthoritySnapshot | None,
+        current: PendingExposure,
+        validity: tuple[ClaimValidity, ...],
+    ) -> tuple[Projection, RuleRegistry] | None:
+        """Open the issued graph for bounded revalidation of individual proof occurrences."""
+        if not self.is_current(result, authority=authority, current=current, validity=validity):
+            return None
+        with self._lock:
+            issued = self._issued.get(id(result))
+        try:
+            authentic = issued is not None and issued.digest == _issuance_digest(result)
+        except (AttributeError, TypeError, ValueError):
+            return None
+        if not authentic:
+            return None
+        projection = self._retriever._inference_projection(result.rules.snapshot)
+        if projection is None or projection.current is None or projection.combined is None:
+            return None
+        return projection, self._registry

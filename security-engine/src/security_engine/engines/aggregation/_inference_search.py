@@ -208,12 +208,17 @@ class ViewIndex:
         exclusions: dict[CanonicalPair, IdentityLink],
         times: dict[ClaimKey, ClaimValidity],
         budget: WorkBudget,
+        *,
+        assessed_at: datetime | None = None,
+        observed_since: datetime | None = None,
     ) -> None:
         self.view = view
         self.names = names
         self.exclusions = exclusions
         self.times = times
         self.budget = budget
+        self.assessed_at = assessed_at
+        self.observed_since = observed_since
         self.types = {}
         self.ids = {}
         self.group_origins = defaultdict(set)
@@ -390,6 +395,18 @@ class ViewIndex:
                 self.budget.take()
                 negative_interval = _interval(self.times.get(claim_key(negative)))
                 if (
+                    self.observed_since is not None
+                    and negative.source.kind is EntityEvidenceKind.CONFIRMED
+                    and negative.source.observed_at <= self.observed_since
+                ):
+                    continue
+                if (
+                    self.assessed_at is not None
+                    and negative_interval is not None
+                    and not negative_interval[0] <= self.assessed_at < negative_interval[1]
+                ):
+                    continue
+                if (
                     interval is not None
                     and negative_interval is not None
                     and not _overlaps(interval, negative_interval)
@@ -404,7 +421,10 @@ class ViewIndex:
                     continue
                 proven = (
                     negative.statement.certainty is StatementCertainty.CERTAIN
-                    and _covers(negative_interval, interval)
+                    and (
+                        _covers(negative_interval, interval)
+                        or (self.assessed_at is not None and negative_interval is not None)
+                    )
                     and all(link.status is IdentityLinkStatus.MATCH for link in relation)
                 )
                 # One decisive witness is sufficient to reject this proof.

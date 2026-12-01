@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -49,9 +51,13 @@ from .models import (
     Issuance,
     LedgerReference,
     OccurrenceKind,
+    PolicyLimits,
     PolicyScope,
     RecipientAccessEvidence,
     RecipientBoundary,
+    RiskAssessmentResult,
+    TargetCriterionEvidence,
+    TargetCriterionPurpose,
     TrustDomain,
     ValidityWindow,
     VersionReference,
@@ -63,6 +69,21 @@ Status = ClassificationEvidenceStatus
 
 class EvidenceVerificationError(ValueError):
     """A trusted policy or exact evidence could not be established."""
+
+
+class EvidenceBudgetError(EvidenceVerificationError):
+    """Bounded lookup was stopped before it could establish authoritative evidence."""
+
+    diagnostic_snapshot: VerificationSnapshot | None = None
+
+
+class PolicyUnavailableError(EvidenceVerificationError):
+    """A trusted attempt is known, but an approved policy cannot be pinned."""
+
+    def __init__(self, binding: AssessmentBinding, observed_at: datetime) -> None:
+        super().__init__("approved applicable policy is unavailable")
+        self.binding = binding
+        self.observed_at = observed_at
 
 
 class IssuerCredential:
@@ -108,6 +129,7 @@ type EvidenceValue = (
     | ClassificationEvidence
     | RecipientAccessEvidence
     | ImpactEvidence
+    | TargetCriterionEvidence
 )
 
 
@@ -178,6 +200,16 @@ class VerifiedImpactComparison(BaseSchema):
     comparison: ImpactComparison
     before: tuple[ImpactEvidence, ...]
     after: tuple[ImpactEvidence, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class AssessmentEvidence:
+    """Bounded read of evidence applicable to one pinned evaluation instant."""
+
+    records: tuple[LedgerRecord, ...]
+    extent_attestations: tuple[LedgerRecord, ...]
+    classifications: tuple[tuple[LedgerRecord, ClassificationEvidenceStatus], ...]
+    windows: dict[LedgerReference, ValidityWindow]
 
 
 @dataclass(frozen=True)
@@ -281,6 +313,8 @@ def _value_asset(value: EvidenceValue) -> AssetReference | None:
         return value.asset
     if isinstance(value, ImpactEvidence) and value.individual is not None:
         return value.individual.extent.asset
+    if isinstance(value, TargetCriterionEvidence) and value.target.linked_extent is not None:
+        return value.target.linked_extent.extent.asset
     return None
 
 
@@ -293,6 +327,7 @@ _ROLES = {
     ClassificationEvidence: AuthorityRole.CLASSIFY,
     RecipientAccessEvidence: AuthorityRole.ATTEST_ACCESS,
     ImpactEvidence: AuthorityRole.ATTEST_IMPACT,
+    TargetCriterionEvidence: AuthorityRole.CLASSIFY,
 }
 
 
@@ -366,6 +401,10 @@ class InMemorySyntheticLedger:
         self._last_now = now
         return now
 
+    def verifies_registry(self, registry: RuleRegistry) -> bool:
+        """Bind approved rule references to the actual registered rule definitions."""
+        return registry == self._proof_registry
+
     def _add_grant(self, grant: AuthorityGrant) -> IssuerCredential:
         credential = IssuerCredential()
         self._grants[grant.grant_id] = grant
@@ -384,8 +423,11 @@ class InMemorySyntheticLedger:
         self,
         grant: AuthorityGrant,
         now: datetime,
+        charge: Callable[[int], None] | None = None,
     ) -> ClassificationEvidenceStatus:
         for ancestor in self._grant_chain(grant):
+            if charge is not None:
+                charge(1)
             if ancestor.grant_id in self._revoked_grants:
                 return Status.REVOKED
             if now >= ancestor.validity.ends_at:
@@ -479,7 +521,12 @@ class InMemorySyntheticLedger:
                 return Status.UNVERIFIED
             return self._state(record, self._now())
 
-    def _state(self, record: LedgerRecord, now: datetime) -> ClassificationEvidenceStatus:
+    def _state(
+        self,
+        record: LedgerRecord,
+        now: datetime,
+        charge: Callable[[int], None] | None = None,
+    ) -> ClassificationEvidenceStatus:
         issued = record.issuance
         if issued.reference.record_id in self._revoked:
             return Status.REVOKED
@@ -495,7 +542,7 @@ class InMemorySyntheticLedger:
             or not grant.validity.contains(issued.issued_at)
         ):
             return Status.UNVERIFIED
-        state = self._grant_status(grant, now)
+        state = self._grant_status(grant, now, charge)
         if state is not Status.VERIFIED:
             return state
         if now >= record.value.validity.ends_at:
@@ -553,6 +600,15 @@ class InMemorySyntheticLedger:
             if isinstance(value, InstitutionPolicySnapshot):
                 self._publish(record, value)
             elif isinstance(value, ClassificationEvidence):
+                if value.occurrence is not None and not any(
+                    isinstance(item.value, ExtentAttestation)
+                    and item.value.scope == value.scope
+                    and item.value.binding
+                    == ExtentBinding(extent=value.extent, occurrence=value.occurrence)
+                    and self._state(item, now) is Status.VERIFIED
+                    for item in self._records.values()
+                ):
+                    raise EvidenceVerificationError("classification occurrence is not attested")
                 self._revise(record, grant, value)
             elif isinstance(value, RouteMapping):
                 self._map_route(record, value)
@@ -565,7 +621,41 @@ class InMemorySyntheticLedger:
                     raise EvidenceVerificationError(
                         "impact observation cannot be issued in the future"
                     )
+            elif isinstance(value, TargetCriterionEvidence):
+                self._verify_target_policy(value, now)
             return self._commit(record)
+
+    def _verify_target_policy(self, evidence: TargetCriterionEvidence, now: datetime) -> None:
+        active = self._active_policy(evidence.scope, now)
+        if active is None or active[0].issuance.reference != evidence.policy:
+            raise EvidenceVerificationError("target criterion requires the current approved policy")
+        policy = active[0].value
+        assert isinstance(policy, InstitutionPolicySnapshot)
+        criterion_matches = any(
+            criterion.criterion_id == evidence.basis.institution_criterion
+            and criterion.official == evidence.basis.official
+            for criterion in policy.criteria
+        )
+        output_grade = evidence.purpose is TargetCriterionPurpose.EXISTING_CLASSIFICATION
+        extent = evidence.target.linked_extent
+        if (
+            not criterion_matches
+            or (
+                output_grade
+                and evidence.classification_policy not in policy.classification_policies
+            )
+            or (
+                extent is not None
+                and not any(
+                    isinstance(item.value, ExtentAttestation)
+                    and item.value.scope == evidence.scope
+                    and item.value.binding == extent
+                    and self._state(item, now) is Status.VERIFIED
+                    for item in self._records.values()
+                )
+            )
+        ):
+            raise EvidenceVerificationError("target criterion is not valid in this policy scope")
 
     def _require_asset(
         self,
@@ -719,6 +809,7 @@ class InMemorySyntheticLedger:
             or value.supersedes != previous.issuance.reference
             or value.scope != old.scope
             or value.extent != old.extent
+            or value.occurrence != old.occurrence
             or self._root_id(grant) != self._root_id(owner)
         ):
             raise EvidenceVerificationError(
@@ -893,8 +984,14 @@ class InMemorySyntheticLedger:
         return compare_digest(extent.content_digest, selected_content_digest(source, extent.spans))
 
     def _next_change(
-        self, now: datetime, policy: InstitutionPolicySnapshot, history: EvidenceSnapshot
+        self,
+        now: datetime,
+        policy: InstitutionPolicySnapshot,
+        history: EvidenceSnapshot,
+        charge: Callable[[int], None] | None = None,
     ) -> datetime:
+        if charge is not None:
+            charge(len(self._grants) + len(self._records) + len(history.confirmed))
         candidates = [_deadline(now, policy.limits.result_lifetime_seconds)]
         for grant in self._grants.values():
             candidates.extend((grant.validity.starts_at, grant.validity.ends_at))
@@ -908,7 +1005,14 @@ class InMemorySyntheticLedger:
             candidates.append(_deadline(retained.receipt.observed_at, policy.retention_seconds))
         return min(when for when in candidates if when > now)
 
-    def pin(self, business: BusinessFunction, pending: PendingExposure) -> VerificationSnapshot:
+    def pin(
+        self,
+        business: BusinessFunction,
+        pending: PendingExposure,
+        *,
+        charge: Callable[[int], None] | None = None,
+        configure_limits: Callable[[PolicyLimits], None] | None = None,
+    ) -> VerificationSnapshot:
         """Freeze current route, policy and the exact pending/history context for verification."""
         pending = PendingExposure.model_validate(pending)
         business = BusinessFunction.model_validate(business)
@@ -923,34 +1027,62 @@ class InMemorySyntheticLedger:
             ):
                 raise EvidenceVerificationError("trusted route is unavailable")
             selected = self._active_policy(route.value.scope, now)
-            if selected is None:
+            if selected is None and configure_limits is None:
                 raise EvidenceVerificationError("approved applicable policy is unavailable")
-            policy, approval = selected
-            assert isinstance(policy.value, InstitutionPolicySnapshot)
             history = self._store.snapshot(pending.scope)
             if (
                 history.token is None
                 or pending.observed_at > now
-                or any(retained.receipt.observed_at > now for retained in history.confirmed)
                 or not self._store.snapshot_is_current(history.token, pending=pending)
             ):
                 raise EvidenceVerificationError(
                     "exact staged attempt or history time is unavailable"
                 )
+            binding = AssessmentBinding(
+                business=business,
+                boundary=route.value.boundary,
+                current=_pending_occurrence(pending),
+                current_digest=_digest("n2sf-risk/v1/pending", pending),
+                history=history.token,
+            )
+            if selected is None:
+                raise PolicyUnavailableError(binding, now)
+            policy, approval = selected
+            assert isinstance(policy.value, InstitutionPolicySnapshot)
+            try:
+                if configure_limits is not None:
+                    configure_limits(policy.value.limits)
+                if charge is not None:
+                    charge(len(history.confirmed))
+                if any(retained.receipt.observed_at > now for retained in history.confirmed):
+                    raise EvidenceVerificationError(
+                        "exact staged attempt or history time is unavailable"
+                    )
+                expires_at = self._next_change(now, policy.value, history, charge)
+            except EvidenceBudgetError as exc:
+                # This envelope is usable for diagnostics only. It was never sealed.
+                expires_at = min(
+                    policy.value.validity.ends_at,
+                    _deadline(now, policy.value.limits.result_lifetime_seconds),
+                )
+                exc.diagnostic_snapshot = VerificationSnapshot(
+                    binding=binding,
+                    policy=policy,
+                    approval=approval.issuance.reference,
+                    route=route.issuance.reference,
+                    generation=self._generation,
+                    verified_at=now,
+                    expires_at=expires_at,
+                )
+                raise
             snapshot = VerificationSnapshot(
-                binding=AssessmentBinding(
-                    business=business,
-                    boundary=route.value.boundary,
-                    current=_pending_occurrence(pending),
-                    current_digest=_digest("n2sf-risk/v1/pending", pending),
-                    history=history.token,
-                ),
+                binding=binding,
                 policy=policy,
                 approval=approval.issuance.reference,
                 route=route.issuance.reference,
                 generation=self._generation,
                 verified_at=now,
-                expires_at=self._next_change(now, policy.value, history),
+                expires_at=expires_at,
             )
             if self._now() >= snapshot.expires_at or not self._store.snapshot_is_current(
                 history.token,
@@ -1038,6 +1170,118 @@ class InMemorySyntheticLedger:
             raise EvidenceVerificationError("verification snapshot is stale or unauthenticated")
         return pinned
 
+    def assessment_evidence(
+        self,
+        snapshot: VerificationSnapshot,
+        charge: Callable[[int], None],
+    ) -> AssessmentEvidence:
+        """Read the complete active set in the pinned scope, including contradictory records."""
+        with self._lock:
+            self._require_current(snapshot, self._now())
+            now = snapshot.verified_at
+            policy = snapshot.policy.value
+            assert isinstance(policy, InstitutionPolicySnapshot)
+            records, extents, classifications = [], [], []
+            windows = {}
+            for record in self._records.values():
+                charge(1)
+                value = record.value
+                if (
+                    not isinstance(
+                        value,
+                        (
+                            ExtentAttestation,
+                            RecipientAccessEvidence,
+                            ImpactEvidence,
+                            TargetCriterionEvidence,
+                        ),
+                    )
+                    or _value_scope(value) != policy.scope
+                ):
+                    continue
+                if isinstance(value, ImpactEvidence):
+                    charge(len(value.facts))
+                elif isinstance(value, RecipientAccessEvidence):
+                    charge(len(value.means) + len(value.extent.spans))
+                if self._state(record, now, charge) is not Status.VERIFIED:
+                    continue
+                windows[record.issuance.reference] = self._record_window(record, charge)
+                if isinstance(value, ExtentAttestation):
+                    if value.binding.occurrence.scope == snapshot.binding.boundary.scope:
+                        extents.append(record)
+                elif isinstance(value, RecipientAccessEvidence):
+                    if value.boundary == snapshot.binding.boundary and (
+                        value.observed_at
+                        <= now
+                        < _deadline(value.observed_at, value.freshness_seconds)
+                    ):
+                        records.append(record)
+                elif isinstance(value, TargetCriterionEvidence):
+                    if value.policy == snapshot.policy.issuance.reference:
+                        records.append(record)
+                elif value.context.boundary == snapshot.binding.boundary:
+                    if value.context.assessed_at <= now:
+                        records.append(record)
+            for revisions in self._classifications.values():
+                charge(len(revisions))
+                record = self._effective_classification(revisions, now)
+                value = record.value
+                assert isinstance(value, ClassificationEvidence)
+                if value.scope == policy.scope:
+                    state = self._state(record, now, charge)
+                    classifications.append((record, state))
+                    if state is Status.VERIFIED:
+                        windows[record.issuance.reference] = self._record_window(record, charge)
+            self._require_current(snapshot, self._now())
+            return AssessmentEvidence(
+                tuple(records),
+                tuple(extents),
+                tuple(classifications),
+                windows,
+            )
+
+    def _record_window(self, record: LedgerRecord, charge: Callable[[int], None]) -> ValidityWindow:
+        starts = [record.issuance.issued_at, record.value.validity.starts_at]
+        ends = [record.value.validity.ends_at]
+        for grant in self._grant_chain(self._grants[record.issuance.grant_id]):
+            charge(1)
+            starts.append(grant.validity.starts_at)
+            ends.append(grant.validity.ends_at)
+        return ValidityWindow(starts_at=max(starts), ends_at=min(ends))
+
+    def _seal_assessment(
+        self, snapshot: VerificationSnapshot, result: RiskAssessmentResult
+    ) -> RiskAssessmentResult:
+        with self._lock:
+            now = self._now()
+            self._require_current(snapshot, now)
+            if (
+                result.binding != snapshot.binding
+                or result.policy != snapshot.policy.issuance.reference
+                or not result.evaluated_at == snapshot.verified_at <= now
+                or not now < result.expires_at <= snapshot.expires_at
+            ):
+                raise EvidenceVerificationError("assessment does not match the pinned evaluation")
+            return self._seal(result, snapshot=snapshot)
+
+    def _assessment_is_current(
+        self, snapshot: VerificationSnapshot, result: RiskAssessmentResult, pending: PendingExposure
+    ) -> bool:
+        with self._lock:
+            try:
+                now = self._now()
+            except EvidenceVerificationError:
+                return False
+            pinned = self._current(snapshot, now)
+            issued = self._sealed(result)
+            return (
+                pinned is not None
+                and pinned.pending == pending
+                and issued is not None
+                and issued.snapshot is snapshot
+                and result.evaluated_at <= now < result.expires_at
+            )
+
     def _binding_state(
         self,
         snapshot: VerificationSnapshot,
@@ -1083,10 +1327,6 @@ class InMemorySyntheticLedger:
         policy = snapshot.policy.value
         assert isinstance(policy, InstitutionPolicySnapshot)
         scope = policy.scope
-        exact_support = []
-        equivalent_support = []
-        rejected = []
-        grades = set()
         equivalent = {
             record.value.binding.extent
             for record in self._records.values()
@@ -1095,21 +1335,40 @@ class InMemorySyntheticLedger:
             and record.value.binding.original_key == binding.original_key
             and self._state(record, now) is Status.VERIFIED
         }
+        candidates = []
         for revisions in self._classifications.values():
-            effective = next(
-                (
-                    record
-                    for record in reversed(revisions)
-                    if record.value.validity.starts_at <= now
-                ),
-                revisions[0],
-            )
+            effective = self._effective_classification(revisions, now)
             claim = effective.value
             assert isinstance(claim, ClassificationEvidence)
-            if claim.extent not in equivalent or claim.scope != scope:
-                continue
+            if claim.extent in equivalent and claim.scope == scope:
+                candidates.append((effective, self._state(effective, now)))
+        return self.assess_classification(binding, policy, candidates)
+
+    @staticmethod
+    def _effective_classification(revisions: list[LedgerRecord], now: datetime) -> LedgerRecord:
+        return next(
+            (record for record in reversed(revisions) if record.value.validity.starts_at <= now),
+            revisions[0],
+        )
+
+    @staticmethod
+    def assess_classification(
+        binding: ExtentBinding,
+        policy: InstitutionPolicySnapshot,
+        candidates: Iterable[tuple[LedgerRecord, ClassificationEvidenceStatus]],
+    ) -> ClassificationCheck:
+        exact_support = []
+        equivalent_support = []
+        rejected = []
+        grades = set()
+        applicable = []
+        for effective, state in candidates:
+            claim = effective.value
+            assert isinstance(claim, ClassificationEvidence)
+            if claim.occurrence in (binding.occurrence, None):
+                applicable.append((effective, claim, state))
+        for effective, claim, state in applicable:
             exact = claim.extent == binding.extent
-            state = self._state(effective, now)
             if state is not Status.VERIFIED:
                 if exact:
                     rejected.append(state)

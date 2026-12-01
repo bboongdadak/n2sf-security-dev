@@ -38,3 +38,9 @@ N2SF 정보 결합 평가에 공급할 분류, 정책, 수신 접근, 영향 근
 Architect가 기존 모델 호환성과 구현 계약을 검토했고 Developer가 구현했다. Reviewer가 업무 선택, 위임 계보에 따른 승인 독립성, 반복 원문의 동등 범위 충돌, 실제 시도별 접근 결과 소비와 필수 공백을 지적했다. 수정판은 동일 자산을 여러 입력 ID로 발급한 경우까지 독립 재검토했다. 미해결 보안 지적은 없었다.
 
 `uv run pytest -v`에서 신규 단위 35개를 포함해 633개가 통과했고 선택형 Ollama 연동 7개가 건너뛰어졌다. 기존 Ollama 연동 7개는 합성 입력으로 별도 실행해 통과했다. Ruff 린트와 81개 파일의 포맷 검사, `git diff --check` 및 신규 파일의 공백 검사가 통과했다. [단위 테스트](../../security-engine/tests/unit/test_risk_evidence.py)
+
+## 6.7.2 소비에 필요한 증빙 확장
+
+발생별 분류는 `ClassificationEvidence.occurrence`로 특정 재전송의 등급을 결속한다. 기존 범위 분류도 유효한 정책·권위·범위에 대해 계속 조회하며, 적용 가능한 분류가 상충하면 검토를 요청한다. 결합 키 증빙은 `RecipientAccessEvidence.join_entity`로 정확한 발생의 증명 논항에 귀속한다. `TargetCriterionEvidence`에는 승인 정책과 정확한 권고 대상·증명, 공식 기준 및 기관 근거를 담는다. 신규 목표 근거와 기존 결합 산출물의 검증 등급은 용도로 구별한다.
+
+`CombinationOutputReference.proof_digest`는 발생이 다른 대안의 접근·분류·영향을 서로 가져다 쓰는 일을 막는다. 발급된 내용·기관·권위에 결속된 원장 스냅샷에서 적용 가능한 증빙을 조회하고, 영향 비교의 활성 기간과 관측 충돌을 확인한다. 기존 6.7.1 조회 모델은 유효한 선택자를 계속 소비한다. [6.7.2 구현 명세](phase-6-risk-assessment-implementation.md)
