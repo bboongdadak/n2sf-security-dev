@@ -64,6 +64,10 @@
 - [x] 실제 Ollama와 Chrome, 동일 응답 재생 및 재호출 비교, 독립 코드 검토와 수정 ([Phase 5.5 평가](phase-5-5-evaluation.md))
 - [x] Playground 직접 입력과 결과 중심 UI 검증. Chrome 390·768·1280·1920·2560·3840px에서 빈 화면, 개요 및 방향 그래프 확인. 실제 Ollama 두 모델, 그래프 선택·원문 근거·진단·JSON, 입력 한도와 오류 처리 검증 및 독립 재검토 완료. pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check` 통과. [실행 가이드](extraction-guide.md#브라우저-playground)
 
+- [x] Playground의 페이지·탭 제목을 Developer Demo로 정리하고 상단 루프백 배지를 제거했다. HTTP 응답의 HTML과 기존 루프백 보안 검증을 확인했다. 독립 검토, pytest 385개, Ruff 린트·포맷 검사를 통과했다.
+
+- [x] Developer Demo의 분석 전 화면 높이 대응을 개선했다. Chrome 100%에서 1280 × 720부터 3840 × 2160까지 지정한 다섯 뷰포트와 각 높이를 120px 줄인 콘텐츠 영역에서 세로 스크롤 없이 입력창, 두 버튼과 패널 하단을 확인했다. 80%·125% 배율 및 모바일, 낮은 화면의 스크롤과 실제 Ollama 분석 결과의 관계 그래프·진단·JSON을 검증했다. 독립 검토, pytest 385개 및 Ruff 린트·포맷 검사를 통과했다.
+
 ## Phase 6. 정보 결합 위험 탐지
 
 - [ ] 정보 결합 유형 및 시나리오 정의
