@@ -1,0 +1,13 @@
+.python/
+.uv-cache/
+.pnpm-store/
+.runtime/
+.env
+.env.*
+!.env.example
+dashboard/node_modules/
+dashboard/dist/
+*.db
+*.sqlite3
+*.log
+__pycache__/
