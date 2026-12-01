@@ -1,0 +1,14 @@
+{
+  "policy_id": "n2sf-admin-demo",
+  "version": "1.0.0",
+  "organization_id": "demo-organization",
+  "statement_rules": [
+    {"rule_id": "project-budget", "grade": "S", "predicate": "budget", "subject_type": "project"}
+  ],
+  "raw_rules": [
+    {"rule_id": "key-header", "grade": "C", "detector": "private_key_header"}
+  ],
+  "public_approvals": [
+    {"rule_id": "published-schedule", "text": "새빛 프로젝트의 공개 일정은 12월 20일입니다."}
+  ]
+}
