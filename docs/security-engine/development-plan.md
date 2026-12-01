@@ -120,12 +120,19 @@
 - [x] 외부 코드 검토에서 동일 이력을 반복 전송한 뒤 정상 결합 후보가 `EVIDENCE_UNAVAILABLE`로 제외되는 문제를 재현했다. 전송별 원본 참조를 복원하고 반복 주장과 반증의 중복 기여를 방지했다. 독립 재검토, 기본 pytest 570개, 실제 Ollama 연동 7개 및 최종 하이브리드 연동 재실행, Ruff 린트·포맷과 `git diff --check`를 통과했다. [ADR-022](decisions.md#adr-022-로컬-의미-제안과-독립-증명의-결속)
 - [x] 유효기간이 다른 반복 지지 근거를 전송 단위로 복원하고, 같은 논리 개체의 반복 반증을 선별·검증한다. Architect 검토와 Developer 구현 후 Reviewer가 전송 혼합, 병합 순서 및 한도 공백을 독립 재검증했다. 신규 회귀 28개를 포함한 기본 pytest 598개, 실제 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. 기존 독립 16개 사례의 모델 요청과 지표도 동일했다. [설계](phase-6-semantic-inference-design.md) · [재현과 비교 평가](phase-6-semantic-inference-evaluation.md#반복-전송과-유효기간-보완)
 
+### Phase 6.7. N2SF 정보 결합 위험 평가
+
+- [x] 공식 기준, 증빙·정책·권고 모델, 기존 구현 계약 및 비교 평가를 설계하고 독립 재검토했다. [공식 근거와 선행연구](phase-6-risk-assessment-research.md) · [엔진 설계와 검토 결과](phase-6-risk-assessment-design.md#독립-검토) · [비교 평가](phase-6-risk-assessment-evaluation.md)
+- [ ] **6.7.1 정책 및 분류 증빙 모델.** 권한 있는 발급·조회 계약, 정확한 등급 범위, 정책 발급·버전·유효기간, 수신 접근 및 영향 근거 모델을 구현한다. 변조·권한·범위·기간·철회·정정 충돌을 검증하고 합성 정책의 운영 격리를 확인한다.
+- [ ] **6.7.2 정보 결합 위험 및 등급 상향 평가 알고리즘.** 원 발급 하이브리드 증명과 수신자 가시성을 사용해 제1·2호를 독립 평가한다. 결합 전후 비교, 위험·신규성·권고·공백, 대체 근거와 반증 및 만료·무효화를 합성 회귀로 확인한다.
+- [ ] **6.7.3 통합 및 검증.** 합성 Classification 발급자와 Flow Control 소비자 사이에서 정확한 시도·근거·정책 버전 결속과 필수 공백 거부를 검증한다. 다섯 비교군을 독립 합성 사례로 평가하고 pytest·Ruff·독립 검토 결과를 기록한다.
+- [ ] **후속 운영 연동.** 기관 승인 정책·분류 원장·수신 권위 자료, 실제 Classification 및 Flow Control, 예약 소유자와 정확한 페이로드에 결속된 일회 승인, 지속 전송 장부와 재조정을 별도 개발한다. [연동 계약](phase-6-risk-assessment-design.md#classification-및-flow-control-연동)
+
 ### 후속 구현과 검증
 
-- [ ] Phase 6.7. 기관 정책에 따른 위험 및 권고 등급 평가와 흐름 통제 연동
 - [ ] Phase 6.8. Developer Demo 다중 입력 및 그래프 시각화 검토
 - [ ] Phase 6.9. 고정된 독립 합성 사례로 탐지 성능과 안전 경계를 검증하고 로컬 Ollama 비용과 임계값 실측. 결정적 의미 후보 탐색 비교군, 실제 자연어 기반 전체 평가, 모델별 반복 실행 및 입력 접수부터 판정까지의 지연 측정을 포함한다. [평가 설계](aggregation-design.md#phase-69-의미-후보-비교와-전체-경로-평가)
 
 ## Current Task
 
-Phase 6.6.2의 로컬 의미 제안과 독립 검증을 마쳤다. 다음 계획 항목은 기관 정책을 사용하는 위험 및 권고 등급 평가와 흐름 통제 연동이다. [의미 추론 설계](phase-6-semantic-inference-design.md) · [독립 평가](phase-6-semantic-inference-evaluation.md)
+Phase 6.7의 설계 및 독립 검토를 완료했다. 다음 구현 항목은 6.7.1 정책 및 분류 증빙 모델이다. [위험 평가 설계](phase-6-risk-assessment-design.md) · [비교 평가](phase-6-risk-assessment-evaluation.md)
