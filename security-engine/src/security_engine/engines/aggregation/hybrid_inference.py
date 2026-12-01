@@ -183,7 +183,14 @@ class HybridInferenceEngine:
             run.graph_issues = retrieved.issues
             if retrieved.issues:
                 run.issues.add(SemanticIssue.GRAPH_SEARCH_LIMIT)
+            validity_issues = set()
             try:
+                times = {}
+                if validity and not projection.repeated_current:
+                    budget.take(len(validity))
+                    times = _validity(
+                        projection.combined, frozenset(validity), budget, validity_issues
+                    )
                 context = prepare_context(
                     self._retriever,
                     retrieved,
@@ -191,9 +198,13 @@ class HybridInferenceEngine:
                     current,
                     self._registry,
                     self._limits,
+                    times,
                     budget,
                     run.issues,
                 )
+            except WorkLimit:
+                run.issues.add(SemanticIssue.WORK_LIMIT)
+                context = PromptContext()
             except _Deadline:
                 run.issues.add(SemanticIssue.DEADLINE)
                 context = PromptContext()
@@ -212,14 +223,9 @@ class HybridInferenceEngine:
                 ):
                     return self._stale(run, snapshot, rules)
                 if response is not None and response.proposals:
+                    if validity_issues:
+                        run.issues.add(SemanticIssue.VALIDITY_UNAVAILABLE)
                     try:
-                        budget.take(len(validity))
-                        validity_issues = set()
-                        times = _validity(
-                            projection.combined, frozenset(validity), budget, validity_issues
-                        )
-                        if validity_issues:
-                            run.issues.add(SemanticIssue.VALIDITY_UNAVAILABLE)
                         verified = verify_response(
                             response,
                             context,

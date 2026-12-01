@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from test_knowledge_graph import Fact, assertion, authority, confirm, literal, make_input
@@ -15,6 +16,7 @@ from security_engine.core.models import (
     StatementPolarity,
 )
 from security_engine.engines.aggregation import (
+    DEFAULT_INFERENCE_REGISTRY,
     ClaimValidity,
     GraphLimits,
     InferenceIssue,
@@ -194,6 +196,51 @@ def period(claim, month, end):
         valid_from=datetime(2044, month, 1, tzinfo=UTC),
         valid_until=datetime(2044, end, 1, tzinfo=UTC),
     )
+
+
+@pytest.mark.parametrize("coherent_retransmission", (False, True))
+def test_rule_does_not_mix_temporal_premises_from_same_payload_transmissions(
+    coherent_retransmission,
+):
+    history, current, _ = schedule_pair(additional=(Fact(1, "rank", literal(4)),))
+    repeated = history.model_copy(update={"operation_id": uuid4(), "event_id": uuid4()})
+    keys = authority(
+        SCOPE,
+        assertion(history, "asset-01", 1),
+        assertion(repeated, "asset-01", 1),
+        assertion(current, "asset-01", pending=True),
+    )
+    default = DEFAULT_INFERENCE_REGISTRY.rules[0]
+    rule = default.model_copy(
+        update={
+            "variables": (
+                *default.variables,
+                RuleVariable(name="rank", literal_types=(LiteralDatatype.INTEGER,)),
+            ),
+            "body": (*default.body, RuleAtom(predicate="rank", subject="target", object="rank")),
+        }
+    )
+    registry = RuleRegistry(version="rule-fixture", rules=(rule,))
+    _, retriever, engine = engine_for((history, repeated), current, registry=registry)
+    snapshot = retriever.build(SCOPE, authority=keys, current=current)
+    initial_role, initial_rank, repeated_role, repeated_rank, pending = snapshot.combined.claims
+    validity = (
+        period(initial_role, 2, 3),
+        period(initial_rank, 1, 2),
+        period(repeated_role, *((2, 3) if coherent_retransmission else (3, 4))),
+        period(repeated_rank, 2, 3),
+        period(pending, 2, 3),
+    )
+
+    result = engine.infer(snapshot, authority=keys, current=current, validity=validity)
+
+    assert InferenceIssue.VALIDITY_CONFLICT in result.issues
+    if not coherent_retransmission:
+        assert not result.confirmed
+        return
+    (finding,) = result.confirmed
+    (root,) = finding.proof_roots
+    assert set(claims_for(result, root)) == {repeated_role, repeated_rank, pending}
 
 
 @pytest.mark.parametrize(

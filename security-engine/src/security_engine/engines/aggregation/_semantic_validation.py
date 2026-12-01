@@ -14,7 +14,14 @@ from security_engine.core.models import (
 )
 
 from ._graph_models import GraphClaim
-from ._graph_projection import ClaimKey, LocalEntityKey, Projection, claim_key
+from ._graph_projection import (
+    ClaimKey,
+    LocalEntityKey,
+    OriginalClaimKey,
+    Projection,
+    claim_key,
+    original_claim_key,
+)
 from ._inference_models import (
     ClaimValidity,
     InferenceArgument,
@@ -25,6 +32,7 @@ from ._inference_models import (
 )
 from ._inference_search import (
     Distinction,
+    Interval,
     Term,
     WorkBudget,
     WorkLimit,
@@ -86,6 +94,27 @@ class _Citations:
 
 
 @dataclass(slots=True)
+class _Accepted:
+    finding: SemanticFinding
+    supports: set[frozenset[OriginalClaimKey]]
+    periods: set[tuple[Interval, ...]]
+
+    @classmethod
+    def from_claims(cls, finding: SemanticFinding, claims: tuple[GraphClaim, ...]) -> "_Accepted":
+        return cls(finding, {frozenset(map(original_claim_key, claims))}, {_periods(finding)})
+
+    def add(self, other: "_Accepted") -> None:
+        representative = _witness(self.finding)
+        alternatives = list(self.finding.alternatives)
+        for witness in (_witness(other.finding), *other.finding.alternatives):
+            if witness != representative and witness not in alternatives:
+                alternatives.append(witness)
+        self.finding = self.finding.model_copy(update={"alternatives": tuple(alternatives)})
+        self.supports.update(other.supports)
+        self.periods.update(other.periods)
+
+
+@dataclass(slots=True)
 class Verified:
     hypotheses: list[SemanticFinding]
     matches: list[SemanticFinding]
@@ -103,7 +132,10 @@ def verify_response(
     budget: WorkBudget,
     issues: set[SemanticIssue],
 ) -> Verified:
-    result = Verified([], [], [], [])
+    hypotheses: list[_Accepted] = []
+    matches: list[_Accepted] = []
+    counterevidence: list[_Accepted] = []
+    rejected = []
     try:
         verifier = _Verifier(context, projection, rules, registry, validity, budget)
         for index, proposal in enumerate(response.proposals):
@@ -111,20 +143,25 @@ def verify_response(
             findings = verifier.check(proposal)
             if isinstance(findings, Reason):
                 issues.add(SemanticIssue.PROPOSAL_REJECTED)
-                result.rejected.append(SemanticRejection(proposal_index=index, reason=findings))
+                rejected.append(SemanticRejection(proposal_index=index, reason=findings))
                 continue
-            for finding in findings:
+            for accepted in findings:
                 if proposal.kind == "counterevidence":
-                    destination = result.counterevidence
-                elif finding.rule_group is not None:
-                    destination = result.matches
+                    destination = counterevidence
+                elif accepted.finding.rule_group is not None:
+                    destination = matches
                 else:
                     issues.add(SemanticIssue.NOVELTY_UNVERIFIED)
-                    destination = result.hypotheses
-                verifier.merge(destination, finding)
+                    destination = hypotheses
+                verifier.merge(destination, accepted)
     except WorkLimit:
         issues.add(SemanticIssue.WORK_LIMIT)
-    return result
+    return Verified(
+        [item.finding for item in hypotheses],
+        [item.finding for item in matches],
+        [item.finding for item in counterevidence],
+        rejected,
+    )
 
 
 class _Verifier:
@@ -140,7 +177,7 @@ class _Verifier:
             if rule in registry.rules
         }
 
-    def check(self, proposal: SemanticProposal) -> tuple[SemanticFinding, ...] | Reason:
+    def check(self, proposal: SemanticProposal) -> tuple[_Accepted, ...] | Reason:
         refs = self._resolve(proposal)
         if isinstance(refs, Reason):
             return refs
@@ -191,20 +228,19 @@ class _Verifier:
         opposing = self._counterpoints(related, (first, second), window, relation)
         if counter and not _cites_counterpoint(opposing, cited):
             return Reason.INSUFFICIENT_EVIDENCE
-        return (
-            SemanticFinding.model_construct(
-                predicate=proposal.predicate,
-                arguments=args,
-                evidence=evidence,
-                novelty=InferenceNovelty.UNDETERMINED,
-                mode=SemanticMode.POTENTIAL,
-                source_views=cited.source_views,
-                identity_links=relation,
-                validity=intervals,
-                related_evidence=tuple(item for item, _ in opposing),
-                counterpoint_alignments=tuple(links for _, links in opposing),
-            ),
+        finding = SemanticFinding.model_construct(
+            predicate=proposal.predicate,
+            arguments=args,
+            evidence=evidence,
+            novelty=InferenceNovelty.UNDETERMINED,
+            mode=SemanticMode.POTENTIAL,
+            source_views=cited.source_views,
+            identity_links=relation,
+            validity=intervals,
+            related_evidence=tuple(item for item, _ in opposing),
+            counterpoint_alignments=tuple(links for _, links in opposing),
         )
+        return (_Accepted.from_claims(finding, (first, second)),)
 
     def _match_rules(
         self,
@@ -212,7 +248,7 @@ class _Verifier:
         head: str,
         args: tuple[InferenceArgument, ...],
         cited: _Citations,
-    ) -> tuple[SemanticFinding, ...] | Reason:
+    ) -> tuple[_Accepted, ...] | Reason:
         keys = cited.keys
         matched = self.rules.match(head, args, keys)
         if isinstance(matched, Reason):
@@ -234,26 +270,23 @@ class _Verifier:
                 )
                 if counter and not _cites_counterpoint(opposing, cited):
                     continue
-                consensus.append(
-                    SemanticFinding.model_construct(
-                        predicate=head,
-                        proposal_predicate=proposal.predicate
-                        if proposal.predicate != head
-                        else None,
-                        arguments=match.conclusion.arguments,
-                        evidence=cited.evidence,
-                        novelty=match.conclusion.novelty,
-                        mode=SemanticMode.POTENTIAL if counter else SemanticMode(match.group),
-                        source_views=cited.source_views,
-                        identity_links=joins,
-                        validity=intervals,
-                        related_evidence=tuple(item for item, _ in opposing),
-                        counterpoint_alignments=tuple(links for _, links in opposing),
-                        rule_group=match.group,
-                        rule_index=match.index,
-                        rule_roots=(root,),
-                    )
+                finding = SemanticFinding.model_construct(
+                    predicate=head,
+                    proposal_predicate=proposal.predicate if proposal.predicate != head else None,
+                    arguments=match.conclusion.arguments,
+                    evidence=cited.evidence,
+                    novelty=match.conclusion.novelty,
+                    mode=SemanticMode.POTENTIAL if counter else SemanticMode(match.group),
+                    source_views=cited.source_views,
+                    identity_links=joins,
+                    validity=intervals,
+                    related_evidence=tuple(item for item, _ in opposing),
+                    counterpoint_alignments=tuple(links for _, links in opposing),
+                    rule_group=match.group,
+                    rule_index=match.index,
+                    rule_roots=(root,),
                 )
+                consensus.append(_Accepted.from_claims(finding, premises))
         return tuple(consensus) if consensus else Reason.INSUFFICIENT_EVIDENCE
 
     def _intervals(self, claims: tuple[GraphClaim, ...]) -> tuple[ClaimValidity, ...]:
@@ -396,24 +429,37 @@ class _Verifier:
             )
         return Reason.NO_MATCH if excluded else Reason.INSUFFICIENT_EVIDENCE
 
-    def merge(self, group: list[SemanticFinding], new: SemanticFinding) -> None:
-        for index, old in enumerate(group):
+    def merge(self, group: list[_Accepted], accepted: _Accepted) -> None:
+        new = accepted.finding
+        matching = []
+        for index, existing in enumerate(group):
             self.budget.take()
+            old = existing.finding
             if (old.predicate, old.rule_group, old.rule_index) != (
                 new.predicate,
                 new.rule_group,
                 new.rule_index,
             ) or not self.identity.align(old.arguments, new.arguments):
                 continue
-            if _periods(old) != _periods(new):
+            if existing.periods.isdisjoint(accepted.periods) and existing.supports.isdisjoint(
+                accepted.supports
+            ):
                 continue
-            alternative = _witness(new)
-            if alternative != _witness(old) and alternative not in old.alternatives:
-                group[index] = old.model_copy(
-                    update={"alternatives": (*old.alternatives, alternative)}
-                )
+            if all(
+                self.identity.align(group[prior].finding.arguments, old.arguments)
+                for prior in matching
+            ):
+                matching.append(index)
+        if not matching:
+            group.append(accepted)
             return
-        group.append(new)
+        self.budget.take(
+            1 + sum(1 + len(group[index].finding.alternatives) for index in matching[1:])
+        )
+        primary = group[matching[0]]
+        primary.add(accepted)
+        for index in reversed(matching[1:]):
+            primary.add(group.pop(index))
 
 
 def _witness(item: SemanticFinding) -> SemanticAlternative:
@@ -428,7 +474,7 @@ def _witness(item: SemanticFinding) -> SemanticAlternative:
     )
 
 
-def _periods(item: SemanticFinding) -> tuple:
+def _periods(item: SemanticFinding) -> tuple[Interval, ...]:
     return tuple((period.valid_from, period.valid_until) for period in item.validity)
 
 
@@ -492,6 +538,8 @@ class _DirectIdentity:
             return ()
         if isinstance(left, LiteralValue) or isinstance(right, LiteralValue):
             return None
+        if left.local_key == right.local_key:
+            return ()
         if self.excluded(left.local_key, right.local_key):
             return None
         link = self.links.get(frozenset((left.local_key, right.local_key)))

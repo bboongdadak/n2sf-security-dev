@@ -21,7 +21,14 @@ from security_engine.core.models import (
 )
 
 from ._graph_models import GraphClaim, GraphView
-from ._graph_projection import CanonicalPair, ClaimKey, EntityNames, LocalEntityKey, claim_key
+from ._graph_projection import (
+    CanonicalPair,
+    ClaimKey,
+    EntityNames,
+    LocalEntityKey,
+    claim_key,
+    original_claim_key,
+)
 from ._inference_models import (
     ClaimValidity,
     InferenceArgument,
@@ -512,8 +519,14 @@ class Binding:
         limits: InferenceLimits,
         output: SearchResults,
     ) -> "Binding | None":
-        if any(claim_key(earlier) == claim_key(claim) for earlier in self.claims):
-            return None
+        source, statement_id = original_claim_key(claim)
+        for earlier in self.claims:
+            earlier_source, earlier_statement = original_claim_key(earlier)
+            if earlier_source == source and (
+                earlier_statement == statement_id
+                or earlier.source.operation_id != claim.source.operation_id
+            ):
+                return None
         variables = self.variables.copy()
         links = list(self.links)
         unresolved = self.unresolved.copy()

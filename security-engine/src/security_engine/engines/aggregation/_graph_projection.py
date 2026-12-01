@@ -33,6 +33,8 @@ from .entity_resolution import _CURRENT_ANALYSIS_ISSUES
 _LOCAL_NAMESPACE = UUID("64f5b656-1fc0-4c0a-9a55-a1a9606cd42c")
 type LocalEntityKey = tuple[ScopeKey, EntityEvidenceKind, UUID, UUID, UUID]
 type ClaimKey = tuple[UUID, UUID]
+type OriginalClaimSource = tuple[ScopeKey, UUID, UUID | None]
+type OriginalClaimKey = tuple[OriginalClaimSource, UUID]
 type ValueKey = tuple[str, LiteralDatatype, str | int | float | bool]
 type CanonicalPair = frozenset[UUID]
 type EntityNames = tuple[tuple[str, MentionEvidenceReference], ...]
@@ -40,6 +42,11 @@ type EntityNames = tuple[tuple[str, MentionEvidenceReference], ...]
 
 def claim_key(claim: GraphClaim) -> ClaimKey:
     return claim.source.operation_id, claim.statement.statement_id
+
+
+def original_claim_key(claim: GraphClaim) -> OriginalClaimKey:
+    source = claim.source
+    return (source.scope, source.input_id, source.analysis_id), claim.statement.statement_id
 
 
 def value_key(claim: GraphClaim) -> ValueKey | None:
