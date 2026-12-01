@@ -123,7 +123,7 @@
 ### Phase 6.7. N2SF 정보 결합 위험 평가
 
 - [x] 공식 기준, 증빙·정책·권고 모델, 기존 구현 계약 및 비교 평가를 설계하고 독립 재검토했다. [공식 근거와 선행연구](phase-6-risk-assessment-research.md) · [엔진 설계와 검토 결과](phase-6-risk-assessment-design.md#독립-검토) · [비교 평가](phase-6-risk-assessment-evaluation.md)
-- [ ] **6.7.1 정책 및 분류 증빙 모델.** 권한 있는 발급·조회 계약, 정확한 등급 범위, 정책 발급·버전·유효기간, 수신 접근 및 영향 근거 모델을 구현한다. 변조·권한·범위·기간·철회·정정 충돌을 검증하고 합성 정책의 운영 격리를 확인한다.
+- [x] **6.7.1 정책 및 분류 증빙 모델.** 정확한 범위, 역할과 위임, 발행·승인, 버전·유효기간, 정정·철회, 수신 접근과 영향 근거, 합성 원장과 정책을 구현했다. 독립 검토와 두 차례 재검토에서 업무 귀속, 승인 계보, 동일 자산의 상충 등급, 스냅샷 간 결과 재사용과 필수 공백을 보완했다. 신규 단위 35개를 포함해 pytest 633개와 별도 실행한 기존 로컬 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`가 통과했다. [구현 명세](phase-6-policy-evidence.md) · [ADR-023](decisions.md#adr-023-공식-상향-사유와-기관의-정보-결합-위험-권고)
 - [ ] **6.7.2 정보 결합 위험 및 등급 상향 평가 알고리즘.** 원 발급 하이브리드 증명과 수신자 가시성을 사용해 제1·2호를 독립 평가한다. 결합 전후 비교, 위험·신규성·권고·공백, 대체 근거와 반증 및 만료·무효화를 합성 회귀로 확인한다.
 - [ ] **6.7.3 통합 및 검증.** 합성 Classification 발급자와 Flow Control 소비자 사이에서 정확한 시도·근거·정책 버전 결속과 필수 공백 거부를 검증한다. 다섯 비교군을 독립 합성 사례로 평가하고 pytest·Ruff·독립 검토 결과를 기록한다.
 - [ ] **후속 운영 연동.** 기관 승인 정책·분류 원장·수신 권위 자료, 실제 Classification 및 Flow Control, 예약 소유자와 정확한 페이로드에 결속된 일회 승인, 지속 전송 장부와 재조정을 별도 개발한다. [연동 계약](phase-6-risk-assessment-design.md#classification-및-flow-control-연동)
@@ -135,4 +135,4 @@
 
 ## Current Task
 
-Phase 6.7의 설계 및 독립 검토를 완료했다. 다음 구현 항목은 6.7.1 정책 및 분류 증빙 모델이다. [위험 평가 설계](phase-6-risk-assessment-design.md) · [비교 평가](phase-6-risk-assessment-evaluation.md)
+Phase 6.7.1 정책 및 분류 증빙 모델의 구현과 독립 검증을 완료했다. 다음 구현 항목은 6.7.2 정보 결합 위험 및 등급 상향 평가 알고리즘이다. [정책 및 증빙 구현 명세](phase-6-policy-evidence.md) · [위험 평가 설계](phase-6-risk-assessment-design.md) · [비교 평가](phase-6-risk-assessment-evaluation.md)
