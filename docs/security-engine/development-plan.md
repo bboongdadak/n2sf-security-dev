@@ -105,13 +105,19 @@
 - [x] Developer가 원본 추적 그래프와 확정·잠재 후보 탐색을 구현했다. 독립 검토에서 같은 인용의 동명 개체 후보 누락, 별칭의 `NO_MATCH` 우회, 인용 지문 반복 계산을 확인하고 수정 및 재검토했다.
 - [x] 독립 합성 사례 16개에서 전수 기준과 제안 방식 모두 정답 조합 12개를 회수했다. 기본 pytest 510개, 별도 활성화한 로컬 Ollama 연동 5개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [비교 평가](phase-6-knowledge-graph.md#결과)
 
+### Phase 6.6.1. 규칙 기반 추론 엔진
+
+- [x] Researcher가 Datalog, Horn 규칙, 지식 그래프, 출처 및 데이터베이스 추론 통제 문헌과 공개 구현을 조사했다. Architect가 H/C/U의 독립 증명, 명시 반증·유효 구간과 별칭 귀속을 설계했다. [선행연구](phase-6-rule-inference-research.md) · [설계](phase-6-rule-inference-design.md)
+- [x] Developer가 선언 규칙과 증명 DAG, 대체 증인과 신규성 비교, 확정·잠재·기각 결과, 작업 한도와 스냅샷 무효화를 구현했다. Reviewer의 세 차례 검토를 거쳐 반증 구간, 동일성 가설과 개체 구별, 별칭 유형, 대체 증명 정렬과 재전송 신규성 관련 결함을 보완했다. [ADR-021](decisions.md#adr-021-독립-증명과-원문-근거에-따른-규칙-추론)
+- [x] 독립 합성 24개에서 단순 경로와 규칙 기반 추론의 F1은 각각 60.0%, 97.0%였다. 신규 단위 33개를 포함한 기본 pytest 543개, 별도 실행한 실제 Ollama 신규 연동 1개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [평가와 검증](phase-6-rule-inference-evaluation.md)
+
 ### 후속 구현과 검증
 
-- [ ] Phase 6.6. 규칙 추론 및 선택적 로컬 LLM 가설 생성, 근거 DAG 검증
+- [ ] Phase 6.6 후속. 선택적 로컬 LLM 가설 생성 및 근거 검증
 - [ ] Phase 6.7. 기관 정책에 따른 위험 및 권고 등급 평가와 흐름 통제 연동
 - [ ] Phase 6.8. Developer Demo 다중 입력 및 그래프 시각화 검토
 - [ ] Phase 6.9. 고정된 독립 합성 사례로 탐지 성능과 안전 경계를 검증하고 로컬 Ollama 비용과 임계값 실측
 
 ## Current Task
 
-Phase 6.5의 출처 보존 그래프와 제한된 증분 후보 탐색을 구현하고 독립 재검토와 회귀 검증을 마쳤다. 다음 단계는 Phase 6.6의 규칙 추론과 근거 DAG 검증이다. [그래프 명세](phase-6-knowledge-graph.md) · [알고리즘 설계](aggregation-design.md)
+Phase 6.6.1의 규칙 추론, 독립 신규성 비교, 근거 DAG와 유효성 검증을 마쳤다. 다음 단계는 선택적 로컬 LLM 가설 생성과 근거 검증이다. [규칙 추론 설계](phase-6-rule-inference-design.md) · [독립 평가](phase-6-rule-inference-evaluation.md)

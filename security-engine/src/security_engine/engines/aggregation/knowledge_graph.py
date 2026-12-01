@@ -25,6 +25,7 @@ from ._graph_models import (
     KnowledgeGraphSnapshot,
 )
 from ._graph_projection import (
+    Projection,
     ProjectionLimitReached,
     coverage_status,
     empty_view,
@@ -39,6 +40,7 @@ class _IssuedGraph:
     snapshot: ReferenceType[KnowledgeGraphSnapshot] = field(repr=False)
     resolution: EntityResolutionResult | None = field(repr=False)
     index: SearchIndex | None = field(repr=False)
+    projection: Projection | None = field(repr=False)
 
 
 class KnowledgeGraphRetriever:
@@ -106,7 +108,11 @@ class KnowledgeGraphRetriever:
             combined=combined.combined if combined is not None else None,
             issues=tuple(sorted(issues)),
         )
-        return self._issue(snapshot, resolution, index)
+        return self._issue(snapshot, resolution, index, projection if not issues else None)
+
+    def _inference_projection(self, snapshot: KnowledgeGraphSnapshot) -> Projection | None:
+        issued = self._lookup(snapshot)
+        return issued.projection if issued is not None else None
 
     def is_current(
         self,
@@ -243,6 +249,7 @@ class KnowledgeGraphRetriever:
         snapshot: KnowledgeGraphSnapshot,
         resolution: EntityResolutionResult | None,
         index: SearchIndex | None,
+        projection: Projection | None = None,
     ) -> KnowledgeGraphSnapshot:
         key = id(snapshot)
         owner = ref(self)
@@ -256,7 +263,7 @@ class KnowledgeGraphRetriever:
                         del retriever._issued[key]
 
         with self._lock:
-            self._issued[key] = _IssuedGraph(ref(snapshot, clear), resolution, index)
+            self._issued[key] = _IssuedGraph(ref(snapshot, clear), resolution, index, projection)
         return snapshot
 
     def _stale_build(

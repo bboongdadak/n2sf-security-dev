@@ -12,14 +12,33 @@ from ._graph_models import (
     GraphView,
     KnowledgeGraphSnapshot,
 )
+from ._inference_models import (
+    ClaimValidity,
+    InferenceArgument,
+    InferenceConclusion,
+    InferenceIssue,
+    InferenceLimits,
+    InferenceNovelty,
+    InferenceResult,
+    InferenceRule,
+    LiteralConstraint,
+    ProofDAG,
+    ProofNode,
+    RuleAtom,
+    RuleRegistry,
+    RuleVariable,
+)
 from .entity_resolution import EntityResolver
 from .knowledge_graph import KnowledgeGraphRetriever
+from .rule_inference import DEFAULT_INFERENCE_REGISTRY, RuleInferenceEngine
 
 __all__ = [
     "CandidateKind",
     "CandidateMode",
     "CandidateRetrievalResult",
+    "ClaimValidity",
     "CombinationCandidate",
+    "DEFAULT_INFERENCE_REGISTRY",
     "EntityResolver",
     "GraphClaim",
     "GraphEntity",
@@ -28,6 +47,20 @@ __all__ = [
     "GraphRevalidation",
     "GraphSource",
     "GraphView",
+    "InferenceArgument",
+    "InferenceConclusion",
+    "InferenceIssue",
+    "InferenceLimits",
+    "InferenceNovelty",
+    "InferenceResult",
+    "InferenceRule",
     "KnowledgeGraphRetriever",
     "KnowledgeGraphSnapshot",
+    "LiteralConstraint",
+    "ProofDAG",
+    "ProofNode",
+    "RuleAtom",
+    "RuleInferenceEngine",
+    "RuleRegistry",
+    "RuleVariable",
 ]

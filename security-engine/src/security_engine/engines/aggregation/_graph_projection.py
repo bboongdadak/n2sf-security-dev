@@ -1,5 +1,6 @@
 """Project original evidence into independent scoped graph views."""
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from hashlib import sha256
 from uuid import UUID, uuid5
@@ -14,16 +15,19 @@ from security_engine.core.models import (
     EntityResolutionView,
     EvidenceSnapshot,
     IdentityIssue,
+    IdentityLink,
     IdentityLinkStatus,
     InputData,
     LiteralDatatype,
     LiteralValue,
+    MentionEvidenceReference,
     PendingExposure,
     ScopeKey,
     SourceSpan,
 )
 
 from ._graph_models import GraphClaim, GraphEntity, GraphLimits, GraphSource, GraphView
+from ._identity_candidates import _type_key, normalize_identity_name
 from .entity_resolution import _CURRENT_ANALYSIS_ISSUES
 
 _LOCAL_NAMESPACE = UUID("64f5b656-1fc0-4c0a-9a55-a1a9606cd42c")
@@ -31,6 +35,7 @@ type LocalEntityKey = tuple[ScopeKey, EntityEvidenceKind, UUID, UUID, UUID]
 type ClaimKey = tuple[UUID, UUID]
 type ValueKey = tuple[str, LiteralDatatype, str | int | float | bool]
 type CanonicalPair = frozenset[UUID]
+type EntityNames = tuple[tuple[str, MentionEvidenceReference], ...]
 
 
 def claim_key(claim: GraphClaim) -> ClaimKey:
@@ -44,7 +49,9 @@ def value_key(claim: GraphClaim) -> ValueKey | None:
     return None
 
 
-def distinct_endpoints(left: GraphClaim, right: GraphClaim, exclusions: set[CanonicalPair]) -> bool:
+def distinct_endpoints(
+    left: GraphClaim, right: GraphClaim, exclusions: Collection[CanonicalPair]
+) -> bool:
     positions = (
         (left.subject, right.subject, left.subject_canonical_id, right.subject_canonical_id),
         (
@@ -96,6 +103,7 @@ class _SourceFacts:
     entities: list[GraphEntity] = field(default_factory=list, repr=False)
     claims: list[GraphClaim] = field(default_factory=list, repr=False)
     citations: dict[ClaimKey, bytes] = field(default_factory=dict, repr=False)
+    names: dict[LocalEntityKey, EntityNames] = field(default_factory=dict, repr=False)
 
 
 @dataclass
@@ -105,9 +113,11 @@ class Projection:
     combined: GraphView | None
     roots: dict[UUID, bytes] = field(repr=False)
     citations: dict[ClaimKey, bytes] = field(repr=False)
-    exclusions: set[CanonicalPair] = field(repr=False)
+    exclusions: dict[CanonicalPair, IdentityLink] = field(repr=False)
     entity_bindings: dict[LocalEntityKey, bytes] = field(repr=False)
     repeated_current: bool
+    names: dict[LocalEntityKey, EntityNames] = field(default_factory=dict, repr=False)
+    history_exclusions: dict[CanonicalPair, IdentityLink] = field(default_factory=dict, repr=False)
 
 
 def _materialize(
@@ -153,6 +163,21 @@ def _materialize(
             entity.entity_type,
             tuple(sorted({excerpt(mention.source_span) for mention in entity_mentions})),
         )
+        names = {}
+        entity_type = _type_key(entity.entity_type)
+        for mention in entity_mentions:
+            span = mention.source_span
+            if span.end - span.start > 256 or _type_key(mention.entity_type) != entity_type:
+                continue
+            name = normalize_identity_name(data.text[span.start : span.end])
+            if name:
+                names.setdefault(
+                    name,
+                    MentionEvidenceReference(
+                        entity=ref, mention_id=mention.mention_id, source_span=span
+                    ),
+                )
+        facts.names[ref.local_key] = tuple(names.items())
         endpoint_shapes[entity.entity_id] = sha256(repr(entity_shape).encode()).digest()
         by_id[entity.entity_id] = projected
         facts.entities.append(projected)
@@ -245,6 +270,17 @@ def _view(
     )
 
 
+def _exclusions(
+    view: GraphView, resolution: EntityResolutionView
+) -> dict[CanonicalPair, IdentityLink]:
+    projected_ids = {entity.reference.local_key: entity.canonical_id for entity in view.entities}
+    return {
+        frozenset((projected_ids[link.left.local_key], projected_ids[link.right.local_key])): link
+        for link in resolution.links
+        if link.status is IdentityLinkStatus.NO_MATCH
+    }
+
+
 def project(
     snapshot: EvidenceSnapshot,
     history: EntityResolutionView,
@@ -273,8 +309,21 @@ def project(
     roots = {fact.source.operation_id: fact.root for fact in facts}
     citations = {key: citation for fact in facts for key, citation in fact.citations.items()}
     history_view = _view(facts, history)
+    historical_names = {key: names for fact in facts for key, names in fact.names.items()}
+    historical_exclusions = _exclusions(history_view, history)
     if pending is None or preview is None:
-        return Projection(history_view, None, None, roots, citations, set(), {}, False)
+        return Projection(
+            history_view,
+            None,
+            None,
+            roots,
+            citations,
+            {},
+            {},
+            False,
+            historical_names,
+            historical_exclusions,
+        )
 
     analysis = pending.analysis
     source = GraphSource.model_construct(
@@ -301,14 +350,7 @@ def project(
         coverage_issues=current_issues,
     )
     combined = _view((*facts, current_fact), preview)
-    projected_ids = {
-        entity.reference.local_key: entity.canonical_id for entity in combined.entities
-    }
-    exclusions = {
-        frozenset((projected_ids[link.left.local_key], projected_ids[link.right.local_key]))
-        for link in preview.links
-        if link.status is IdentityLinkStatus.NO_MATCH
-    }
+    exclusions = _exclusions(combined, preview)
     entity_bindings = {}
     if not repeated_current:
         combined = _mark_novel_claims(combined, citations, exclusions, budget)
@@ -322,6 +364,8 @@ def project(
         exclusions,
         entity_bindings,
         repeated_current,
+        {**historical_names, **current_fact.names},
+        historical_exclusions,
     )
 
 
@@ -333,7 +377,7 @@ def _current_coverage(source: GraphSource) -> tuple[CoverageIssue, ...]:
 def _mark_novel_claims(
     combined: GraphView,
     citations: dict[ClaimKey, bytes],
-    exclusions: set[CanonicalPair],
+    exclusions: Collection[CanonicalPair],
     budget: _ProjectionBudget,
 ) -> GraphView:
     def claim_shape(claim: GraphClaim) -> tuple[str, UUID, UUID | ValueKey | None]:
@@ -374,7 +418,7 @@ def _mark_novel_claims(
 
 
 def _entity_bindings(
-    combined: GraphView, roots: dict[UUID, bytes], exclusions: set[CanonicalPair]
+    combined: GraphView, roots: dict[UUID, bytes], exclusions: Collection[CanonicalPair]
 ) -> dict[LocalEntityKey, bytes]:
     excluded = {endpoint for exclusion in exclusions for endpoint in exclusion}
     matched = set()
