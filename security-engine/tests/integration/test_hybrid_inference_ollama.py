@@ -7,11 +7,13 @@ from uuid import uuid4
 
 import pytest
 
+from security_engine.core.extraction import InformationAnalyzer
 from security_engine.core.llm import OllamaClient, OllamaSettings
 from security_engine.core.models import (
     AnalysisMetadata,
     AnalysisResult,
     AnalysisStatus,
+    CoverageStatus,
     CrossInputEntityReference,
     Entity,
     EntityEvidenceKind,
@@ -101,8 +103,8 @@ _NOW = datetime(2026, 2, 8, tzinfo=UTC)
 _NAMESPACE = IdentifierNamespace(issuer="hybrid-fixture-registry", namespace="asset")
 
 
-def _record(text, labels_and_types, predicate, *, value=None):
-    source = InputData(
+def _input(text):
+    return InputData(
         input_id=uuid4(),
         context=InputContext(
             request_id=uuid4(),
@@ -114,6 +116,21 @@ def _record(text, labels_and_types, predicate, *, value=None):
         ),
         text=text,
     )
+
+
+def _pending(source, analysis):
+    return PendingExposure(
+        event_id=uuid4(),
+        operation_id=uuid4(),
+        scope=_SCOPE,
+        input=source,
+        observed_at=_NOW,
+        analysis=analysis,
+    )
+
+
+def _record(text, labels_and_types, predicate, *, value=None):
+    source = _input(text)
     mentions, entities = [], []
     for label, kind in labels_and_types:
         start = text.index(label)
@@ -144,13 +161,9 @@ def _record(text, labels_and_types, predicate, *, value=None):
         origin=StatementOrigin.EXTRACTED,
         source_spans=(SourceSpan(input_id=source.input_id, start=0, end=len(text)),),
     )
-    return PendingExposure(
-        event_id=uuid4(),
-        operation_id=uuid4(),
-        scope=_SCOPE,
-        input=source,
-        observed_at=_NOW,
-        analysis=AnalysisResult(
+    return _pending(
+        source,
+        AnalysisResult(
             input=source,
             metadata=AnalysisMetadata(analysis_id=uuid4(), analyzer="synthetic-hybrid-fixture"),
             status=AnalysisStatus.SUCCESS,
@@ -161,7 +174,7 @@ def _record(text, labels_and_types, predicate, *, value=None):
     )
 
 
-def _assertion(record, entity_index, kind):
+def _assertion(record, entity_id, kind):
     return VerifiedIdentifier(
         assertion_id=uuid4(),
         entity=CrossInputEntityReference(
@@ -169,7 +182,7 @@ def _assertion(record, entity_index, kind):
             operation_id=record.operation_id,
             input_id=record.input.input_id,
             analysis_id=record.analysis.metadata.analysis_id,
-            entity_id=record.analysis.entities[entity_index].entity_id,
+            entity_id=entity_id,
             kind=kind,
         ),
         issuer=_NAMESPACE.issuer,
@@ -289,7 +302,9 @@ def _issue_risk_basis(store, history, receipt, current):
                 identity_kind = (
                     EntityEvidenceKind.PENDING if is_current else EntityEvidenceKind.CONFIRMED
                 )
-                join_entity = _assertion(pending, 0 if is_current else 1, identity_kind).entity
+                reference = claim.subject if is_current else claim.object
+                assert isinstance(reference, EntityReference)
+                join_entity = _assertion(pending, reference.entity_id, identity_kind).entity
             ledger.issue(
                 by_role[AuthorityRole.ATTEST_ACCESS],
                 RecipientAccessEvidence(
@@ -316,25 +331,56 @@ def _issue_risk_basis(store, history, receipt, current):
     return ledger, by_role[AuthorityRole.CLASSIFY], publication, validity, scope, bindings[0]
 
 
-def test_real_ollama_semantic_response_preserves_independent_rule_result():
-    history = _record(
-        "서리꽃운영반은 겨울연못정보시스템을 운영한다.",
-        (("서리꽃운영반", "department"), ("겨울연못정보시스템", "information_system")),
-        "operates",
-    )
-    current = _record(
-        "겨울연못정보시스템의 일정은 2047년 2월 11일이다.",
-        (("겨울연못정보시스템", "information_system"),),
-        "scheduled_for",
-        value="2047-02-11",
-    )
+@pytest.mark.parametrize("natural", [False, True], ids=["fixed-evidence", "natural-extraction"])
+def test_real_ollama_semantic_response_preserves_independent_rule_result(natural):
+    settings = OllamaSettings.from_env()
+    operation_text = "서리꽃운영반은 겨울연못정보시스템을 운영한다."
+    schedule_text = "겨울연못정보시스템의 일정은 2047년 2월 11일이다."
+
+    async def extract_records():
+        async with OllamaClient(settings) as client:
+            analyzer = InformationAnalyzer(client)
+            operation = _input("서리꽃운영부는 겨울연못정보시스템을 운영한다.")
+            schedule = _input("겨울연못정보시스템의 정기 점검 일정은 2047년 2월 11일이다.")
+            operation_result, operation_trace = await analyzer.analyze_with_trace(operation)
+            schedule_result, schedule_trace = await analyzer.analyze_with_trace(schedule)
+            assert operation_trace.llm_calls == schedule_trace.llm_calls == 1
+            for source, result in ((operation, operation_result), (schedule, schedule_result)):
+                (statement,) = result.statements
+                assert len(statement.source_spans) == 1
+                span = statement.source_spans[0]
+                assert span.input_id == source.input_id and (span.start, span.end) == (
+                    0,
+                    len(source.text),
+                )
+            return _pending(operation, operation_result), _pending(schedule, schedule_result)
+
+    if natural:
+        history, current = asyncio.run(extract_records())
+    else:
+        history = _record(
+            operation_text,
+            (("서리꽃운영반", "department"), ("겨울연못정보시스템", "information_system")),
+            "operates",
+        )
+        current = _record(
+            schedule_text,
+            (("겨울연못정보시스템", "information_system"),),
+            "scheduled_for",
+            value="2047-02-11",
+        )
+    (operation,) = history.analysis.statements
+    (schedule,) = current.analysis.statements
+    assert operation.predicate == "operates" and isinstance(operation.object, EntityReference)
+    assert schedule.predicate == "scheduled_for" and isinstance(schedule.object, LiteralValue)
+    assert schedule.object.value == "2047-02-11"
     authority = IdentityAuthoritySnapshot(
         scope=_SCOPE,
         revision=uuid4(),
         namespaces=(_NAMESPACE,),
         assertions=(
-            _assertion(history, 1, EntityEvidenceKind.CONFIRMED),
-            _assertion(current, 0, EntityEvidenceKind.PENDING),
+            _assertion(history, operation.object.entity_id, EntityEvidenceKind.CONFIRMED),
+            _assertion(current, schedule.subject.entity_id, EntityEvidenceKind.PENDING),
         ),
     )
     store = InMemoryEvidenceStore(initial_history_known_empty=True)
@@ -355,7 +401,6 @@ def test_real_ollama_semantic_response_preserves_independent_rule_result():
     )
     store.stage(current)
     before = store.snapshot(_SCOPE)
-    settings = OllamaSettings.from_env()
 
     async def run():
         async with OllamaClient(settings) as client:
@@ -373,13 +418,24 @@ def test_real_ollama_semantic_response_preserves_independent_rule_result():
         SemanticIssue.DEADLINE,
         SemanticIssue.GENERATION_INTERRUPTED,
     }
-    (confirmed,) = result.rules.confirmed
-    assert confirmed.predicate == "operating_schedule"
-    assert confirmed.arguments[-1].literal.value == "2047-02-11"
-    assert confirmed.novelty is InferenceNovelty.NEW_COMBINATION
+    incomplete = any(item.analysis.status is AnalysisStatus.PARTIAL for item in (history, current))
+    assert result.rules.snapshot.combined
+    assert {item.source.input_id for item in result.rules.snapshot.combined.claims} == {
+        history.input.input_id,
+        current.input.input_id,
+    }
+    if incomplete:
+        assert not result.rules.confirmed and result.rules.coverage is CoverageStatus.PARTIAL
+        (conclusion,) = result.rules.potential
+        assert conclusion.novelty is InferenceNovelty.UNDETERMINED
+    else:
+        (conclusion,) = result.rules.confirmed
+        assert conclusion.novelty is InferenceNovelty.NEW_COMBINATION
+    assert conclusion.predicate == "operating_schedule"
+    assert conclusion.arguments[-1].literal.value == "2047-02-11"
     assert not result.hypotheses and not result.counterevidence
     for match in result.matches:
-        assert match.rule_roots == confirmed.proof_roots
+        assert match.rule_roots == conclusion.proof_roots
         assert {item.claim.source.input_id for item in match.evidence} == {
             history.input.input_id,
             current.input.input_id,
@@ -389,6 +445,21 @@ def test_real_ollama_semantic_response_preserves_independent_rule_result():
         store, history, receipt, current
     )
     risk_engine = RiskEngine(hybrid, ledger, context_provider=lambda _: (authority, ()))
+    if incomplete:
+        assert not risk_engine.identify_proofs(result, business=SYNTHETIC_BUSINESS, current=current)
+        assessment = risk_engine.assess(result, business=SYNTHETIC_BUSINESS, current=current)
+        assert assessment.coverage is CoverageStatus.PARTIAL
+        assert any(gap.required for gap in assessment.gaps)
+        assert any(
+            item.risk is RiskStatus.POTENTIAL and item.condition is ClauseCondition.UNDETERMINED
+            for item in assessment.findings
+        )
+        assert not any(
+            item.recommendation is RecommendationStatus.RECOMMEND for item in assessment.findings
+        )
+        assert risk_engine.is_current(assessment, current=current)
+        assert store.snapshot(_SCOPE) == before
+        return
     (proof,) = risk_engine.identify_proofs(result, business=SYNTHETIC_BUSINESS, current=current)
     ledger.issue(
         classifier,

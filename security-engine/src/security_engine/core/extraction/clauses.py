@@ -17,6 +17,7 @@ from .claims import (
     NON_AGENT_END,
     NON_DECLARATIVE,
     REFERENCE_NAME,
+    STATE_ENDS,
     TRANSITIVE_STEMS,
     VerifiedClaim,
     _name_token,
@@ -73,6 +74,90 @@ NON_AFFILIATION = re.compile(
     r"(?<!\w)(?:외부|외주|협력|협업|제휴|상대|경쟁|방문|타사|타기관|공동|고객|"
     r"거래|발주|수주|파견|위탁)(?=\w|[ \t])"
 )
+OPERATIONAL_DEPARTMENTS = ("운영부", "관리부", "지원부", "보호부")
+OPERATION_ARGUMENTS = re.compile(
+    rf"(?P<subject>\S+?)(?:은|는|이|가){WS}(?P<target>.+?)(?:을|를){WS}운영"
+)
+MAINTENANCE = rf"(?:(?:정기|수시|예방|연례|분기별){WS})?(?:점검|정비)"
+MAINTENANCE_SCHEDULE = re.compile(rf"{MAINTENANCE}{WS}일정")
+OPAQUE_TASK = rf"{MAINTENANCE}{WS}(?:업무|작업)"
+RESPONSIBILITY_END = rf"담당(?:{STATE_ENDS[0][0]})"
+TASK_CLAUSES = (
+    re.compile(rf"{OPAQUE_TASK}(?:은|는){WS}(?P<agent>.+?)(?:이|가){WS}{RESPONSIBILITY_END}"),
+    re.compile(rf"(?P<agent>.+?)(?:은|는|이|가){WS}{OPAQUE_TASK}(?:을|를){WS}{RESPONSIBILITY_END}"),
+)
+NON_INDIVIDUAL = frozenset(
+    "양 양쪽 양측 쌍방 각 각자 개별 모든 복수 다수 여러 여럿 몇 수많은 일련 "
+    "한 두 세 네 두세 한두 서너 두어 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열".split()
+)
+DEPENDENT_NAMES = frozenset(
+    (
+        "그 이 저 해당 동일 같은 이쪽 그쪽 저쪽 본 상기 전술 이전 후속 "
+        "기존 신규 나머지 이하 관련 대상"
+    ).split()
+)
+COUNT_CLASSIFIER = re.compile(
+    r"(?:\d+|[영일이삼사오육칠팔구십백천만]+|(?:열|스무|서른)?"
+    r"(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|여러|몇|수|두세|한두|서너|두어)"
+    r"(?:개|가지|종류|곳|대|종|건|명|팀|부서)\Z"
+)
+CONTEXT_WORDS = frozenset(
+    (
+        "일단",
+        "우선",
+        "먼저",
+        "다만",
+        "혹시",
+        "물론",
+        "특히",
+        "사실",
+        "원래",
+        "일반적으로",
+        "통상",
+        "보통",
+        "원칙적으로",
+        "참고로",
+        "실제로",
+        "아마",
+        "아마도",
+        "이번",
+        "올해",
+        "내년",
+        "매년",
+        "금일",
+        "익일",
+        "필요시",
+        "가능시",
+        "그렇다면",
+        "만일",
+        "만일에",
+        "설령",
+        "대략",
+        "대체로",
+        "약",
+        "정확히",
+        "사전에",
+        "여기서",
+        "반드시",
+        "꼭",
+        "늘",
+        "항상",
+        "가끔",
+        "자주",
+        "간혹",
+        "대개",
+        "그저",
+        "이미",
+        "아직",
+        "시",
+        "전",
+        "후",
+    )
+)
+CLAUSE_MODIFIER = re.compile(
+    r"(?:면|거든|거나|도록|라도|라서|어서|니까|고서|면서|다가|[아어][야도]|[인는한건]지|"
+    r"(?:비상|장애|고장|발생|가동|재시작|긴급|종료|점검|유사|요청|사용|개시)시)\Z"
+)
 
 
 @dataclass(frozen=True)
@@ -89,6 +174,7 @@ class Scope:
     mentions: dict[SourceSpan, EntityType] = field(default_factory=dict)
     anchors: set[SourceSpan] = field(default_factory=set)
     unresolved: set[SourceSpan] = field(default_factory=set)
+    unverified: set[SourceSpan] = field(default_factory=set)
 
 
 @dataclass
@@ -147,6 +233,26 @@ def _phrase_ends(document: Document, clause: Clause, start: int, nominals: Nomin
 def _nominals(document: Document, clause: Clause, nominals: Nominals) -> None:
     for tail in _phrase_ends(document, clause, clause.start, nominals):
         _phrase_ends(document, clause, tail, nominals)
+
+
+def _strict_recovery_name(name: str) -> bool:
+    """Exclude clause prefixes and coordinated or collective arguments in new proofs."""
+    words = name.split()
+    if len(words) > 2 or any(separator in name for separator in "·ㆍ") or not _name_token(name):
+        return False
+    head = _nominal_head(name) or next(
+        (item for item in OPERATIONAL_DEPARTMENTS if name.endswith(item)), None
+    )
+    qualifier = name.removesuffix(head).strip() if head else ""
+    return (
+        bool(qualifier)
+        and qualifier not in CONTEXT_WORDS
+        and qualifier not in NON_INDIVIDUAL
+        and qualifier not in DEPENDENT_NAMES
+        and not qualifier.isdecimal()
+        and not COUNT_CLASSIFIER.fullmatch(qualifier)
+        and not CLAUSE_MODIFIER.search(qualifier)
+    )
 
 
 def _clauses(document: Document, context: SourceSpan) -> tuple[Clause, ...]:
@@ -222,6 +328,39 @@ def _relation_match(
                 shared_argument=shared,
             )
     return None
+
+
+def _explicit_operation(
+    document: Document,
+    clause: Clause,
+    context: SourceSpan,
+    offered: dict[SourceSpan, set[EntityType]],
+    scope: Scope,
+) -> None:
+    """Recover named operational roles without extending the shared nominal inventory."""
+    match = OPERATION_ARGUMENTS.match(clause.body)
+    if not match:
+        return
+    subject_name, target_name = match.group("subject", "target")
+    if (
+        not subject_name.endswith(OPERATIONAL_DEPARTMENTS)
+        or NAME_HEADS.get(_nominal_head(target_name)) is not EntityType.INFORMATION_SYSTEM
+        or not all(_strict_recovery_name(name) for name in (subject_name, target_name))
+    ):
+        return
+    subject = document.span(
+        clause.start + match.start("subject"), clause.start + match.end("subject")
+    )
+    target = document.span(clause.start + match.start("target"), clause.start + match.end("target"))
+    kinds = {subject: EntityType.DEPARTMENT, target: EntityType.INFORMATION_SYSTEM}
+    if any(span in offered and offered[span] != {kind} for span, kind in kinds.items()):
+        return
+    claim = _relation_match(document, clause, Predicate.OPERATES, subject, target, None)
+    if claim is None:
+        return
+    scope.claims.add(replace(claim, evidence=context))
+    scope.anchors.update(kinds)
+    scope.mentions.update((span, kind) for span, kind in kinds.items() if span not in offered)
 
 
 def _relation_candidates(
@@ -328,10 +467,17 @@ def _relation_candidates(
 def _attribute_candidates(
     document: Document,
     clause: Clause,
-    roles: dict[SourceSpan, EntityType],
+    nominals: Nominals,
     previous: VerifiedClaim | None,
+    compound: bool,
+    explicit_recovery: bool,
 ) -> set[VerifiedClaim]:
-    subjects = [(span, False) for span in roles if span.start == clause.start]
+    roles = nominals.roles
+    subjects = [
+        (span, False)
+        for span in roles
+        if span.start == clause.start and span not in nominals.references
+    ]
     if previous is not None and previous.value is not None:
         subjects.append((previous.subject, True))
     candidates = set()
@@ -341,7 +487,22 @@ def _attribute_candidates(
             continue
         prefix = "" if shared else rf"{re.escape(owner)}의{WS}"
         for predicate, values in PREDICATE_VALUES.items():
-            label = ATTRIBUTE_WORDS[predicate]
+            maintenance = (
+                explicit_recovery
+                and not shared
+                and predicate is Predicate.SCHEDULED_FOR
+                and roles[subject] in SYSTEM_TYPES | {EntityType.PROJECT}
+                and NAME_HEADS.get(_nominal_head(owner)) is roles[subject]
+                and _strict_recovery_name(owner)
+            )
+            baseline = (
+                shared or subject not in nominals.lexical or compound or len(owner.split()) > 2
+            )
+            if not (baseline or maintenance):
+                continue
+            label = ATTRIBUTE_WORDS[predicate] if baseline else MAINTENANCE_SCHEDULE.pattern
+            if baseline and maintenance:
+                label = rf"(?:{label}|{MAINTENANCE_SCHEDULE.pattern})"
             pattern = rf"{prefix}(?P<anchor>{label})(?:은|는|도){WS}(?P<target>{values})"
             forms = _continued_forms(COPULA_CONTINUES) if clause.continues else COPULA_ENDS
             for ending, polarity, certainty, hypothetical in forms:
@@ -372,6 +533,47 @@ def _attribute_candidates(
                     )
                 )
     return candidates
+
+
+def _opaque_task_agent(
+    document: Document,
+    left: Clause,
+    right: Clause,
+    previous: VerifiedClaim | None,
+    roles: dict[SourceSpan, EntityType],
+) -> tuple[SourceSpan, EntityType] | None:
+    # This tail proves a coordinated, independent proposition is complete. Its
+    # task is outside the supported types, so it cannot authorize a relation.
+    if (
+        previous is None
+        or previous.predicate is not Predicate.SCHEDULED_FOR
+        or previous.subject.start != left.start
+        or not left.body.endswith(("이며", "이고"))
+        or not re.fullmatch(r"[ \t]*,[ \t]+", document.text[left.end : right.start])
+    ):
+        return None
+    owner = document.text[previous.subject.start : previous.subject.end]
+    kind = NAME_HEADS.get(_nominal_head(owner))
+    if kind not in SYSTEM_TYPES | {EntityType.PROJECT} or (
+        roles.get(previous.subject) is not kind or not _strict_recovery_name(owner)
+    ):
+        return None
+    for pattern in TASK_CLAUSES:
+        match = pattern.fullmatch(right.body)
+        if not match:
+            continue
+        name = match["agent"]
+        head = _nominal_head(name)
+        kind = NAME_HEADS.get(head)
+        if (
+            kind in AGENT_TYPES
+            and name != head
+            and _strict_recovery_name(name)
+            and not NON_AGENT_END.search(name)
+        ):
+            start, end = match.span("agent")
+            return document.span(right.start + start, right.start + end), kind
+    return None
 
 
 def _link_reference(
@@ -455,7 +657,12 @@ def _membership(
 
 
 def recoverable_claims(
-    document: Document, window: Window, mention_types: dict[SourceSpan, set[EntityType]]
+    document: Document,
+    window: Window,
+    mention_types: dict[SourceSpan, set[EntityType]],
+    *,
+    scoped_schedule: bool = True,
+    explicit_recovery: bool = True,
 ) -> Scope:
     """Require every clause in a coordinated context to parse before sharing arguments."""
     contexts = defaultdict(dict)
@@ -486,6 +693,8 @@ def recoverable_claims(
         compound = len(clauses) > 1
         if compound and COMPOUND_SCOPE.search(full):
             continue
+        if explicit_recovery and not compound:
+            _explicit_operation(document, clauses[0], context, mention_types, found)
         nominals = Nominals(roles)
         for clause in clauses:
             _nominals(document, clause, nominals)
@@ -506,20 +715,26 @@ def recoverable_claims(
         context_mentions = {}
         context_anchors = set()
         context_claims = set()
+        unverified_tail = None
         for clause in clauses:
-            attribute_roles = {
-                span: kind
-                for span, kind in roles.items()
-                if span not in nominals.references
-                and (
-                    span not in nominals.lexical
-                    or compound
-                    or len(document.text[span.start : span.end].split()) > 2
-                )
-            }
-            candidates = _attribute_candidates(document, clause, attribute_roles, previous)
+            candidates = _attribute_candidates(
+                document, clause, nominals, previous, compound, explicit_recovery
+            )
             candidates.update(_relation_candidates(document, clause, nominals, previous, compound))
             if len(candidates) != 1:
+                if (
+                    scoped_schedule
+                    and not candidates
+                    and len(clauses) == 2
+                    and clause is clauses[1]
+                ):
+                    agent = _opaque_task_agent(document, clauses[0], clause, previous, roles)
+                    if agent is not None:
+                        span, kind = agent
+                        if span not in mention_types:
+                            context_mentions[span] = kind
+                        context_anchors.add(span)
+                        unverified_tail = document.span(clause.start, clause.end)
                 break
             candidate = next(iter(candidates))
             # A final modal can apply to the preceding coordinated clauses.
@@ -537,6 +752,10 @@ def recoverable_claims(
                 unresolved.add(gap)
             if linked is not None:
                 context_claims.add(linked)
+                if linked.predicate is Predicate.SCHEDULED_FOR and linked.anchor is not None:
+                    anchor = document.text[linked.anchor.start : linked.anchor.end]
+                    if MAINTENANCE_SCHEDULE.fullmatch(anchor):
+                        context_mentions[linked.target] = EntityType.DATE
             for argument in (candidate.subject, candidate.target):
                 if argument in roles and argument not in nominals.references:
                     context_anchors.add(argument)
@@ -552,9 +771,11 @@ def recoverable_claims(
                     affiliation = _membership(document, candidate, argument, nominals)
                     if affiliation is not None:
                         context_claims.add(affiliation)
-        if len(matched) == len(clauses):
+        if len(matched) == len(clauses) or unverified_tail is not None:
             found.claims.update(context_claims)
             found.mentions.update(context_mentions)
             found.anchors.update(context_anchors)
             found.unresolved.update(unresolved)
+            if unverified_tail is not None:
+                found.unverified.add(unverified_tail)
     return found

@@ -174,6 +174,8 @@ def _window_candidates(
     scoped = scope.claims
     for span in sorted(scope.unresolved, key=lambda item: item.start):
         diagnostics.record("resolution", "unresolved_coreference", INCOMPLETE, window, span)
+    for span in sorted(scope.unverified, key=lambda item: item.start):
+        diagnostics.record("semantics", "claim_not_verified", INCOMPLETE, window, span)
     verified = set()
     anchored = {(_surface(document, span), span) for span in scope.anchors}
     raw_claims = (*output.attributes, *output.relations)
@@ -643,7 +645,7 @@ class InformationAnalyzer:
         result = AnalysisResult(
             input=input,
             metadata=AnalysisMetadata(
-                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.3"
+                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.4"
             ),
             status=status,
             issues=tuple(diagnostics.issues),
