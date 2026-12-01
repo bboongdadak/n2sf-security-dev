@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>전송 검사 · N2SF</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><strong>N2SF</strong><span>로컬 채팅 시연</span></header>
+  <main>
+    <h1>프롬프트 전송 검사</h1>
+    <p>합성 예문으로 크롬 확장의 보호 경로를 시험하세요. 요청과 분석 결과는 로컬 관리자 DB에 기록됩니다.</p>
+    <form id="chat">
+      <label for="prompt">보낼 문장</label>
+      <textarea id="prompt" name="prompt" rows="4" maxlength="4096" required></textarea>
+      <fieldset><legend>예문 선택</legend>
+        <button type="button" data-example="public">공개 일정</button>
+        <button type="button" data-example="mask">공유 코드</button>
+        <button type="button" data-example="block">비밀키 표식</button>
+        <button type="button" data-example="hold">미분류 문장</button>
+      </fieldset>
+      <button type="submit">검사 후 보내기</button>
+    </form>
+    <section id="result" role="status" aria-live="polite" hidden>
+      <h2 id="status"></h2>
+      <p id="reason"></p>
+      <dl><dt>수신 서버에 도착한 문장</dt><dd id="receipt"></dd>
+        <dt>관리자 대시보드 검색용 요청 ID</dt><dd id="request-id"></dd></dl>
+    </section>
+  </main>
+</body>
+</html>

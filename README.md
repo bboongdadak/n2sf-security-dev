@@ -20,6 +20,13 @@ uv run python scripts/serve_admin.py --demo
 [DB·실행·연동 가이드](docs/security-engine/admin-dashboard.md) ·
 [API 계약](contracts/admin-api.md)
 
+## Chrome 확장 시연
+
+선택한 ChatGPT·Claude·Gemini 사이트는 직접 열고, 지원하는 채팅 입력창에서 전송할 때 확장이 시연용 문장 규칙을 적용한다.
+공유 코드 예문은 한 번 보내면 확장이 `공유 코드 [마스킹됨]`으로 바꾸고 재검사한 뒤 사이트의 보내기 동작을 실행한다.
+별도의 로컬 채팅 시연에서는 프록시의 분류·마스킹·차단 결과와 실제 수신 기록을 관리자 DB에서 확인할 수 있다.
+[설치·실행·DB 연결 가이드](extension/README.md)
+
 ## Developer Demo
 
 로컬 Ollama에 Qwen3 모델을 설치한 뒤 실행한다.
