@@ -28,7 +28,22 @@ from ._inference_models import (
     RuleRegistry,
     RuleVariable,
 )
+from ._semantic_models import (
+    HybridInferenceResult,
+    SemanticAlternative,
+    SemanticEvidence,
+    SemanticFinding,
+    SemanticIssue,
+    SemanticLimits,
+    SemanticMetrics,
+    SemanticMode,
+    SemanticProposal,
+    SemanticRejection,
+    SemanticRejectionReason,
+    SemanticResponse,
+)
 from .entity_resolution import EntityResolver
+from .hybrid_inference import HybridInferenceEngine
 from .knowledge_graph import KnowledgeGraphRetriever
 from .rule_inference import DEFAULT_INFERENCE_REGISTRY, RuleInferenceEngine
 
@@ -47,6 +62,8 @@ __all__ = [
     "GraphRevalidation",
     "GraphSource",
     "GraphView",
+    "HybridInferenceEngine",
+    "HybridInferenceResult",
     "InferenceArgument",
     "InferenceConclusion",
     "InferenceIssue",
@@ -63,4 +80,15 @@ __all__ = [
     "RuleInferenceEngine",
     "RuleRegistry",
     "RuleVariable",
+    "SemanticAlternative",
+    "SemanticEvidence",
+    "SemanticFinding",
+    "SemanticIssue",
+    "SemanticLimits",
+    "SemanticMetrics",
+    "SemanticMode",
+    "SemanticProposal",
+    "SemanticRejection",
+    "SemanticRejectionReason",
+    "SemanticResponse",
 ]

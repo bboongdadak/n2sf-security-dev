@@ -111,13 +111,19 @@
 - [x] Developer가 선언 규칙과 증명 DAG, 대체 증인과 신규성 비교, 확정·잠재·기각 결과, 작업 한도와 스냅샷 무효화를 구현했다. Reviewer의 세 차례 검토를 거쳐 반증 구간, 동일성 가설과 개체 구별, 별칭 유형, 대체 증명 정렬과 재전송 신규성 관련 결함을 보완했다. [ADR-021](decisions.md#adr-021-독립-증명과-원문-근거에-따른-규칙-추론)
 - [x] 독립 합성 24개에서 단순 경로와 규칙 기반 추론의 F1은 각각 60.0%, 97.0%였다. 신규 단위 33개를 포함한 기본 pytest 543개, 별도 실행한 실제 Ollama 신규 연동 1개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [평가와 검증](phase-6-rule-inference-evaluation.md)
 
+### Phase 6.6.2. 로컬 의미 추론과 독립 검증
+
+- [x] Researcher가 그래프 문맥 선별, 모델 제안의 독립 재현, 재식별 위험과 비신뢰 인용 처리를 조사했다. Architect가 후보별 근거 참조, H/C/U 신규성, 검증 단계와 무효화를 설계했다. [선행연구](phase-6-semantic-inference-research.md) · [설계](phase-6-semantic-inference-design.md)
+- [x] Developer가 한도 내 Ollama 호출, 의미 결합·반증 제안, 원본·독립 규칙 검증과 중복 제거를 구현했다. 독립 검토 세 차례를 거쳐 후보 우선순위, 현재 반증만 있는 경우, 공통 유효기간과 동일성 가설의 충돌을 보완했다. [ADR-022](decisions.md#adr-022-로컬-의미-제안과-독립-증명의-결속)
+- [x] 신규 단위 20개를 포함한 기본 pytest 563개, 별도 실행한 실제 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`를 통과했다.
+- [x] 독립 합성 16개에서 4B 하이브리드는 규칙의 확정 5건을 보존했고 규칙 외 잠재 정답 4건 중 3건을 추가했다. 잠재 F1은 규칙 60.0%, 4B 하이브리드 92.3%였다. [모델 비교 평가와 검증](phase-6-semantic-inference-evaluation.md)
+
 ### 후속 구현과 검증
 
-- [ ] Phase 6.6 후속. 선택적 로컬 LLM 가설 생성 및 근거 검증
 - [ ] Phase 6.7. 기관 정책에 따른 위험 및 권고 등급 평가와 흐름 통제 연동
 - [ ] Phase 6.8. Developer Demo 다중 입력 및 그래프 시각화 검토
 - [ ] Phase 6.9. 고정된 독립 합성 사례로 탐지 성능과 안전 경계를 검증하고 로컬 Ollama 비용과 임계값 실측
 
 ## Current Task
 
-Phase 6.6.1의 규칙 추론, 독립 신규성 비교, 근거 DAG와 유효성 검증을 마쳤다. 다음 단계는 선택적 로컬 LLM 가설 생성과 근거 검증이다. [규칙 추론 설계](phase-6-rule-inference-design.md) · [독립 평가](phase-6-rule-inference-evaluation.md)
+Phase 6.6.2의 로컬 의미 제안과 독립 검증을 마쳤다. 다음 계획 항목은 기관 정책을 사용하는 위험 및 권고 등급 평가와 흐름 통제 연동이다. [의미 추론 설계](phase-6-semantic-inference-design.md) · [독립 평가](phase-6-semantic-inference-evaluation.md)

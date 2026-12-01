@@ -57,6 +57,37 @@ class WorkBudget:
         self.used += count
 
 
+def consistent_identity_links(
+    links: tuple[IdentityLink, ...],
+    distinctions: tuple[Distinction, ...],
+    ids: dict[LocalEntityKey, UUID],
+    origins: dict[UUID, set[tuple]],
+    exclusions: dict[CanonicalPair, IdentityLink],
+    budget: WorkBudget,
+) -> bool:
+    # Equality hypotheses apply only to this witness and leave original links intact.
+    connected: dict[UUID, set[UUID]] = {}
+    for link in links:
+        left, right = ids[link.left.local_key], ids[link.right.local_key]
+        if left == right or right in connected.get(left, ()):
+            continue
+        merged = connected.get(left, {left}) | connected.get(right, {right})
+        for first, second in combinations(merged, 2):
+            if frozenset((first, second)) in exclusions:
+                return False
+            left_origins, right_origins = origins[first], origins[second]
+            budget.take(min(len(left_origins), len(right_origins)))
+            if not left_origins.isdisjoint(right_origins):
+                return False
+        for canonical_id in merged:
+            connected[canonical_id] = merged
+    for first, second in distinctions:
+        left, right = ids[first.local_key], ids[second.local_key]
+        if right in connected.get(left, {left}):
+            return False
+    return True
+
+
 class Mode(Enum):
     CONFIRMED = 0
     POTENTIAL = 1
@@ -264,28 +295,9 @@ class ViewIndex:
     def consistent(
         self, links: tuple[IdentityLink, ...], distinctions: tuple[Distinction, ...]
     ) -> bool:
-        # Equality hypotheses apply only to the current proof. The confirmed
-        # groups and the original links remain unchanged in all views.
-        connected: dict[UUID, set[UUID]] = {}
-        for link in links:
-            left, right = self.ids[link.left.local_key], self.ids[link.right.local_key]
-            if left == right or right in connected.get(left, ()):
-                continue
-            merged = connected.get(left, {left}) | connected.get(right, {right})
-            for first, second in combinations(merged, 2):
-                if frozenset((first, second)) in self.exclusions:
-                    return False
-                left_origins, right_origins = self.group_origins[first], self.group_origins[second]
-                self.budget.take(min(len(left_origins), len(right_origins)))
-                if not left_origins.isdisjoint(right_origins):
-                    return False
-            for canonical_id in merged:
-                connected[canonical_id] = merged
-        for first, second in distinctions:
-            left, right = self.ids[first.local_key], self.ids[second.local_key]
-            if right in connected.get(left, {left}):
-                return False
-        return True
+        return consistent_identity_links(
+            links, distinctions, self.ids, self.group_origins, self.exclusions, self.budget
+        )
 
     def distinct_support(self, pair: Distinction) -> tuple[IdentityLink, ...] | None:
         first, second = pair

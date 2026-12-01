@@ -12,6 +12,7 @@ from security_engine.core.models import (
     IdentityAuthoritySnapshot,
     IdentityInvalidationReason,
     IdentityIssue,
+    InputData,
     PendingExposure,
     ScopeKey,
 )
@@ -19,6 +20,7 @@ from security_engine.storage.evidence import EvidenceStoreError, InMemoryEvidenc
 
 from ._graph_models import (
     CandidateRetrievalResult,
+    GraphClaim,
     GraphIssue,
     GraphLimits,
     GraphRevalidation,
@@ -113,6 +115,41 @@ class KnowledgeGraphRetriever:
     def _inference_projection(self, snapshot: KnowledgeGraphSnapshot) -> Projection | None:
         issued = self._lookup(snapshot)
         return issued.projection if issued is not None else None
+
+    def _inference_evidence_input(
+        self,
+        snapshot: KnowledgeGraphSnapshot,
+        claim: GraphClaim,
+        current: PendingExposure,
+    ) -> InputData | None:
+        """Resolve a selected claim from an already checked, issued projection."""
+        source = claim.source
+        if snapshot.scope != source.scope or snapshot.token is None:
+            return None
+        reference = claim.evidence_reference
+        if reference is not None:
+            try:
+                resolved = self._store.resolve(source.scope, reference, snapshot.token)
+            except EvidenceStoreError:
+                return None
+            if (
+                resolved.receipt.event_id == source.event_id
+                and resolved.statement == claim.statement
+            ):
+                return resolved.input
+            return None
+        analysis = current.analysis
+        if (
+            analysis is not None
+            and current.scope == source.scope
+            and current.operation_id == source.operation_id
+            and current.event_id == source.event_id
+            and current.input.input_id == source.input_id
+            and analysis.metadata.analysis_id == source.analysis_id
+            and claim.statement in analysis.statements
+        ):
+            return current.input
+        return None
 
     def is_current(
         self,
