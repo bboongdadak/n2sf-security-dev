@@ -1,0 +1,26 @@
+{
+  "policy_id": "n2sf-classification-demo",
+  "version": "1.0.0",
+  "organization_id": "synthetic-organization",
+  "statement_rules": [
+    {
+      "rule_id": "demo-system-ip",
+      "grade": "S",
+      "predicate": "ip_address",
+      "subject_type": "information_system"
+    }
+  ],
+  "raw_rules": [
+    {
+      "rule_id": "demo-private-key-header",
+      "grade": "C",
+      "detector": "private_key_header"
+    }
+  ],
+  "public_approvals": [
+    {
+      "rule_id": "demo-approved-notice",
+      "text": "별빛센터 공개 견학은 매주 수요일에 진행합니다."
+    }
+  ]
+}
