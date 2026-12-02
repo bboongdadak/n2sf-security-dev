@@ -34,6 +34,13 @@ C/S/O 권장 등급, 분류 근거, 재검토 여부를 반환한다. 기존
 uv run --python 3.12 python scripts/classify_text.py
 ```
 
+터미널에서 권장 등급과 근거를 평문으로 보려면 `--format text`를 사용한다.
+다른 프로그램에 결과를 전달할 때는 `--format json`을 사용하거나 옵션을 생략한다.
+
+```bash
+uv run --python 3.12 python scripts/classify_text.py --format text
+```
+
 기본 정책은 `policies/classification/prototype.json`이다. 스크립트는 기존
 `InformationAnalyzer`가 추출한 개체와 주장, 원문 근거를 분류 엔진에 전달한다.
 모델 분석이 불완전하면 결과 JSON의 `analysis_status`와 `review_required`로 확인한다.
