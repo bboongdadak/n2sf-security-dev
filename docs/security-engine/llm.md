@@ -36,7 +36,7 @@ async def generate_smoke_output():
 
 어댑터는 압축하지 않은 최대 1 MiB의 응답을 읽고 `done=true`와 `done_reason=stop`을 확인한다. JSON 중복 키와 비유한 수를 거부한 뒤 Pydantic의 엄격한 JSON 검증에 `extra="forbid"`를 적용한다. 루트와 중첩 응답 모델 모두에서 모델 필드로 선언되지 않은 키는 `LLMResponseError`의 `schema` 단계 오류가 된다. `dict[str, T]`처럼 명시적으로 선언한 매핑의 키는 해당 필드의 값으로 검증한다. Ollama에 전달하는 생성 스키마에도 추가 필드 금지를 표시하려면 각 응답 모델과 중첩 모델에 `ConfigDict(extra="forbid")`를 선언한다. 호출자 정의 검증기는 미정의 키를 지우거나 필드 검증을 우회하지 않아야 한다. [Pydantic JSON 모델 검증](https://docs.pydantic.dev/latest/api/base_model/#pydantic.BaseModel.model_validate_json)
 
-`elapsed_seconds`는 호출자가 관측한 경과 시간이다. 서버가 보고하는 시간의 단위는 나노초이며, 생략된 시간·토큰 값은 미확인으로 취급한다.
+`elapsed_seconds`는 호출자가 관측한 경과 시간이다. 서버가 보고하는 시간의 단위는 나노초이며, 생략된 시간·토큰 값은 미확인으로 취급한다. 응답의 로컬 모델, 종료 봉투, 역할, 도구 사용 경계와 메타데이터 타입이 확인되면 후속 JSON·스키마 오류 또는 `done=true`인 생성 중단의 예외에도 `metadata`를 보존한다. 오류에는 생성 텍스트와 검증 오류 원문을 포함하지 않는다. 추출기는 호출자 전용 모델로 루트와 배열의 형태를 검증한 뒤 각 후보를 기존 스키마에 대조한다. [정보 분석 명세](extraction.md#원시-추출-분할-및-독립-후보)
 
 ## 환경변수와 타임아웃
 

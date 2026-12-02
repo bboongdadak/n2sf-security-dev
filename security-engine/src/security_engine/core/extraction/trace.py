@@ -6,7 +6,7 @@ from uuid import UUID
 from security_engine.core.llm import LLMMetadata
 from security_engine.core.models import SourceSpan
 
-from .raw import RawExtraction
+from .raw import InvalidCandidate, RawExtraction
 from .vocabulary import EntityType
 
 
@@ -31,6 +31,7 @@ class ChunkTrace:
     metadata: LLMMetadata | None = None
     raw: RawExtraction | None = field(default=None, repr=False)
     error: str | None = None
+    invalid_candidates: tuple[InvalidCandidate, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -416,6 +416,9 @@ def test_invalid_llm_schema_and_generation_error_use_distinct_codes():
     assert invalid.status is AnalysisStatus.PARTIAL
     assert invalid.issues == (AnalysisIssueCode.INVALID_DATA,)
     assert trace.chunks[0].error == "llm_invalid_schema"
+    assert trace.chunks[0].metadata.input_tokens == 123
+    assert trace.chunks[0].metadata.output_tokens == 97
+    assert trace.chunks[0].raw is None
 
     def interrupted(_decoded, request):
         payload = json.loads(request.content)
@@ -425,6 +428,8 @@ def test_invalid_llm_schema_and_generation_error_use_distinct_codes():
                 "model": payload["model"],
                 "done": True,
                 "done_reason": "length",
+                "prompt_eval_count": 125,
+                "eval_count": 512,
                 "message": {"role": "assistant", "content": ""},
             },
         )
@@ -433,6 +438,81 @@ def test_invalid_llm_schema_and_generation_error_use_distinct_codes():
     assert length.status is AnalysisStatus.FAILED
     assert length.issues == (AnalysisIssueCode.INCOMPLETE,)
     assert trace.chunks[0].error == "llm_generation_incomplete"
+    assert trace.chunks[0].metadata.input_tokens == 125
+    assert trace.chunks[0].metadata.output_tokens == 512
+
+
+def test_invalid_candidates_preserve_only_validated_siblings_and_existing_evidence_checks(caplog):
+    budget = "모의물결사업의 예산은 2만 원이다."
+    source = f"{POSITIVE} {budget} 없는 값은 확인되지 않았다."
+    output = operation()
+    synthetic_extra_key = "SYNTHETIC-UNDECLARED-KEY"
+    output["entities"] += [
+        entity("모의물결사업", "project"),
+        {**entity("없는 값", "organization"), synthetic_extra_key: "hidden"},
+    ]
+    attribute = {
+        "subject": "모의물결사업",
+        "predicate": "budget",
+        "value": "2만 원",
+        "evidence": budget,
+        "polarity": "positive",
+        "certainty": "certain",
+        "is_hypothetical": False,
+    }
+    output["attributes"] += [attribute, {**attribute, "is_hypothetical": "false"}]
+    output["relations"] += [
+        relation(POSITIVE + " "),
+        relation(POSITIVE, start=len(POSITIVE)),
+        {key: value for key, value in relation(POSITIVE).items() if key != "certainty"},
+    ]
+
+    result, trace, requests = analyze(source, output, capture_raw=True)
+
+    assert result.status is AnalysisStatus.PARTIAL
+    assert result.issues == (AnalysisIssueCode.INVALID_DATA,)
+    assert {claim.predicate for claim in result.statements} == {"operates", "budget"}
+    assert "없는 값" not in surfaces(result)
+    assert {item.reason for item in trace.rejections} == {"llm_invalid_schema", "wrong_offset"}
+    assert trace.llm_calls == len(requests) == 1
+    assert requests[0][0]["format"] == RawExtraction.model_json_schema()
+    chunk = trace.chunks[0]
+    assert chunk.error == "llm_invalid_schema"
+    assert chunk.metadata.output_tokens == 97
+    assert [(item.collection, item.index) for item in chunk.invalid_candidates] == [
+        ("entities", 3),
+        ("attributes", 1),
+        ("relations", 1),
+        ("relations", 3),
+    ]
+    assert chunk.raw == RawExtraction.model_validate_json(
+        json.dumps(
+            {
+                "entities": output["entities"][:3],
+                "attributes": [attribute],
+                "relations": [output["relations"][0], output["relations"][2]],
+            }
+        )
+    )
+    assert synthetic_extra_key not in repr(trace)
+    assert synthetic_extra_key not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [None, {}, [{"missing": "fields"}] * 25],
+)
+def test_invalid_outer_collection_rejects_entire_chunk_and_preserves_metadata(attributes):
+    source = "달빛상자에는 기록이 없다."
+    output = {**EMPTY, "entities": [entity("달빛상자", "device")], "attributes": attributes}
+    result, trace, _ = analyze(source, output, capture_raw=True)
+
+    assert result.status is AnalysisStatus.FAILED
+    assert not result.entities
+    assert trace.chunks[0].raw is None
+    assert not trace.chunks[0].invalid_candidates
+    assert trace.chunks[0].error == "llm_invalid_schema"
+    assert trace.chunks[0].metadata.output_tokens == 97
 
 
 @pytest.mark.parametrize(

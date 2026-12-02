@@ -76,6 +76,7 @@
 - [x] 사용 관계, 복합 명칭, 조직 계층, 논항 생략과 같은 문장 안의 지시 표현 검증 및 세 차례 독립 검토 ([ADR-016](decisions.md#adr-016-격조사와-명사구에-근거한-한국어-논항-해석))
 - [x] 개발 5건과 독립 평가 12건의 실제 Ollama 전후 비교. 독립 개체·속성·관계 F1 각각 66.7%, 100%, 78.3% ([실측 및 한계](phase-5-7-evaluation.md#실제-모델-전후-결과))
 - [x] pytest 기본 420개, 실제 Ollama 통합 4개, Ruff 린트·포맷 검사 및 `git diff --check` 통과. Chrome Developer Demo의 4B 결과에서 개체 4개, 방향 관계 3개, 지시 표현과 선행사 근거를 확인했다.
+- [x] **분석기 1.4 운영·점검 일정 복구.** Researcher 조사, Architect 설계, Developer 실측·구현 및 Reviewer 독립 검증을 완료했다. 두 모델의 독립 40건씩에서 일정 적중 2/6 → 3/6을 확인했고 최종 주장 오탐과 좌표 오류는 0건이었다. Phase 5.7 실제 응답 17건 회귀, 기본 pytest 747건, 실제 Ollama 통합 8건과 자연어 추출의 그래프·추론·위험 평가 연동을 검증했다. 전체 포맷 검사에는 기준선의 위험 평가 파일 차이 한 건이 남았다. [비교와 회귀 결과](extraction-optimization-evaluation.md) · [ADR-025](decisions.md#adr-025-완결-원문-구문에-근거한-운영일정-복구)
 
 ## Phase 6. 정보 결합 위험 탐지
 
@@ -99,14 +100,41 @@
 - [x] Developer가 동일 개체 식별과 충돌·보류·철회, 증거 저장소 및 토큰 연동을 구현했다. 독립 검토에서 확인한 근거 확장 한도, 긴 이름의 검사 공백, 모델 참조 무결성 및 대기 후보의 마지막 유효성 확인을 보완했다.
 - [x] 개발용 신규 테스트 27개를 포함한 기본 pytest 486개, 별도 활성화한 로컬 Ollama 연동 테스트 4개, Ruff 린트·포맷, `git diff --check`를 통과했다. 독립 합성 평가 24개에서 이름 일치 기준과 제안 방식의 F1은 각각 40.0%와 87.0%였고, 오병합은 15쌍에서 0쌍으로 줄었다. [검증 및 평가 결과](phase-6-entity-resolution.md#결과)
 
+### Phase 6.5. 지식 그래프와 결합 후보 탐색
+
+- [x] Researcher가 방향·술어·값 색인과 증분 조인, 단순 경로와 출처 무효화를 조사했다. Architect가 이력·현재·결합 뷰, 현재 주장 양방향 탐색, 근거 중복 처리와 한도를 설계했다. [구현 명세](phase-6-knowledge-graph.md) · [ADR-020](decisions.md#adr-020-원본-근거를-보존하는-현재-입력-중심-그래프-조인)
+- [x] Developer가 원본 추적 그래프와 확정·잠재 후보 탐색을 구현했다. 독립 검토에서 같은 인용의 동명 개체 후보 누락, 별칭의 `NO_MATCH` 우회, 인용 지문 반복 계산을 확인하고 수정 및 재검토했다.
+- [x] 독립 합성 사례 16개에서 전수 기준과 제안 방식 모두 정답 조합 12개를 회수했다. 기본 pytest 510개, 별도 활성화한 로컬 Ollama 연동 5개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [비교 평가](phase-6-knowledge-graph.md#결과)
+
+### Phase 6.6.1. 규칙 기반 추론 엔진
+
+- [x] Researcher가 Datalog, Horn 규칙, 지식 그래프, 출처 및 데이터베이스 추론 통제 문헌과 공개 구현을 조사했다. Architect가 H/C/U의 독립 증명, 명시 반증·유효 구간과 별칭 귀속을 설계했다. [선행연구](phase-6-rule-inference-research.md) · [설계](phase-6-rule-inference-design.md)
+- [x] Developer가 선언 규칙과 증명 DAG, 대체 증인과 신규성 비교, 확정·잠재·기각 결과, 작업 한도와 스냅샷 무효화를 구현했다. Reviewer의 세 차례 검토를 거쳐 반증 구간, 동일성 가설과 개체 구별, 별칭 유형, 대체 증명 정렬과 재전송 신규성 관련 결함을 보완했다. [ADR-021](decisions.md#adr-021-독립-증명과-원문-근거에-따른-규칙-추론)
+- [x] 독립 합성 24개에서 단순 경로와 규칙 기반 추론의 F1은 각각 60.0%, 97.0%였다. 신규 단위 33개를 포함한 기본 pytest 543개, 별도 실행한 실제 Ollama 신규 연동 1개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. [평가와 검증](phase-6-rule-inference-evaluation.md)
+
+### Phase 6.6.2. 로컬 의미 추론과 독립 검증
+
+- [x] Researcher가 그래프 문맥 선별, 모델 제안의 독립 재현, 재식별 위험과 비신뢰 인용 처리를 조사했다. Architect가 후보별 근거 참조, H/C/U 신규성, 검증 단계와 무효화를 설계했다. [선행연구](phase-6-semantic-inference-research.md) · [설계](phase-6-semantic-inference-design.md)
+- [x] Developer가 한도 내 Ollama 호출, 의미 결합·반증 제안, 원본·독립 규칙 검증과 중복 제거를 구현했다. 독립 검토 세 차례를 거쳐 후보 우선순위, 현재 반증만 있는 경우, 공통 유효기간과 동일성 가설의 충돌을 보완했다. [ADR-022](decisions.md#adr-022-로컬-의미-제안과-독립-증명의-결속)
+- [x] 신규 단위 20개를 포함한 기본 pytest 563개, 별도 실행한 실제 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`를 통과했다.
+- [x] 독립 합성 16개에서 4B 하이브리드는 규칙의 확정 5건을 보존했고 규칙 외 잠재 정답 4건 중 3건을 추가했다. 잠재 F1은 규칙 60.0%, 4B 하이브리드 92.3%였다. [모델 비교 평가와 검증](phase-6-semantic-inference-evaluation.md)
+- [x] 외부 코드 검토에서 동일 이력을 반복 전송한 뒤 정상 결합 후보가 `EVIDENCE_UNAVAILABLE`로 제외되는 문제를 재현했다. 전송별 원본 참조를 복원하고 반복 주장과 반증의 중복 기여를 방지했다. 독립 재검토, 기본 pytest 570개, 실제 Ollama 연동 7개 및 최종 하이브리드 연동 재실행, Ruff 린트·포맷과 `git diff --check`를 통과했다. [ADR-022](decisions.md#adr-022-로컬-의미-제안과-독립-증명의-결속)
+- [x] 유효기간이 다른 반복 지지 근거를 전송 단위로 복원하고, 같은 논리 개체의 반복 반증을 선별·검증한다. Architect 검토와 Developer 구현 후 Reviewer가 전송 혼합, 병합 순서 및 한도 공백을 독립 재검증했다. 신규 회귀 28개를 포함한 기본 pytest 598개, 실제 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`를 통과했다. 기존 독립 16개 사례의 모델 요청과 지표도 동일했다. [설계](phase-6-semantic-inference-design.md) · [재현과 비교 평가](phase-6-semantic-inference-evaluation.md#반복-전송과-유효기간-보완)
+
+### Phase 6.7. N2SF 정보 결합 위험 평가
+
+- [x] 공식 기준, 증빙·정책·권고 모델, 기존 구현 계약 및 비교 평가를 설계하고 독립 재검토했다. [공식 근거와 선행연구](phase-6-risk-assessment-research.md) · [엔진 설계와 검토 결과](phase-6-risk-assessment-design.md#독립-검토) · [비교 평가](phase-6-risk-assessment-evaluation.md)
+- [x] **6.7.1 정책 및 분류 증빙 모델.** 정확한 범위, 역할과 위임, 발행·승인, 버전·유효기간, 정정·철회, 수신 접근과 영향 근거, 합성 원장과 정책을 구현했다. 독립 검토와 두 차례 재검토에서 업무 귀속, 승인 계보, 동일 자산의 상충 등급, 스냅샷 간 결과 재사용과 필수 공백을 보완했다. 신규 단위 35개를 포함해 pytest 633개와 별도 실행한 기존 로컬 Ollama 연동 7개, Ruff 린트·포맷 및 `git diff --check`가 통과했다. [구현 명세](phase-6-policy-evidence.md) · [ADR-023](decisions.md#adr-023-공식-상향-사유와-기관의-정보-결합-위험-권고)
+- [x] **6.7.2 정보 결합 위험 및 등급 상향 평가 알고리즘.** 원 발급 하이브리드 증명과 정확한 재전송·수신자 조인 증빙으로 제1·2호를 독립 평가한다. 영향 비교, 권고 합성, 반증 및 최신성 경계를 구현했다. 세 차례 독립 검토와 합성 사례 50개, 전체 pytest 693개, 실제 Ollama 연동 7개와 최종 하이브리드 연동 재실행, Ruff 및 `git diff --check`를 통과했다. [구현과 검증](phase-6-risk-assessment-implementation.md) · [ADR-023](decisions.md#adr-023-공식-상향-사유와-기관의-정보-결합-위험-권고)
+- [x] **Developer Demo 추출 구조 검증 결함 수정.** 분석기 1.3에서 정상 후보 6/6을 보존하고 오류 후보와 검사 공백을 기록한다. 두 로컬 모델에서 전후를 실측하고 독립 비정상 응답 54건, Phase 5.7 응답 재생 17건, pytest 기본 697건, 실제 Ollama 통합 7건, Ruff 린트·변경 파일 포맷과 `git diff --check`를 확인했다. 전체 Ruff 포맷은 기준 커밋의 `risk/engine.py:499` 포맷 차이 1건을 보고했다. [재현과 실측](extraction-schema-recovery-evaluation.md) · [ADR-024](decisions.md#adr-024-추출-응답의-배열-구조와-후보-검증-분리)
+- [ ] **6.7.3 통합 및 검증.** 합성 Classification 발급자와 Flow Control 소비자 사이에서 정확한 시도·근거·정책 버전 결속과 필수 공백 거부를 검증한다. 다섯 비교군을 독립 합성 사례로 평가하고 pytest·Ruff·독립 검토 결과를 기록한다.
+- [ ] **후속 운영 연동.** 기관 승인 정책·분류 원장·수신 권위 자료, 실제 Classification 및 Flow Control, 예약 소유자와 정확한 페이로드에 결속된 일회 승인, 지속 전송 장부와 재조정을 별도 개발한다. [연동 계약](phase-6-risk-assessment-design.md#classification-및-flow-control-연동)
+
 ### 후속 구현과 검증
 
-- [ ] Phase 6.5. 누적 그래프 및 제한된 증분 결합 후보 탐색
-- [ ] Phase 6.6. 규칙 추론 및 선택적 로컬 LLM 가설 생성, 근거 DAG 검증
-- [ ] Phase 6.7. 기관 정책에 따른 위험 및 권고 등급 평가와 흐름 통제 연동
 - [ ] Phase 6.8. Developer Demo 다중 입력 및 그래프 시각화 검토
-- [ ] Phase 6.9. 고정된 독립 합성 사례로 탐지 성능과 안전 경계를 검증하고 로컬 Ollama 비용과 임계값 실측
+- [ ] Phase 6.9. 고정된 독립 합성 사례로 탐지 성능과 안전 경계를 검증하고 로컬 Ollama 비용과 임계값 실측. 결정적 의미 후보 탐색 비교군, 실제 자연어 기반 전체 평가, 모델별 반복 실행 및 입력 접수부터 판정까지의 지연 측정을 포함한다. [평가 설계](aggregation-design.md#phase-69-의미-후보-비교와-전체-경로-평가)
 
 ## Current Task
 
-Phase 6.4의 입력 간 개체 식별, 충돌 처리 및 링크 철회를 구현하고 독립 재검토와 회귀 검증을 마쳤다. 다음 단계는 Phase 6.5 누적 그래프와 제한된 증분 탐색이다. [식별 명세](phase-6-entity-resolution.md) · [알고리즘 설계](aggregation-design.md)
+Phase 6.7.2 정보 결합 위험 평가 및 등급 권고 구현과 독립 검증을 완료했다. 다음 구현 항목은 6.7.3 합성 Classification·Flow Control 연동과 다섯 비교군의 통합 평가다. [위험 평가 구현 및 독립 검증](phase-6-risk-assessment-implementation.md) · [비교 평가](phase-6-risk-assessment-evaluation.md)
