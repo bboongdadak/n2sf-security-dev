@@ -49,6 +49,28 @@ class BrowserServerDecision(AdminBase):
     fingerprint: Mapped[str] = mapped_column(String(64))
 
 
+class BrowserNoticeLink(AdminBase):
+    """A notice observation explicitly identifies the blocked request that triggered it."""
+
+    __tablename__ = "admin_browser_notice_links"
+    original_decision_request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    notice_decision_request_id: Mapped[str] = mapped_column(String(36), unique=True)
+    notice_observation_id: Mapped[str] = mapped_column(
+        ForeignKey("admin_browser_observations.request_id"), unique=True
+    )
+
+
+class BrowserObservationGrant(AdminBase):
+    """Write capability for the first processing event from the deciding extension."""
+
+    __tablename__ = "admin_browser_observation_grants"
+    decision_request_id: Mapped[str] = mapped_column(
+        ForeignKey("admin_browser_server_decisions.request_id"), primary_key=True
+    )
+    digest: Mapped[str] = mapped_column(String(64))
+    observation_id: Mapped[str | None] = mapped_column(String(36))
+
+
 class GeminiAnalysisRecord(AdminBase):
     """Browser Qwen evidence; the original table name preserves existing audit histories."""
 

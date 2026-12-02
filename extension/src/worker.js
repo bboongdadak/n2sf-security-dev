@@ -1,7 +1,7 @@
 import { protectionController } from "./routing.mjs";
 import { createDecisionListener, providerOrigin } from "./decision-client.mjs";
 import { readDecisionServer, saveDecisionPort } from "./gemini-server.mjs";
-import "./browser-audit.js";
+import { rememberObservationGrant } from "./browser-audit.js";
 
 const controller = protectionController(chrome.proxy.settings, chrome.storage.local);
 const popup = chrome.runtime.getURL("src/popup.html");
@@ -22,6 +22,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 chrome.runtime.onMessage.addListener(createDecisionListener({
   extensionId: chrome.runtime.id,
   getDecisionServer: () => readDecisionServer(chrome.storage.local),
+  rememberObservationGrant,
   isProtected,
 }));
 

@@ -21,6 +21,8 @@ uv sync --frozen --no-dev --python 3.12
 uv run --frozen --no-dev alembic upgrade head
 ```
 
+이전 배포본에서 갱신할 때도 기존 감사 DB에 같은 마이그레이션을 적용한 뒤 관리자 API와 브라우저 판정 서버를 다시 시작한다. `0011_browser_notice_links`까지 적용하면 요청별 확장 처리 기록을 수집하고, 차단된 원문과 별도로 검사한 안내문의 관계를 조회할 수 있다.
+
 ## 서비스 실행
 
 `security-engine` 디렉터리에서 두 셸을 열고 각각 한 명령을 실행한다.

@@ -1,26 +1,38 @@
 """Serve local Qwen classification decisions for the supported AI chat sites."""
 
 import argparse
+import asyncio
+import hashlib
 import logging
 import os
 import re
+import secrets
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from browser_destinations import BROWSER_ORIGINS
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from gemini_combination import local_combination_reviewer
 from gemini_ollama_runtime import GeminiGpuTransport, GeminiModelWarmup
 from gemini_qwen_analysis import BrowserQwenAnalysis, model_settings
+from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from schemas.decisions import DecisionRequest, DecisionResponse
+from security_engine.api.admin_models import BrowserObservation
 from security_engine.api.admin_policy import load_classification_policy
 from security_engine.core.llm import OllamaClient
-from security_engine.storage.admin import AdminStore, AuditConflict
+from security_engine.storage.admin import AdminStore, AuditConflict, InvalidObservationGrant
+
+OBSERVATION_HEADER = "X-N2SF-Observation-Token"
+
+
+def observation_digest(origin: str, token: str) -> str:
+    return hashlib.sha256(f"{origin}\0{token}".encode("ascii")).hexdigest()
 
 
 def create_app(
@@ -58,6 +70,7 @@ def create_app(
                 store, client, settings.model, policy, reviewer, warmup=warmup
             )
             services.push_async_callback(analyzer.close)
+            app.state.store = store
             app.state.browser_analysis = analyzer
             yield
 
@@ -90,12 +103,60 @@ def create_app(
         return JSONResponse({"detail": "decision_record_unavailable"}, status_code=503)
 
     @app.post("/decisions", response_model=DecisionResponse, response_model_exclude_none=True)
-    async def decide(request: DecisionRequest) -> DecisionResponse:
+    async def decide(
+        request: DecisionRequest, http: Request, response: Response
+    ) -> DecisionResponse:
+        # Only the original extension call can receive its receipt. Older clients
+        # continue to consume the same policy response body, including on replay.
+        origin = http.headers.get("origin")
+        token = secrets.token_hex(32) if origin and request.destination in BROWSER_ORIGINS else None
+        digest = observation_digest(origin, token) if token else None
         try:
-            return await app.state.browser_analysis.decide(request)
+            decision = await app.state.browser_analysis.decide(request, observation_grant=digest)
         except SQLAlchemyError:
             logging.getLogger(__name__).error("Browser decision audit unavailable")
             return DecisionResponse(action="HOLD", reason_code="qwen_audit_unavailable")
+        if token:
+            try:
+                grades = await asyncio.to_thread(
+                    app.state.store.observation_receipt_grades, request.request_id, digest
+                )
+            except SQLAlchemyError:
+                # The verdict is already committed. The existing dashboard link
+                # can deliver the observation when this optional lookup fails.
+                logging.getLogger(__name__).warning("Browser observation grant unavailable")
+                return decision
+            if grades is not None:
+                response.headers[OBSERVATION_HEADER] = token
+                response.headers["Cache-Control"] = "no-store"
+                for stage, grade in grades.items():
+                    response.headers[f"X-N2SF-Grade-{stage}"] = grade
+        return decision
+
+    @app.post("/browser-observations")
+    async def observe(request: Request) -> JSONResponse:
+        origin = request.headers.get("origin")
+        token = request.headers.get(OBSERVATION_HEADER, "")
+        if not origin or not re.fullmatch("[0-9a-f]{64}", token):
+            raise HTTPException(status_code=401, detail="invalid_observation_grant")
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 1024:
+                raise HTTPException(status_code=413, detail="request_too_large")
+            body.extend(chunk)
+        try:
+            record = BrowserObservation.model_validate_json(bytes(body))
+        except ValidationError:
+            raise HTTPException(status_code=422, detail="invalid_browser_observation") from None
+        try:
+            result = await asyncio.to_thread(
+                app.state.store.ingest_browser_observation,
+                record,
+                grant_digest=observation_digest(origin, token),
+            )
+        except InvalidObservationGrant:
+            raise HTTPException(status_code=401, detail="invalid_observation_grant") from None
+        return JSONResponse(result, status_code=201 if result["created"] else 200)
 
     return app
 

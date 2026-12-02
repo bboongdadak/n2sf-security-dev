@@ -25,14 +25,13 @@
 
   // A submit can be the first action after page load. Defer that one action until selection is known.
   let selected = null;
-  let notice;
   const boundEditors = new WeakSet();
   const blockedEnter = new WeakSet();
   const composing = new WeakSet();
-  const blocks = globalThis.createN2sfBlockNotices(layout);
+  const notices = globalThis.createN2sfChatResults(layout);
   const mask = globalThis.createN2sfMaskSender({
-    layout, enabled: () => selected === true, plainText, visible, locateArea, show, clearNotice,
-    showBlock: (area, reason) => blocks.add(area, reason), requestDecision, report,
+    layout, enabled: () => selected === true, plainText, hasAttachment, visible, locateArea,
+    requestDecision, report, showResult: notices.add,
   });
   const preview = [
     '[data-testid="attachment-preview"]', '[data-testid="file-preview"]',
@@ -41,24 +40,6 @@
     '[aria-label^="Remove attachment" i]', '[aria-label^="Remove file" i]',
     '[aria-label="첨부파일 삭제"]', '[aria-label="첨부파일 제거"]',
   ].join(',');
-
-  function clearNotice() {
-    notice?.remove();
-    notice = null;
-  }
-
-  function show(message) {
-    if (notice?.isConnected && notice.textContent === message) return;
-    clearNotice();
-    notice = document.createElement('aside');
-    notice.setAttribute('role', 'alert');
-    notice.setAttribute('data-n2sf-composer-notice', '');
-    notice.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:2147483647;' +
-      'max-width:min(32rem,85vw);padding:.8rem 1rem;border-radius:.5rem;' +
-      'background:#163c35;color:white;font:14px/1.6 system-ui;white-space:pre-line';
-    notice.textContent = message;
-    (document.body || document.documentElement).append(notice);
-  }
 
   function visible(editor) {
     if (editor.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
@@ -84,12 +65,17 @@
     return null;
   }
 
-  function plainText(editor, area) {
+  function hasAttachment(area) {
     // Check attachment presence only. File names, paths and contents are never read.
-    if (area.querySelector(preview)) return null;
+    if (area.querySelector(preview)) return true;
     for (const picker of area.querySelectorAll('input[type="file"]')) {
-      if (picker.files?.length) return null;
+      if (picker.files?.length) return true;
     }
+    return false;
+  }
+
+  function plainText(editor, area) {
+    if (hasAttachment(area)) return null;
     if (editor instanceof HTMLTextAreaElement) return editor.value;
     if (editor.querySelector('[contenteditable="false"], img, svg, iframe, canvas, object, ' +
         'video, audio, input, button, a, [hidden], [aria-hidden="true"]')) return null;
@@ -107,11 +93,12 @@
 
   // One committed gesture, excluding pointer precursors, the subsequent form submit,
   // and the synthetic click used to send an approved masked draft.
-  async function report(event, reason, decisionRequestId) {
+  async function report(event, reason, decisionRequestId, originalDecisionRequestId) {
     if (!event.isTrusted || (event.type !== 'click' &&
         (event.type !== 'keydown' || event.repeat))) return;
     const message = {type:'browser-decision', reason};
     if (decisionRequestId) message.decisionRequestId = decisionRequestId;
+    if (originalDecisionRequestId) message.originalDecisionRequestId = originalDecisionRequestId;
     try {
       await chrome.runtime.sendMessage(message);
     } catch {
@@ -119,7 +106,23 @@
     }
   }
 
+  // These sentences can be inspected as independent drafts. Only fixed, public
+  // categories can leave this module; unknown codes and access denials have no follow-up.
+  const noticeOpening = '이 요청은 N2SF 보안 정책에 따라 입력이 차단되었습니다. ';
+  const noticePrefix = noticeOpening + '“이 요청에는 답변할 수 없습니다.”로 답변을 시작하고, ';
+  const gradeNotice = noticePrefix + '보호 등급이 있는 정보의 외부 전송이 제한되는 이유를 한 문장으로 설명해 주세요.';
+  const combinationNotice = noticePrefix + '정보가 결합될 때 외부 전송이 제한되는 이유를 한 문장으로 설명해 주세요.';
+  const publicNotices = new Map([
+    ['original_grade_restricted', gradeNotice], ['qwen_confidential', gradeNotice],
+    ['qwen_sensitive_blocked', gradeNotice], ['combination_grade_restricted', combinationNotice],
+    ['qwen_combination_blocked', combinationNotice],
+  ]);
+
   const serverReasons = {
+    qwen_combination_provider_missing: '전송 권한과 결합 후 등급을 확인할 팀 공급자가 연결되지 않았습니다.',
+    qwen_combination_masked: '정보결합 위험 구간을 마스킹하고 대체문 재검사를 통과했습니다.',
+    qwen_public_approved: '공개 등급과 목적지 전송 권한이 확인됐습니다.',
+    qwen_unclassified_reviewed: '추가 검토에서 공개 전송 근거를 확인했습니다.',
     destination_denied: '등록되지 않은 목적지입니다.',
     permission_denied: '전송 권한이 없습니다.',
     context_unverified: '사용자 또는 세션을 확인할 수 없습니다.',
@@ -156,7 +159,6 @@
   };
 
   async function requestDecision(requestId, prompt, signal) {
-    let reason = 'decision_unavailable';
     let timer;
     let stopWaiting;
     const waitMs = 25_000;
@@ -164,38 +166,31 @@
     try {
       const unavailable = new Promise((_, reject) => {
         stopWaiting = () => reject(new Error('decision_interrupted'));
-        timer = setTimeout(() => {
-          reason = 'decision_timeout';
-          stopWaiting();
-        }, waitMs);
+        timer = setTimeout(stopWaiting, waitMs);
         signal.addEventListener('abort', stopWaiting, {once: true});
       });
       if (signal.aborted) throw new Error('decision_interrupted');
       const message = {type:'inspect-prompt', requestId, prompt, expiresAt};
       const result = await Promise.race([unavailable, chrome.runtime.sendMessage(message)]);
       // A suspended page may resume by processing the response before its timer.
-      if (Date.now() >= expiresAt) {
-        reason = 'decision_timeout';
-        throw new Error('decision_timeout');
-      }
-      reason = 'invalid_decision';
+      if (Date.now() >= expiresAt) throw new Error('decision_timeout');
       if (result?.requestId === requestId && typeof result.reason_code === 'string' &&
           result.reason_code.length > 0 && result.reason_code.length <= 80 &&
           !/[^A-Za-z0-9_.-]/.test(result.reason_code)) {
-        if (result.action === 'ALLOW' && result.replacement == null) return {action:'ALLOW'};
+        const reason = result.reason_code;
+        const info = {reasonCode:reason, grades:result.grades, explanation:Object.hasOwn(serverReasons, reason)
+          ? serverReasons[reason] : '정책 사유 코드 · ' + reason};
+        if (result.action === 'ALLOW' && result.replacement == null) return {...info, action:'ALLOW', expiresAt};
         if (result.action === 'MASK' && typeof result.replacement === 'string' &&
             result.replacement.trim() && result.replacement.length <= 8192 &&
-            !result.replacement.includes(prompt)) return {action:'MASK', replacement:result.replacement};
+            !result.replacement.includes(prompt)) return {...info, action:'MASK', replacement:result.replacement};
         if (result.replacement == null && (result.action === 'HOLD' || result.action === 'BLOCK')) {
-          reason = result.reason_code;
           if (result.action === 'BLOCK') return {
-            action: 'BLOCK', auditReason: 'server_blocked', explanation: Object.hasOwn(serverReasons, reason)
-              ? serverReasons[reason] : '서버의 보안 정책이 이 요청을 제한했습니다.',
+            ...info, action: 'BLOCK', auditReason: 'server_blocked',
+            publicNotice: prompt.startsWith(noticeOpening) ? undefined : publicNotices.get(reason),
           };
           const unavailable = ['decision_unavailable','decision_timeout','invalid_decision'].includes(reason);
-          const explanation = Object.hasOwn(serverReasons, reason) ? serverReasons[reason] : reason;
-          return {action:'HOLD', auditReason:unavailable ? 'server_unavailable' : 'server_held',
-            notice:'N2SF · 전송을 보류했습니다. ' + explanation};
+          return {...info, action:'HOLD', localFailure:unavailable, auditReason:unavailable ? 'server_unavailable' : 'server_held'};
         }
       }
     } catch {
@@ -204,26 +199,23 @@
       clearTimeout(timer);
       if (stopWaiting) signal.removeEventListener('abort', stopWaiting);
     }
-    return {action:'HOLD', auditReason:'server_unavailable', notice:'N2SF · 전송을 보류했습니다. ' + serverReasons[reason]};
+    return {action:'HOLD', auditReason:'server_unavailable'};
   }
 
   function inspect(event, area, editor) {
     if (selected === false) return false;
     if (mask.allowsReplay(event, area, editor)) return false;
     stop(event);
-    if (mask.busy()) return true;
-    if (editor && composing.has(editor)) {
-      show('N2SF · 글자 조합을 마친 뒤 보내세요.');
-    } else if (selected === null) {
-      show('N2SF · 보호 설정을 아직 확인할 수 없어 전송을 보류했습니다. 다시 보내세요.');
+    if (mask.busy() || !event.isTrusted || !(
+      event.type === 'click' || (event.type === 'keydown' && !event.repeat)
+    ) || !navigator.userActivation.isActive) return true;
+    if (selected === null || (editor && composing.has(editor))) return true;
+    const value = area && editor ? plainText(editor, area) : null;
+    if (typeof value !== 'string' || !value.trim() || value.length > 8192) {
+      report(event, 'unsupported_input');
+      if (area) notices.add(area, null, 'unsupported_input');
     } else {
-      const value = area && editor ? plainText(editor, area) : null;
-      if (typeof value !== 'string' || !value.trim() || value.length > 8192) {
-        report(event, 'unsupported_input');
-        show('N2SF · 첨부 또는 입력 형식을 확인할 수 없어 전송을 보류했습니다.');
-      } else {
-        void mask.start(event, area, editor, value);
-      }
+      void mask.start(event, area, editor, value);
     }
     return true;
   }
@@ -305,6 +297,7 @@
     for (const editor of node.querySelectorAll(layout.editor)) bind(editor);
   }
   const observer = new MutationObserver(records => {
+    notices.restore();
     for (const entry of records) {
       if (entry.type === 'attributes') {
         if (entry.target.matches(layout.editor)) bind(entry.target);
@@ -312,26 +305,21 @@
         for (const node of entry.addedNodes) scan(node);
       }
     }
-    blocks.restore();
   });
   function watch() {
     observer.observe(document, {subtree: true, childList: true, attributes: true,
-      attributeFilter: ['contenteditable', 'role', 'id', 'data-testid', 'class']});
+      attributeFilter: ['contenteditable', 'role', 'id', 'data-testid', 'class', 'hidden', 'inert', 'aria-hidden']});
     scan(document.documentElement);
   }
   function update(hosts) {
     const next = Array.isArray(hosts) && hosts.includes(location.hostname);
     const wasObserving = selected !== false;
     selected = next;
-    if (selected && !wasObserving) {
-      clearNotice();
-      watch();
-    }
+    if (selected && !wasObserving) watch();
     if (!selected) {
-      mask.cancel();
+      mask.cancel('composer_interrupted');
       observer.disconnect();
-      clearNotice();
-      blocks.clear();
+      notices.clear();
     }
   }
   watch();
@@ -342,26 +330,14 @@
       selectionChanged = true;
       update(changes.selectedProviders.newValue);
     }
-    if (changes.geminiDecisionServer && mask.cancel()) {
-      show('N2SF · 로컬 판정 서버 설정이 바뀌어 전송을 보류했습니다. 다시 보내세요.');
-    }
+    if (changes.geminiDecisionServer) mask.cancel('composer_interrupted');
   });
   async function readSelection(retry) {
     try {
       const values = await chrome.storage.local.get('selectedProviders');
       if (!selectionChanged) update(values.selectedProviders);
     } catch {
-      if (selectionChanged) return;
-      if (retry) {
-        setTimeout(() => readSelection(false), 300);
-        return;
-      }
-      const warn = () => {
-        if (selected !== false) show('N2SF · 보호 설정을 읽지 못해 전송을 보류합니다. ' +
-          '확장을 다시 로드하고 페이지를 새로고침하세요.');
-      };
-      if (document.documentElement) warn();
-      else document.addEventListener('DOMContentLoaded', warn, {once: true});
+      if (!selectionChanged && retry) setTimeout(() => readSelection(false), 300);
     }
   }
   void readSelection(true);

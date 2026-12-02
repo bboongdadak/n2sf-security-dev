@@ -98,6 +98,7 @@ export interface QwenAnalysis extends QwenAnalysisStage {
   processing_ms?: number;
   replacement_analysis?: QwenAnalysisStage | null;
   combination_review?: {
+    reviewed_original_grade?: SecurityGrade | null;
     effective_grade: SecurityGrade | null;
     replacement_effective_grade: SecurityGrade | null;
     risk_analysis_ids: string[];
@@ -168,7 +169,15 @@ export interface BrowserObservation {
   action: Action;
   reason: string;
 }
+export interface NoticeFlowStep {
+  request_id: string;
+  server_action: Action | null;
+  server_reason: string | null;
+  browser_action: Action | null;
+  browser_reason: string | null;
+}
 export interface RequestDetail {
+  notice_flow?: { original: NoticeFlowStep; notice: NoticeFlowStep } | null;
   history_sources?: Record<string, { request_id: string; analysis_id: string; input_id: string; text_hash: string; text: string; observed_at: string; action: Action }>;
   qwen_analysis?: QwenAnalysis | null;
   gemini_analysis?: QwenAnalysis | null;

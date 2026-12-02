@@ -13,6 +13,7 @@ from gemini_ollama_runtime import GeminiModelWarmup
 from pydantic import BaseModel
 
 from schemas.decisions import DecisionRequest, DecisionResponse
+from security_engine.api.admin_policy import can_review_classification
 from security_engine.core.extraction import InformationAnalyzer
 from security_engine.core.llm import (
     LLMClient,
@@ -29,7 +30,6 @@ from security_engine.core.llm import (
 )
 from security_engine.core.models import (
     AnalysisResult,
-    AnalysisStatus,
     InputContext,
     InputData,
     InputDirection,
@@ -148,7 +148,9 @@ class BrowserQwenAnalysis:
             raise ModelAnalysisFailure(observed.failure or "unsupported_input")
         return result, classify(result, self.policy)
 
-    async def decide(self, request: DecisionRequest) -> DecisionResponse:
+    async def decide(
+        self, request: DecisionRequest, *, observation_grant: str | None = None
+    ) -> DecisionResponse:
         provider = BROWSER_ORIGINS.get(request.destination)
         if provider is None:
             return DecisionResponse(action="BLOCK", reason_code="destination_denied")
@@ -195,6 +197,7 @@ class BrowserQwenAnalysis:
                 fingerprint,
                 DecisionResponse(action="HOLD", reason_code=reason),
                 error_code=error,
+                observation_grant=observation_grant,
             )
         if self.tasks:
             return await self._save(
@@ -202,8 +205,11 @@ class BrowserQwenAnalysis:
                 fingerprint,
                 DecisionResponse(action="HOLD", reason_code="qwen_analysis_busy"),
                 error_code="analysis_busy",
+                observation_grant=observation_grant,
             )
-        task = asyncio.create_task(self._evaluate(request, rid, fingerprint, deadline))
+        task = asyncio.create_task(
+            self._evaluate(request, rid, fingerprint, deadline, observation_grant)
+        )
         self.tasks[rid] = (fingerprint, task)
         task.add_done_callback(lambda _: self.tasks.pop(rid, None))
         # Another connection may be waiting on the same id. Cancelling a browser fetch does
@@ -226,7 +232,12 @@ class BrowserQwenAnalysis:
         )
 
     async def _evaluate(
-        self, request: DecisionRequest, rid: UUID, fingerprint: str, deadline: float
+        self,
+        request: DecisionRequest,
+        rid: UUID,
+        fingerprint: str,
+        deadline: float,
+        observation_grant: str | None,
     ) -> DecisionResponse:
         started = perf_counter()
         evidence = {}
@@ -241,18 +252,17 @@ class BrowserQwenAnalysis:
                     response = DecisionResponse(
                         action="BLOCK", reason_code="qwen_sensitive_blocked"
                     )
-                elif (
-                    grade.recommended_grade is not SecurityGrade.O
-                    or grade.analysis_status != AnalysisStatus.SUCCESS
-                    or grade.review_required
-                ):
+                elif not can_review_classification(grade):
                     response = DecisionResponse(
                         action="HOLD", reason_code="qwen_classification_unresolved"
                     )
                 elif self.combined is None:
-                    response = DecisionResponse(
-                        action="HOLD", reason_code="qwen_combination_unverified"
+                    reason = (
+                        "qwen_combination_provider_missing"
+                        if grade.recommended_grade is None
+                        else "qwen_combination_unverified"
                     )
+                    response = DecisionResponse(action="HOLD", reason_code=reason)
                 else:
                     # A configured combined-information policy must confirm the exact body.
                     result = await self.combined.evaluate(
@@ -262,6 +272,7 @@ class BrowserQwenAnalysis:
                     evidence.update(
                         replacement_analysis=result.replacement_analysis,
                         replacement_classification=result.replacement_classification,
+                        reviewed_original_grade=result.reviewed_original_grade,
                         effective_grade=result.effective_grade,
                         replacement_effective_grade=result.replacement_effective_grade,
                         risk_analysis_ids=result.risk_analysis_ids,
@@ -288,6 +299,7 @@ class BrowserQwenAnalysis:
             fingerprint,
             response,
             processing_ms=int((perf_counter() - started) * 1000),
+            observation_grant=observation_grant,
             **evidence,
         )
 

@@ -4,7 +4,7 @@ import { classificationsFor, validEvidenceRange } from './classification';
 import { actions, actionKey, dateTime } from './format';
 import type { AnalysisRecord, RequestDetail, SourceSpan } from './types';
 
-export type RelatedRequest = (id:string, analysisId:string, fromAnalysis:string, spans:SourceSpan[])=>void;
+export type RelatedRequest = (id:string, analysisId:string|null, fromAnalysis:string|null, spans:SourceSpan[])=>void;
 
 function boundSpans(source:RiskSource, input:{input_id:string;text:string}, digest:string) {
   if(source.occurrence.input_id!==input.input_id || source.extent.asset.content_digest!==digest)return [];

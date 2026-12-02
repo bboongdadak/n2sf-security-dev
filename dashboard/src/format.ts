@@ -35,6 +35,9 @@ export const browserReasons: Record<string, string> = {
   server_allowed: '서버 판정에 따라 전송 요청', server_masked: '서버가 승인한 마스킹본으로 전송 요청',
   server_blocked: '서버 정책에 따른 차단', server_held: '전송 보류',
   server_unavailable: '서버 판정 확인 실패',
+  notice_send_requested: '승인된 차단 안내문을 AI에 전송 요청',
+  notice_not_allowed: '차단 안내문 그대로의 전송 승인 없음',
+  notice_unconfirmed: '입력창에서 차단 안내문 전송 조건 미확인',
   draft_changed: '초안 변경으로 전송 중단',
   composer_interrupted: '입력창 검사 중단',
 };
@@ -42,11 +45,13 @@ export const analysisLabels: Record<string, string> = { success: '분석 완료'
 export function policyReason(code: string) {
   switch (code) {
     case 'qwen_public_approved': return '원문의 O 등급 공개 승인과 팀 판정에서 결합 후 O 등급 및 전송 권한을 확인했습니다.';
+    case 'qwen_unclassified_reviewed': return '최초 분류는 미결정이었습니다. 후속 검사에서 원문과 결합 후 등급이 O이고 결합 위험이 없으며 외부 AI 전송 권한이 있어 전송을 허용했습니다.';
     case 'qwen_confidential': return '팀 분류기가 원문에서 C 등급 근거를 확인해 전송을 차단했습니다.';
     case 'qwen_sensitive_blocked': return '팀 분류기가 원문에서 S 등급 근거를 확인해 전송을 차단했습니다.';
-    case 'qwen_combination_masked': return '공개 승인된 원문이 정보 결합으로 S가 되어 해당 구간을 가렸습니다. 마스킹본의 O 등급을 재확인해 전송을 승인했습니다.';
+    case 'qwen_combination_masked': return '정보 결합으로 S가 된 구간을 가렸습니다. 마스킹본의 O 등급을 재확인해 전송을 승인했습니다.';
     case 'qwen_combination_blocked': return '정보 결합 후 보안등급이 외부 AI 전송 기준을 초과합니다.';
     case 'qwen_combination_unverified': return '팀 서버에서 현재 요청의 전송 권한과 결합 후 등급을 확인하는 데 필요한 근거를 받지 못했습니다.';
+    case 'qwen_combination_provider_missing': return '이 서비스의 정보결합 검사 담당 모듈이 연결되지 않아 후속 검사를 진행할 수 없습니다.';
     case 'qwen_permission_denied': return '이 요청에 외부 AI 전송 권한이 없습니다.';
     case 'qwen_classification_unresolved': return '팀 분류 결과에서 원문을 전송할 근거를 확인할 수 없습니다.';
     case 'qwen_mask_unverified': return '마스킹본의 재검사를 통과하지 못해 전송을 보류했습니다.';
@@ -62,6 +67,8 @@ export function policyReason(code: string) {
     case 'fixture_unrecognized': return '예문 규칙에서 공개 승인을 확인할 수 없습니다.';
     case 'review_required': return '전송 전에 정책 검토가 필요합니다.';
     case 'synthetic_authorized_transfer': return '시연 정책이 이 자료의 전송을 승인했습니다.';
+    case 'replacement_approved': return '마스킹본이 재검사를 통과해 전송을 승인했습니다.';
+    case 'replacement_still_sensitive': return '마스킹한 문장에 민감한 정보가 남아 전송을 보류했습니다.';
     case 'mask_attempt_limit_reached': return '이 요청의 마스킹 시도 한도에 도달했습니다.';
     case 'mask_attempt_store_unavailable': return '마스킹 시도 횟수를 확인할 수 없습니다.';
     default: return code;

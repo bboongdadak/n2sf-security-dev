@@ -6,7 +6,7 @@ import { QwenAnalysisSection } from './QwenAnalysisSection';
 import { classificationsFor } from './classification';
 import { actions, actionKey, analysisLabels, dateTime, outcomeKey, outcomes, policyReason, shortId, spanText } from './format';
 import { analysisLabel, bodiesFor, bodyLabel } from './difc';
-import { DecisionComparison } from './DecisionComparison';
+import { DecisionComparison, NoticeFlow } from './DecisionComparison';
 import { CombinationGraph, MarkedText, recordedSpans } from './CombinationGraph';
 import type { RelatedRequest } from './CombinationGraph';
 import { assessmentsFor } from './risk';
@@ -109,21 +109,25 @@ function DecisionDetails({ decision, analyses, onSelectAnalysis }: {
   </div>;
 }
 
-export function FlowView({ detail, onSelectAnalysis }: { detail: RequestDetail; onSelectAnalysis: (id: string) => void }) {
+export function FlowView({ detail, onSelectAnalysis, onOpenRequest }: {
+  detail: RequestDetail;
+  onSelectAnalysis: (id: string) => void;
+  onOpenRequest: (id: string) => void;
+}) {
   const lastEvent=detail.transmission_events.at(-1);
   const transport=lastEvent?outcomeKey(lastEvent.outcome):detail.browser_observations?.length||detail.browser_decision?'BROWSER_ONLY':'PENDING';
   const riskRecord=detail.analyses.find(r=>['potential','confirmed'].includes(assessmentsFor(r)[0]?.risk??''));
   const analysis=detail.qwen_analysis ?? detail.gemini_analysis;
   const review=analysis?.combination_review;
   const qwenRisk=detail.server_decision?.reason_code==='qwen_combination_blocked'
-    || (analysis?.classification?.recommended_grade==='O' && ['C','S'].includes(review?.effective_grade??''));
+    || ((review?.reviewed_original_grade ?? analysis?.classification?.recommended_grade)==='O' && ['C','S'].includes(review?.effective_grade??''));
   const riskLink=(riskRecord||qwenRisk)&&<div className="risk-shortcut"><strong>정보결합 위험</strong><button className="text-button" onClick={()=>onSelectAnalysis(riskRecord?.analysis_id??'')}>근거 보기</button></div>;
   const observed=<section className="actual-outcome"><span>실제 전송 관측</span><strong>{outcomes[transport].label}</strong><small>{outcomes[transport].description}</small></section>;
   const auditEvidence=<details className="flow-evidence"><summary>분석 기록 요약</summary><QwenAnalysisSection detail={detail}/><RiskSection records={detail.analyses} decisions={detail.decisions} serverSource={detail.server_decision?.source}/></details>;
   const hasBrowserOrServer = !!(detail.server_decision || detail.browser_decision || detail.browser_observations?.length || detail.decisions.length);
   if (hasBrowserOrServer && !detail.analyses.length && !detail.decisions.length && !detail.transmission_events.length
       && !detail.exposure.confirmed && !detail.exposure.uncertain && !detail.exposure.issues.length) {
-    return <div className="flow-view"><DecisionComparison detail={detail} />
+    return <div className="flow-view"><NoticeFlow detail={detail} onOpenRequest={onOpenRequest} /><DecisionComparison detail={detail} />
       {observed}{riskLink}{auditEvidence}<div className="detail-footnote"><Icon name="activity" size={17} />
       <span>외부 서비스의 수신 여부를 확인할 전송 기록이 없습니다.</span></div></div>;
   }
@@ -157,7 +161,7 @@ export function FlowView({ detail, onSelectAnalysis }: { detail: RequestDetail; 
     ...detail.transmission_events.map(item => ({ id: item.event_id, time: item.observed_at, title: outcomes[outcomeKey(item.outcome)].label, description: `${outcomes[outcomeKey(item.outcome)].description}${item.upstream_status ? ` HTTP ${item.upstream_status}` : ''}`, icon: 'activity' as const, tone: outcomes[outcomeKey(item.outcome)].tone })),
   ];
   // Logical stage order is kept because ingestion and observation timestamps can differ.
-  return <div className="flow-view">{hasBrowserOrServer && <DecisionComparison detail={detail} />}{observed}{riskLink}<div className="exposure-summary"><div><span>확인된 전달 이력</span><strong>{detail.exposure.confirmed}<small>건</small></strong></div><div><span>노출 여부 불확실</span><strong className={detail.exposure.uncertain ? 'text-amber' : ''}>{detail.exposure.uncertain}<small>건</small></strong></div></div>
+  return <div className="flow-view"><NoticeFlow detail={detail} onOpenRequest={onOpenRequest} />{hasBrowserOrServer && <DecisionComparison detail={detail} />}{observed}{riskLink}<div className="exposure-summary"><div><span>확인된 전달 이력</span><strong>{detail.exposure.confirmed}<small>건</small></strong></div><div><span>노출 여부 불확실</span><strong className={detail.exposure.uncertain ? 'text-amber' : ''}>{detail.exposure.uncertain}<small>건</small></strong></div></div>
     {detail.exposure.issues.length > 0 && <div className="coverage-note"><Icon name="alert" size={18} /><div><strong>누적 이력에 검사 공백이 있습니다</strong><p>{detail.exposure.issues.map(issue => issueLabels[issue] || issue).join(' · ')}</p></div></div>}
     {auditEvidence}
     <section className="timeline-section">
@@ -216,12 +220,12 @@ export function DetailDialog({ requestId, onClose, revision, initialAnalysis, in
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <dialog className="detail-dialog" ref={dialog} aria-labelledby="detail-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div className="detail-sheet"><header className="detail-header"><div><button className="text-button" onClick={onBack??onClose}>{onBack?'위험 요청으로':'목록'}</button><h2 id="detail-title">요청 상세</h2><p className="mono">{current?.request.request_id ?? requestId}</p></div><div className="detail-header-tools">{current&&<input type="date" aria-label="상세 화면에서 로그 날짜 변경" value={new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date(current.request.created_at))} onChange={e=>{if(e.target.value)onDay(e.target.value)}}/>}<button className="icon-button" disabled={detail.loading} onClick={() => setRetry(value => value + 1)} aria-label="요청 상세 새로고침"><Icon name="refresh" size={18} /></button><button className="icon-button close-detail" onClick={onClose} aria-label="요청 상세 닫기"><Icon name="close" size={22} /></button></div></header>
+  return <dialog className="detail-dialog" ref={dialog} aria-labelledby="detail-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div className="detail-sheet"><header className="detail-header"><div><button className="text-button" onClick={onBack??onClose}>{onBack?'이전 요청으로':'목록'}</button><h2 id="detail-title">요청 상세</h2><p className="mono">{current?.request.request_id ?? requestId}</p></div><div className="detail-header-tools">{current&&<input type="date" aria-label="상세 화면에서 로그 날짜 변경" value={new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date(current.request.created_at))} onChange={e=>{if(e.target.value)onDay(e.target.value)}}/>}<button className="icon-button" disabled={detail.loading} onClick={() => setRetry(value => value + 1)} aria-label="요청 상세 새로고침"><Icon name="refresh" size={18} /></button><button className="icon-button close-detail" onClick={onClose} aria-label="요청 상세 닫기"><Icon name="close" size={22} /></button></div></header>
     {detail.loading && !current ? <div className="table-loading" role="status">요청의 처리 기록을 불러오는 중입니다.</div> : detail.error ? <div className="detail-padding"><ErrorPanel message={detail.error} retry={() => setRetry(value => value + 1)} /></div> : current && <>
       <div className="detail-meta"><div><span>사용자</span><strong>{current.request.principal_id || '미확인'}</strong></div><div><span>목적지</span><strong>{destination || '미확인'}</strong></div><div><span>요청 시각</span><strong>{dateTime(current.request.created_at, true)}</strong></div><div><span>수신 범위</span><strong>{current.request.recipient_scope_id || '미확인'}</strong></div></div>
       <div className="detail-tabs" role="tablist" aria-label="요청 상세 항목">{([{ key: 'flow', label: '처리 흐름' }, { key: 'analysis', label: '분석 결과' }, { key: 'json', label: '원본 JSON' }] as const).map(item => <button role="tab" aria-selected={tab === item.key} aria-controls={`panel-${item.key}`} id={`tab-${item.key}`} key={item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       <div className="detail-content" role="tabpanel" aria-labelledby={`tab-${tab}`} id={`panel-${tab}`}>
-        {tab === 'flow' && <FlowView detail={current} onSelectAnalysis={openAnalysis} />}
+        {tab === 'flow' && <FlowView detail={current} onSelectAnalysis={openAnalysis} onOpenRequest={id => onRelated(id, null, null, [])} />}
         {tab === 'analysis' && <QwenAnalysisSection detail={current} />}
         {tab === 'analysis' && (selectedAnalysis ? <>
           <label className="analysis-selector" htmlFor="analysis-record"><span>분석 기록</span>

@@ -1,10 +1,9 @@
 // This module runs in the isolated world of the selected top-level chat site.
-globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible, locateArea, show, clearNotice, showBlock, requestDecision, report}) {
+globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, hasAttachment, visible, locateArea, requestDecision, report, showResult}) {
   let pending = null;
   let replay = null;
   const unconfirmedEditors = new WeakSet();
   const unconfirmedAreas = new WeakSet();
-  const held = 'N2SF · 채팅창에서 마스킹 반영을 확인할 수 없어 전송을 보류했습니다.';
 
   function cancel(reason = 'composer_interrupted') {
     // A site can move focus or navigate inside the approved click handler itself.
@@ -20,6 +19,7 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
   function sameEditor(job) {
     const {area, editor} = job;
     if (pending !== job || !enabled() || location.href !== job.url ||
+        (job.noticeExpiresAt !== undefined && Date.now() >= job.noticeExpiresAt) ||
         !area.isConnected || !editor.isConnected || area.querySelector('input[type="password"]')) {
       return false;
     }
@@ -188,21 +188,24 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
   }
 
   async function start(event, area, editor, original) {
-    // A script can call requestSubmit() during user activation from an unrelated control.
-    // Only a completed click on the recognized send button or Enter in the editor commits.
-    if (event.type !== 'submit' && event.type !== 'click' && event.type !== 'keydown') return;
-    if (event.type === 'submit' || !event.isTrusted || !navigator.userActivation.isActive) {
-      show('N2SF · 채팅창에서 직접 보내기를 누르세요.');
-      return;
-    }
     let decisionRequestId;
+    let verdict;
+    let originalDecisionRequestId;
     let reported = false;
+    let noticeTimer;
     const job = {
       area, editor, url: location.href, events: new AbortController(), editing: false,
       record(reason) {
         if (reported) return;
         reported = true;
-        report(event, reason, decisionRequestId);
+        report(event, reason, decisionRequestId, originalDecisionRequestId);
+        if (!originalDecisionRequestId && enabled()) {
+          try {
+            showResult(area, verdict, reason, job.url);
+          } catch {
+            // A provider may unmount its timeline mid-click. Presentation cannot change enforcement.
+          }
+        }
       },
     };
     pending = job;
@@ -217,10 +220,7 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
       }
       const options = {signal: job.events.signal};
       const interrupt = reason => {
-        if (reported || pending !== job || !cancel(reason)) return;
-        show(reason === 'draft_changed'
-          ? 'N2SF · 검사 중 초안이 수정되어 전송을 보류했습니다.'
-          : 'N2SF · 검사 중 대화 페이지가 바뀌어 전송을 보류했습니다.');
+        if (!reported && pending === job) cancel(reason);
       };
       const onComposerChange = () => interrupt('composer_interrupted');
       const onDraftChange = () => { if (!job.editing) interrupt('draft_changed'); };
@@ -234,9 +234,9 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
       editor.focus({preventScroll: true});
       if (!ownsDraft(job, original)) throw new Error('draft_changed');
       decisionRequestId = crypto.randomUUID();
-      clearNotice();
       const result = await requestDecision(decisionRequestId, original, job.events.signal);
       if (pending !== job) return;
+      verdict = result;
       if (sameEditor(job)) {
         const currentText = plainText(editor, area);
         if (typeof currentText === 'string' && currentText !== original) {
@@ -245,26 +245,46 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
         }
       }
       const sendButton = readyButton(area);
+      if (sameEditor(job) && hasAttachment(area)) {
+        job.record(result.action === 'BLOCK' ? result.auditReason : 'composer_interrupted');
+        return;
+      }
       if (!matchesDraft(job, original) || !sendButton) {
         throw new Error('draft_changed');
       }
       if (result.action === 'BLOCK') {
         job.record(result.auditReason);
-        clearNotice();
-        showBlock(area, result.explanation);
-        return;
-      }
-      if (result.action === 'HOLD') {
-        show(result.notice);
+        if (!result.publicNotice || !matchesDraft(job, original) ||
+            unconfirmedEditors.has(editor) || unconfirmedAreas.has(area)) return;
+        // The original decision is final. All subsequent outcomes, including a
+        // draft change during this await, belong to the new notice request.
+        originalDecisionRequestId = decisionRequestId;
+        decisionRequestId = crypto.randomUUID();
+        reported = false;
+        replacement = result.publicNotice;
+        const noticeVerdict = await requestDecision(decisionRequestId, replacement, job.events.signal);
+        if (pending !== job) return;
+        if (!sameEditor(job)) return job.record('composer_interrupted');
+        if (hasAttachment(area)) return job.record('unsupported_input');
+        if (!matchesDraft(job, original)) return job.record('draft_changed');
+        if (noticeVerdict.action !== 'ALLOW') {
+          return job.record(noticeVerdict.action === 'MASK' ? 'notice_not_allowed' : noticeVerdict.auditReason);
+        }
+        // A background composer may take time to become editable again. A
+        // one-shot automatic follow-up must use its original approval window.
+        job.noticeExpiresAt = noticeVerdict.expiresAt;
+        const remaining = job.noticeExpiresAt - Date.now();
+        if (remaining <= 0) return job.record('notice_unconfirmed');
+        noticeTimer = setTimeout(() => {
+          if (pending === job) cancel('notice_unconfirmed');
+        }, remaining);
+      } else if (result.action === 'HOLD') {
         return job.record(result.auditReason);
-      }
-      if (result.action === 'ALLOW') {
+      } else if (result.action === 'ALLOW') {
         if (unconfirmedEditors.has(editor) || unconfirmedAreas.has(area)) throw new Error('draft_unconfirmed');
         if (!sendApproved(job, original, sendButton)) throw new Error('send_not_confirmed');
-        show('N2SF · 판정 서버가 허용한 문장의 전송을 요청했습니다.');
         return job.record('server_allowed');
-      }
-      replacement = result.replacement;
+      } else replacement = result.replacement;
       await runMaskStep(job, original, true, () => {
         // Mark uncertainty before beforeinput handlers can change the visible draft.
         unconfirmedEditors.add(editor);
@@ -280,12 +300,15 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
         if (!sendApproved(job, replacement, button)) throw new Error('send_not_confirmed');
         unconfirmedEditors.delete(editor);
         unconfirmedAreas.delete(area);
-        clearNotice();
-        job.record('server_masked');
+        job.record(originalDecisionRequestId ? 'notice_send_requested' : 'server_masked');
       });
     } catch {
-      // Once an outcome has been recorded, a presentation failure cannot change it.
       if (pending !== job || reported) return;
+      // An approved notice is optional. Never restore the blocked draft or
+      // insert a fallback into a partially edited or replaced composer.
+      if (originalDecisionRequestId) {
+        return job.record(sameEditor(job) && hasAttachment(area) ? 'unsupported_input' : 'notice_unconfirmed');
+      }
       // If a model ignored the clear, leave a masked draft only while it is still
       // our empty edit. Never overwrite intervening user input or retry a rejected insert.
       try {
@@ -296,12 +319,11 @@ globalThis.createN2sfMaskSender = function ({layout, enabled, plainText, visible
         // A page can dispose its editor while the masked preview is being applied.
       }
       if (!cleared && !unconfirmedEditors.has(editor)) {
-        show('N2SF · 요청 당시의 입력창과 전송 상태를 확인할 수 없어 전송을 보류했습니다.');
         return job.record('composer_interrupted');
       }
-      show(held);
       return job.record('mask_unconfirmed');
     } finally {
+      clearTimeout(noticeTimer);
       if (pending === job) {
         pending = null;
         job.events.abort();

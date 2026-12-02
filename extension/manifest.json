@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "N2SF 정보흐름 보호",
-  "version": "0.3.5",
+  "version": "0.6.11",
   "description": "보호를 켜면 ChatGPT·Claude·Gemini에서 보내기 전에 이 PC의 서버에 판정을 요청합니다.",
   "minimum_chrome_version": "102",
   "permissions": ["proxy", "storage", "alarms"],
@@ -17,8 +17,8 @@
     },
     {
       "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"],
-      "css": ["src/provider-block.css"],
-      "js": ["src/provider-block.js", "src/provider-mask.js", "src/provider-guard.js"],
+      "css": ["src/chat-result.css"],
+      "js": ["src/chat-result.js", "src/provider-mask.js", "src/provider-guard.js"],
       "run_at": "document_start"
     }
   ],

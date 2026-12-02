@@ -5,6 +5,7 @@ approvals or replace InMemoryEvidenceStore's reservations and snapshot tokens.
 """
 
 import hashlib
+import hmac
 import json
 import re
 from collections import defaultdict
@@ -25,6 +26,7 @@ from security_engine.api.admin_models import (
     RiskAssessmentIngest,
     TransmissionIngest,
 )
+from security_engine.api.admin_policy import can_review_classification
 from security_engine.core.models import AnalysisResult, InputDirection, PendingExposure, ScopeKey
 from security_engine.engines.aggregation.risk.ledger import pending_content_digest
 from security_engine.engines.aggregation.risk.models import RiskAssessmentResult
@@ -38,6 +40,8 @@ from security_engine.storage.admin_db import (
     AdminBase,
     AnalysisRecord,
     BrowserDecisionLink,
+    BrowserNoticeLink,
+    BrowserObservationGrant,
     BrowserObservationRecord,
     BrowserServerDecision,
     ClassificationRecord,
@@ -63,6 +67,10 @@ class AuditConflict(ValueError):
 
 class AuditNotFound(ValueError):
     """A referenced record does not exist."""
+
+
+class InvalidObservationGrant(ValueError):
+    """The extension has no current grant for this decision and provider."""
 
 
 def text_digest(value: str) -> str:
@@ -105,13 +113,13 @@ def _fingerprint(value) -> str:
     return text_digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 
 
-def _iso(value: datetime) -> str:
+def _utc(value: datetime) -> datetime:
     # SQLite returns naive UTC values; PostgreSQL may return its session timezone.
-    return (
-        value.replace(tzinfo=UTC).isoformat()
-        if value.tzinfo is None
-        else value.astimezone(UTC).isoformat()
-    )
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _iso(value: datetime) -> str:
+    return _utc(value).isoformat()
 
 
 _GEMINI_LEASE = timedelta(minutes=5)
@@ -168,6 +176,8 @@ class AdminStore:
         self._browser_schema_ready = False
         self._difc_schema_ready = False
         self._correlation_schema_ready = False
+        self._grant_schema_ready = False
+        self._notice_schema_ready = False
         self._not_forwarded_schema_ready = False
         self._risk_schema_ready = False
         self._gemini_schema_ready = False
@@ -181,6 +191,8 @@ class AdminStore:
         self._browser_schema_ready = True
         self._difc_schema_ready = True
         self._correlation_schema_ready = True
+        self._grant_schema_ready = True
+        self._notice_schema_ready = True
         self._not_forwarded_schema_ready = True
         self._risk_schema_ready = True
         self._gemini_schema_ready = True
@@ -223,6 +235,54 @@ class AdminStore:
                 BrowserServerDecision.__tablename__
             )
         return self._correlation_schema_ready
+
+    def _has_grant_schema(self, session: Session) -> bool:
+        if not self._grant_schema_ready:
+            self._grant_schema_ready = inspect(session.connection()).has_table(
+                BrowserObservationGrant.__tablename__
+            )
+        return self._grant_schema_ready
+
+    def _has_notice_schema(self, session: Session) -> bool:
+        if not self._notice_schema_ready:
+            self._notice_schema_ready = inspect(session.connection()).has_table(
+                BrowserNoticeLink.__tablename__
+            )
+        return self._notice_schema_ready
+
+    def _add_observation_grant(self, session: Session, rid: str, digest: str | None) -> None:
+        if digest is not None and self._has_grant_schema(session):
+            session.flush()
+            session.add(BrowserObservationGrant(decision_request_id=rid, digest=digest))
+
+    def observation_receipt_grades(self, request_id: str, digest: str) -> dict[str, str] | None:
+        """Return optional display grades only to the holder of this decision's new grant."""
+        with self.sessions() as session:
+            if not self._has_grant_schema(session):
+                return None
+            rid = str(admin_request_id(request_id))
+            grant = session.get(BrowserObservationGrant, rid)
+            if grant is None or not hmac.compare_digest(grant.digest, digest):
+                return None
+            if not self._has_gemini_schema(session):
+                return {}
+            evidence = GeminiAnalysisRecord.evidence
+            review = evidence["combination_review"]
+            row = (
+                session.execute(
+                    select(
+                        func.coalesce(
+                            review["reviewed_original_grade"].as_string(),
+                            evidence["classification"]["recommended_grade"].as_string(),
+                        ).label("original"),
+                        review["effective_grade"].as_string().label("effective"),
+                        review["replacement_effective_grade"].as_string().label("replacement"),
+                    ).where(GeminiAnalysisRecord.request_id == rid)
+                )
+                .mappings()
+                .first()
+            )
+            return {key: value for key, value in (row or {}).items() if value in ("C", "S", "O")}
 
     def _has_not_forwarded_schema(self, session: Session) -> bool:
         if not self._not_forwarded_schema_ready:
@@ -1001,10 +1061,12 @@ class AdminStore:
         replacement_classification: ClassificationResult | None = None,
         replacement_error_code: str | None = None,
         processing_ms: int | None = None,
+        reviewed_original_grade: str | None = None,
         effective_grade: str | None = None,
         replacement_effective_grade: str | None = None,
         risk_analysis_ids: tuple[str, ...] = (),
         mask_spans: tuple[tuple[int, int], ...] = (),
+        observation_grant: str | None = None,
     ) -> DecisionResponse:
         """Commit the destination-bound Qwen decision and its redacted evidence atomically."""
         if provider not in BROWSER_PROVIDERS:
@@ -1053,15 +1115,21 @@ class AdminStore:
                 evidence = self._qwen_evidence(
                     rid, prompt_digest, analysis, classification, provider
                 )
+                if response.action in ("ALLOW", "MASK"):
+                    confirmed_original = reviewed_original_grade or classification.recommended_grade
+                    if confirmed_original != "O" or not can_review_classification(classification):
+                        raise AuditConflict("unsupported_gemini_verdict")
                 if response.action == "ALLOW" and (
-                    classification.recommended_grade != "O"
-                    or classification.review_required
-                    or effective_grade != "O"
-                    or not risk_analysis_ids
+                    effective_grade != "O"
+                    or len(risk_analysis_ids) != 1
+                    or (response.reason_code == "qwen_unclassified_reviewed")
+                    != (classification.recommended_grade is None)
                 ):
                     raise AuditConflict("unsupported_gemini_verdict")
             if (
-                effective_grade not in (None, "C", "S", "O")
+                reviewed_original_grade not in (None, "C", "S", "O")
+                or (reviewed_original_grade is not None and not risk_analysis_ids)
+                or effective_grade not in (None, "C", "S", "O")
                 or replacement_effective_grade not in (None, "C", "S", "O")
                 or len(risk_analysis_ids) > 2
                 or len(set(risk_analysis_ids)) != len(risk_analysis_ids)
@@ -1090,6 +1158,10 @@ class AdminStore:
                     "risk_analysis_ids": list(risk_analysis_ids),
                     "mask_spans": [list(span) for span in mask_spans],
                 }
+                if reviewed_original_grade is not None:
+                    evidence["combination_review"]["reviewed_original_grade"] = (
+                        reviewed_original_grade
+                    )
             reviewed_mask = None
             if mask_spans:
                 if analysis is None:
@@ -1136,15 +1208,11 @@ class AdminStore:
                     "error_code": None,
                 }
             if response.action == "MASK" and (
-                classification is None
-                or classification.recommended_grade != "O"
-                or classification.review_required
-                or effective_grade != "S"
+                effective_grade != "S"
                 or replacement_effective_grade != "O"
                 or len(risk_analysis_ids) != 2
                 or replacement_classification is None
-                or replacement_classification.analysis_status != "success"
-                or replacement_classification.recommended_grade in {"S", "C"}
+                or not can_review_classification(replacement_classification)
                 or reviewed_mask != response.masked_prompt
             ):
                 raise AuditConflict("unsupported_gemini_verdict")
@@ -1173,6 +1241,7 @@ class AdminStore:
                     evidence=evidence,
                 )
             )
+            self._add_observation_grant(session, rid, observation_grant)
         return response
 
     def fail_gemini_analysis(self, request_id: UUID | str, token: str, reason: str) -> None:
@@ -1223,6 +1292,7 @@ class AdminStore:
         reason_code: str,
         policy_id: str,
         request_fingerprint: str,
+        observation_grant: str | None = None,
     ) -> dict:
         """Record a synthetic fixture verdict, independently of the extension's observation."""
         if (
@@ -1258,14 +1328,39 @@ class AdminStore:
                     created_at=datetime.now(UTC),
                 )
             )
+            self._add_observation_grant(session, rid, observation_grant)
         return {"id": rid, "created": True}
 
-    def ingest_browser_observation(self, record: BrowserObservation) -> dict:
+    def ingest_browser_observation(
+        self, record: BrowserObservation, *, grant_digest: str | None = None
+    ) -> dict:
         identifier = str(record.request_id)
         decision_request_id = (
             str(record.decision_request_id) if record.decision_request_id else None
         )
+        original_id = (
+            str(record.original_decision_request_id)
+            if record.original_decision_request_id
+            else None
+        )
         with self.sessions.begin() as session:
+            if grant_digest is not None:
+                if not decision_request_id or not self._has_grant_schema(session):
+                    raise InvalidObservationGrant
+                self._lock(session, "browser-observation-grant", decision_request_id)
+                grant = session.get(BrowserObservationGrant, decision_request_id)
+                decision = session.get(BrowserServerDecision, decision_request_id)
+                if (
+                    grant is None
+                    or not hmac.compare_digest(grant.digest, grant_digest)
+                    or decision is None
+                    or decision.provider != record.provider
+                    or _utc(decision.created_at) + timedelta(days=7) <= datetime.now(UTC)
+                ):
+                    raise InvalidObservationGrant
+                if grant.observation_id not in (None, identifier):
+                    raise AuditConflict("observation_already_reported")
+                grant.observation_id = identifier
             self._lock(session, "request", identifier)
             correlation_schema = self._has_correlation_schema(session)
             if (
@@ -1277,16 +1372,25 @@ class AdminStore:
             existing = session.get(BrowserObservationRecord, identifier)
             if existing:
                 link = session.get(BrowserDecisionLink, identifier) if correlation_schema else None
+                original = None
+                if self._has_notice_schema(session):
+                    original = session.scalar(
+                        select(BrowserNoticeLink.original_decision_request_id).where(
+                            BrowserNoticeLink.notice_observation_id == identifier
+                        )
+                    )
                 if (
                     existing.provider,
                     existing.reason,
                     _iso(existing.observed_at),
                     link.decision_request_id if link else None,
+                    original,
                 ) != (
                     record.provider,
                     record.reason,
                     _iso(record.observed_at),
                     decision_request_id,
+                    original_id,
                 ):
                     raise AuditConflict("identifier_content_conflict")
                 return {"id": identifier, "created": False}
@@ -1306,7 +1410,43 @@ class AdminStore:
                         observation_id=identifier, decision_request_id=decision_request_id
                     )
                 )
+                if original_id:
+                    self._record_notice_link(
+                        session, original_id, decision_request_id, identifier, record.provider
+                    )
         return {"id": identifier, "created": True}
+
+    def _record_notice_link(
+        self, session: Session, original_id: str, notice_id: str, observation_id: str, provider: str
+    ) -> None:
+        if not self._has_notice_schema(session):
+            raise AuditConflict("browser_notice_schema_upgrade_required")
+        pair = sorted((original_id, notice_id))
+        for rid in pair:
+            self._lock(session, "browser-notice-pair", rid)
+        original = session.get(BrowserServerDecision, original_id)
+        notice = session.get(BrowserServerDecision, notice_id)
+        if original and (original.action != "BLOCK" or original.provider != provider):
+            raise AuditConflict("invalid_notice_original")
+        if notice and notice.provider != provider:
+            raise AuditConflict("invalid_notice_destination")
+        already_used = session.scalar(
+            select(BrowserNoticeLink).where(
+                or_(
+                    BrowserNoticeLink.original_decision_request_id.in_(pair),
+                    BrowserNoticeLink.notice_decision_request_id.in_(pair),
+                )
+            )
+        )
+        if already_used:
+            raise AuditConflict("browser_notice_pair_conflict")
+        session.add(
+            BrowserNoticeLink(
+                original_decision_request_id=original_id,
+                notice_decision_request_id=notice_id,
+                notice_observation_id=observation_id,
+            )
+        )
 
     @staticmethod
     def _base_summary_query(has_receipt_events: bool):
@@ -1646,7 +1786,10 @@ class AdminStore:
                     row["source"] in _QWEN_SOURCES
                     and (
                         row["reason_code"] == "qwen_combination_blocked"
-                        or (row["original_grade"] == "O" and row["effective_grade"] in ("C", "S"))
+                        or (
+                            row["original_grade"] in (None, "O")
+                            and row["effective_grade"] in ("C", "S")
+                        )
                     )
                 ),
             }
@@ -1877,6 +2020,60 @@ class AdminStore:
             "source": "administrative_audit",
         }
 
+    def _notice_flow(self, session: Session, rid: str, provider: str) -> dict | None:
+        if not self._has_notice_schema(session):
+            return None
+        pair = session.scalar(
+            select(BrowserNoticeLink).where(
+                or_(
+                    BrowserNoticeLink.original_decision_request_id == rid,
+                    BrowserNoticeLink.notice_decision_request_id == rid,
+                )
+            )
+        )
+        if pair is None:
+            return None
+        original = session.get(BrowserServerDecision, pair.original_decision_request_id)
+        notice = session.get(BrowserServerDecision, pair.notice_decision_request_id)
+        applied_notice = session.get(BrowserObservationRecord, pair.notice_observation_id)
+        # A queued browser observation may arrive before a server receipt. Never
+        # project another provider's record or manufacture a missing decision.
+        if (
+            original is None
+            or original.action != "BLOCK"
+            or original.provider != provider
+            or applied_notice.provider != provider
+            or (notice and notice.provider != provider)
+        ):
+            return None
+        applied_original = session.scalar(
+            select(BrowserObservationRecord)
+            .join(BrowserDecisionLink)
+            .where(
+                BrowserDecisionLink.decision_request_id == original.request_id,
+                BrowserObservationRecord.provider == provider,
+            )
+            .order_by(
+                BrowserObservationRecord.observed_at.desc(),
+                BrowserObservationRecord.request_id.desc(),
+            )
+            .limit(1)
+        )
+
+        def stage(request_id, server, applied):
+            return {
+                "request_id": request_id,
+                "server_action": server.action if server else None,
+                "server_reason": server.reason_code if server else None,
+                "browser_action": applied.action if applied else None,
+                "browser_reason": applied.reason if applied else None,
+            }
+
+        return {
+            "original": stage(original.request_id, original, applied_original),
+            "notice": stage(pair.notice_decision_request_id, notice, applied_notice),
+        }
+
     def detail(self, request_id: UUID | str) -> dict:
         identifier = str(request_id)
         with self.sessions() as session:
@@ -1896,6 +2093,19 @@ class AdminStore:
                     server = session.get(BrowserServerDecision, identifier)
             request = session.get(RequestRecord, identifier)
             receipt = session.get(DifcDecisionRecord, identifier)
+            if not any((request, receipt, server, observation)) and self._has_notice_schema(
+                session
+            ):
+                # A notice may have only a browser receipt. Accept its decision UUID
+                # as an alias only after checking every canonical source of requests.
+                observation = session.scalar(
+                    select(BrowserObservationRecord)
+                    .join(BrowserNoticeLink)
+                    .where(BrowserNoticeLink.notice_decision_request_id == identifier)
+                )
+                if observation:
+                    decision_request_id = identifier
+                    identifier = observation.request_id
             observed = []
             server_decision = None
             if server:
@@ -1945,6 +2155,13 @@ class AdminStore:
                 qwen_analysis = self._gemini_analysis_detail(session, identifier)
             browser_evidence = {
                 "server_decision": server_decision,
+                "notice_flow": self._notice_flow(
+                    session,
+                    decision_request_id,
+                    server.provider if server else observation.provider,
+                )
+                if decision_request_id and (server or observation)
+                else None,
                 "qwen_analysis": qwen_analysis,
                 "gemini_analysis": qwen_analysis
                 if server and server.provider == "gemini.google.com"

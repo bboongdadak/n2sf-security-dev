@@ -1,4 +1,4 @@
-[data-n2sf-block-notice] {
+[data-n2sf-result] {
   box-sizing: border-box;
   width: min(100%, 48rem);
   margin: 0.85rem auto;
@@ -11,10 +11,14 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
-[data-n2sf-block-notice] > strong {
+[data-n2sf-result] > strong {
   display: block;
   font-weight: 650;
 }
-[data-n2sf-block-notice] > p {
+[data-n2sf-result] > p {
   margin: 0.25rem 0 0;
 }
+
+[data-n2sf-result="sent"] { border-color:#348068; background:rgba(52,128,104,.09); }
+[data-n2sf-result="held"] { border-color:#ae8024; background:rgba(174,128,36,.09); }
+[data-n2sf-result] > small { display:block; margin-top:.25rem; font-size:.8rem; }

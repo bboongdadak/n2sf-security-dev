@@ -1,6 +1,42 @@
 import { Badge } from './App';
 import { browserReasons, dateTime, isQwenSource, policyReason, qwenPolicyLabel } from './format';
-import type { RequestDetail } from './types';
+import type { NoticeFlowStep, RequestDetail } from './types';
+
+export function NoticeFlow({ detail, onOpenRequest }: {
+  detail: RequestDetail;
+  onOpenRequest: (id: string) => void;
+}) {
+  const flow = detail.notice_flow;
+  if (!flow) return null;
+  const currentId = detail.server_decision?.request_id
+    ?? detail.browser_observations?.find(item => item.decision_request_id)?.decision_request_id
+    ?? detail.request.request_id;
+  const steps: [string, NoticeFlowStep][] = [['원문', flow.original], ['차단 안내문', flow.notice]];
+  const noticeStopped = (flow.notice.browser_action === 'BLOCK' || flow.notice.browser_action === 'HOLD')
+    && ['server_blocked', 'server_held', 'notice_not_allowed'].includes(flow.notice.browser_reason ?? '');
+  return <section className="notice-flow" aria-label="원문과 차단 안내문">
+    <h3>원문과 차단 안내문</h3>
+    {flow.original.browser_action === 'BLOCK' && noticeStopped &&
+      <p>확장이 원문을 차단했고 안내문도 보내지 않았습니다.</p>}
+    <div className="decision-comparison">{steps.map(([label, step]) =>
+      <div key={step.request_id} className="decision-stage">
+        <h4>{label}{step.request_id === currentId && <small>현재 요청</small>}</h4>
+        <dl>
+          <dt>서버 판정</dt><dd>
+            {step.server_action ? <Badge action={step.server_action} /> : '기록 미수신'}
+            {step.server_reason && <div>{policyReason(step.server_reason)}</div>}
+          </dd>
+          <dt>확장 처리</dt><dd>
+            {step.browser_action ? <Badge action={step.browser_action} /> : '기록 미수신'}
+            {step.browser_reason && <div>{browserReasons[step.browser_reason] ?? step.browser_reason}</div>}
+          </dd>
+          <dt>요청 ID</dt><dd><code>{step.request_id}</code></dd>
+        </dl>
+        {step.request_id !== currentId && (step.server_action || step.browser_action) && <button className="text-button"
+          onClick={() => onOpenRequest(step.request_id)}>{label} 요청 상세 보기</button>}
+      </div>)}</div>
+  </section>;
+}
 
 export function DecisionComparison({ detail }: { detail: RequestDetail }) {
   const { server_decision: server, request } = detail;

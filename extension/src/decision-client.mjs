@@ -59,7 +59,8 @@ function validateDecision(data, requestId, prompt) {
   return {...result, replacement};
 }
 
-export async function fetchVerdict({port, origin, requestId, prompt, conversationId}, signal, fetchDecision = fetch) {
+export async function fetchVerdict({port, origin, requestId, prompt, conversationId}, signal, fetchDecision = fetch,
+  rememberObservationGrant) {
   const endpoint = port === DEFAULT_DECISION_PORT ? defaultEndpoint : `http://127.0.0.1:${port}/decisions`;
   const response = await fetchDecision(endpoint, {
     method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'},
@@ -68,7 +69,23 @@ export async function fetchVerdict({port, origin, requestId, prompt, conversatio
   });
   if (!response.ok) return {requestId, action:'HOLD', reason_code:'decision_unavailable'};
   try {
-    return validateDecision(await readDecision(response), requestId, prompt);
+    const verdict = validateDecision(await readDecision(response), requestId, prompt);
+    if (verdict.reason_code !== 'invalid_decision') {
+      const grades = {};
+      for (const stage of ['original', 'effective', 'replacement']) {
+        const value = response.headers.get('X-N2SF-Grade-' + stage);
+        if (['C','S','O'].includes(value)) grades[stage] = value;
+      }
+      if (Object.keys(grades).length) verdict.grades = grades;
+    }
+    const token = response.headers.get('X-N2SF-Observation-Token');
+    if (rememberObservationGrant && token?.length === 64 && /^[a-f0-9]+$/.test(token)) {
+      // A delayed audit write must not hold a prompt past the decision deadline.
+      void Promise.resolve()
+        .then(() => rememberObservationGrant(requestId, new URL(origin).hostname, port, token))
+        .catch(() => {});
+    }
+    return verdict;
   } catch {
     return {requestId, action:'HOLD', reason_code:'invalid_decision'};
   }
@@ -85,7 +102,7 @@ function conversationHint(url) {
 }
 
 export function createDecisionListener({
-  extensionId, isProtected, fetchDecision = fetch,
+  extensionId, isProtected, fetchDecision = fetch, rememberObservationGrant,
   getDecisionServer = () => ({port:DEFAULT_DECISION_PORT, revision:null}),
 }) {
   return (message, sender, reply) => {
@@ -124,7 +141,7 @@ export function createDecisionListener({
         if (!isDecisionPort(port)) return hold;
         if (expired()) return timeout;
         const input = {port, origin, requestId, prompt, conversationId:conversationHint(sender.url)};
-        const verdict = await fetchVerdict(input, abort.signal, fetchDecision);
+        const verdict = await fetchVerdict(input, abort.signal, fetchDecision, rememberObservationGrant);
         if (expired()) return timeout;
         if (!await isProtected(hostname)) return hold;
         const current = await getDecisionServer();

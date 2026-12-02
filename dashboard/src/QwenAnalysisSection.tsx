@@ -46,7 +46,8 @@ export function QwenAnalysisSection({ detail }: { detail: RequestDetail }) {
     <AnalysisStage analysis={analysis} />
     {review && <article className="classification-card">
       <h4>정보 결합 검토</h4>
-      <dl><dt>원문 결합 후 등급</dt><dd>{review.effective_grade ?? '미확인'}</dd>
+      <dl>{review.reviewed_original_grade && <><dt>후속 검사에서 확인한 원문 등급</dt><dd>{review.reviewed_original_grade}</dd></>}
+        <dt>원문 결합 후 등급</dt><dd>{review.effective_grade ?? '미확인'}</dd>
         {review.mask_spans.map(([start, end], index) =>
           Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end > start
           && <Fragment key={index}><dt>검토한 마스킹 구간</dt><dd>원문 {start + 1}~{end}번째 글자</dd></Fragment>)}

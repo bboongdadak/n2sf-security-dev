@@ -1,5 +1,5 @@
 // A local security notice is a sibling of conversation turns, never a provider message.
-globalThis.createN2sfBlockNotices = function (layout) {
+globalThis.createN2sfChatResults = function (layout) {
   const hosts = {
     'chatgpt.com': {
       turn: '[data-testid^="conversation-turn-"], article[data-turn]',
@@ -27,7 +27,24 @@ globalThis.createN2sfBlockNotices = function (layout) {
   }
 
   function checkRoute() {
-    if (route !== location.href) clear();
+    if (route === location.href) return;
+    const latest = entries.at(-1);
+    if (latest?.followUntil > Date.now() && startsConversation(route)) {
+      for (const old of entries.splice(0, entries.length - 1)) old.card.remove();
+      latest.followUntil = 0;
+      route = location.href;
+    } else clear();
+  }
+  function startsConversation(from) {
+    const previous = new URL(from);
+    const current = new URL(location.href);
+    if (previous.origin !== current.origin) return false;
+    const paths = {
+      'chatgpt.com': [/^\/$/, /^\/c\/[\w-]+\/?$/],
+      'claude.ai': [/^\/(?:new)?\/?$/, /^\/chat\/[\w-]+\/?$/],
+      'gemini.google.com': [/^\/(?:app)?\/?$/, /^\/app\/[\w-]+\/?$/],
+    }[current.hostname];
+    return paths?.[0].test(previous.pathname) && paths[1].test(current.pathname);
   }
   window.addEventListener('pagehide', clear);
   window.addEventListener('popstate', checkRoute);
@@ -82,22 +99,50 @@ globalThis.createN2sfBlockNotices = function (layout) {
     }
   }
 
-  function add(area, reason) {
+  const actions = {ALLOW:'허용', MASK:'마스킹', BLOCK:'차단', HOLD:'보류'};
+  const outcomes = {
+    server_allowed:'원문 전송을 요청했습니다.',
+    server_masked:'승인된 마스킹 문장으로 전송을 요청했습니다.',
+    server_blocked:'원문 전송을 차단했습니다.',
+    server_held:'원문 전송을 보류했습니다.',
+    server_unavailable:'판정을 확인할 수 없어 전송을 보류했습니다.',
+    draft_changed:'검사 중 입력이 바뀌어 전송을 멈췄습니다.',
+    mask_unconfirmed:'마스킹 결과를 입력창에서 확인할 수 없어 전송을 멈췄습니다.',
+    unsupported_input:'일반 텍스트 입력을 확인할 수 없어 전송을 보류했습니다.',
+    composer_interrupted:'작성창 상태가 바뀌어 전송을 멈췄습니다.',
+  };
+  function add(area, verdict, outcome, from = location.href) {
+    const sent = outcome === 'server_allowed' || outcome === 'server_masked';
+    if (from !== location.href && !(sent && startsConversation(from))) return;
+    if (area.closest('nav, aside, dialog, [role="dialog"], [inert]')) return;
     checkRoute();
     const place = locationFor(area);
     const card = document.createElement('section');
-    card.setAttribute('data-n2sf-block-notice', '');
-    card.setAttribute('role', 'alert');
-    card.setAttribute('aria-label', 'N2SF 차단 사유');
+    const action = verdict?.localFailure || !verdict?.reasonCode ? null : verdict.action;
     const title = document.createElement('strong');
-    title.textContent = 'N2SF 차단 사유';
     const detail = document.createElement('p');
-    detail.textContent = '전송을 차단했습니다. ' + reason;
-    card.append(title, detail);
-    const entry = {card, area, root: place.root, turn: place.turns.at(-1), slot: place.turns.length};
+    const grade = document.createElement('small');
+    card.setAttribute('data-n2sf-result', sent ? 'sent' : outcome === 'server_blocked' ? 'blocked' : 'held');
+    card.setAttribute('role', sent ? 'status' : 'alert');
+    card.setAttribute('aria-label', 'N2SF 전송 결과');
+    title.textContent = 'N2SF · ' + (outcomes[outcome] ?? '전송을 보류했습니다.');
+    detail.textContent = verdict?.explanation ?? '';
+    const fields = [];
+    const gradeNames = {C:'기밀', S:'민감', O:'공개'};
+    for (const [key, label] of [['original','원문'], ['effective','결합 후'], ['replacement','마스킹 후']]) {
+      const value = verdict?.grades?.[key];
+      if (action && Object.hasOwn(gradeNames, value)) fields.push(label + ' ' + value + ' (' + gradeNames[value] + ')');
+    }
+    grade.textContent = '서버 판정 ' + (actions[action] ?? '미수신') + ' · ' + (fields.join(' · ') || '보안등급 미확인');
+    card.append(title);
+    if (detail.textContent) card.append(detail);
+    card.append(grade);
+    if (entries.length >= 30) entries.shift().card.remove();
+    const entry = {card, area, root: place.root, turn: place.turns.at(-1), slot: place.turns.length,
+      followUntil:sent ? Date.now() + 5000 : 0};
     entries.push(entry);
     mount(entry, entries.length - 1, place);
-    if (card.isConnected) card.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    if (!sent && card.isConnected) card.scrollIntoView({block: 'nearest', inline: 'nearest'});
   }
 
   function restore() {

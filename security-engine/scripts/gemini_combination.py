@@ -16,6 +16,7 @@ from schemas.decisions import (
     Grade,
     RequestContext,
 )
+from security_engine.api.admin_policy import can_review_classification
 from security_engine.core.models import AnalysisResult
 from security_engine.engines.classification import ClassificationResult
 from security_engine.storage.admin import admin_request_id
@@ -38,6 +39,7 @@ class CombinationOutcome:
     effective_grade: Grade | None = None
     replacement_effective_grade: Grade | None = None
     risk_analysis_ids: tuple[str, ...] = ()
+    reviewed_original_grade: Grade | None = None
 
 
 def _withhold() -> CombinationOutcome:
@@ -163,8 +165,7 @@ class CombinationReviewer:
         if (
             (self.legacy_gemini_only and request.destination != "https://gemini.google.com")
             or analysis.input.text != request.prompt
-            or classification.recommended_grade != "O"
-            or classification.review_required
+            or not can_review_classification(classification)
         ):
             return _withhold()
         reviewed = await self._review(request, 1, (analysis, classification))
@@ -183,16 +184,28 @@ class CombinationReviewer:
                 effective_grade=effective,
                 risk_analysis_ids=ids,
             )
-        if authority.permissions is None:
+        if effective not in ("O", "S"):
             return _withhold()
-        if effective == "O":
+        reviewed_original = original.result.classification.original_grade
+        if authority.permissions is None:
             return CombinationOutcome(
-                DecisionResponse(action="ALLOW", reason_code="qwen_public_approved"),
+                DecisionResponse(action="HOLD", reason_code="qwen_combination_unverified"),
                 effective_grade=effective,
                 risk_analysis_ids=ids,
+                reviewed_original_grade=reviewed_original,
             )
-        if effective != "S":
-            return _withhold()
+        if effective == "O":
+            reason = (
+                "qwen_unclassified_reviewed"
+                if classification.recommended_grade is None
+                else "qwen_public_approved"
+            )
+            return CombinationOutcome(
+                DecisionResponse(action="ALLOW", reason_code=reason),
+                effective_grade=effective,
+                risk_analysis_ids=ids,
+                reviewed_original_grade=reviewed_original,
+            )
         spans = _mask_spans(request.prompt, original.mask_targets)
         masked = mask_prompt(request.prompt, original.mask_targets) if spans else None
         if not masked:
@@ -200,6 +213,7 @@ class CombinationReviewer:
                 DecisionResponse(action="HOLD", reason_code="qwen_mask_unverified"),
                 effective_grade=effective,
                 risk_analysis_ids=ids,
+                reviewed_original_grade=reviewed_original,
             )
         fresh, grade = await analyze_replacement(masked)
         fresh_body = (
@@ -212,7 +226,7 @@ class CombinationReviewer:
         restricted = fresh_body and grade.recommended_grade in ("S", "C")
         checked = (
             await self._review(request, 2, (fresh, grade))
-            if fresh_body and grade.recommended_grade not in ("S", "C")
+            if fresh_body and can_review_classification(grade)
             else None
         )
         replacement_grade = None
@@ -236,6 +250,7 @@ class CombinationReviewer:
             effective,
             replacement_grade,
             ids,
+            reviewed_original_grade=reviewed_original,
         )
 
 

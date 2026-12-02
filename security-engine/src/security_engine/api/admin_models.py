@@ -30,6 +30,7 @@ UtcDatetime = Annotated[AwareDatetime, AfterValidator(_utc_datetime)]
 class BrowserObservation(BaseSchema):
     request_id: UUID
     decision_request_id: UUID | None = None
+    original_decision_request_id: UUID | None = None
     observed_at: UtcDatetime
     provider: BrowserProvider
     reason: Literal[
@@ -44,6 +45,9 @@ class BrowserObservation(BaseSchema):
         "server_blocked",
         "server_held",
         "server_unavailable",
+        "notice_send_requested",
+        "notice_not_allowed",
+        "notice_unconfirmed",
         "draft_changed",
         "composer_interrupted",
     ]
@@ -52,6 +56,11 @@ class BrowserObservation(BaseSchema):
     def separate_observation_identity(self) -> Self:
         if self.request_id == self.decision_request_id:
             raise ValueError("observation and decision request IDs must differ")
+        if self.original_decision_request_id is not None and (
+            self.decision_request_id is None
+            or self.original_decision_request_id in (self.request_id, self.decision_request_id)
+        ):
+            raise ValueError("a notice requires distinct original, decision and observation IDs")
         return self
 
     @property
@@ -61,6 +70,7 @@ class BrowserObservation(BaseSchema):
             "shared_code": "MASK",
             "restricted_key": "BLOCK",
             "server_allowed": "ALLOW",
+            "notice_send_requested": "ALLOW",
             "server_masked": "MASK",
             "server_blocked": "BLOCK",
         }.get(self.reason, "HOLD")
