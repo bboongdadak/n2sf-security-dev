@@ -389,3 +389,52 @@ class PrototypeClassificationPolicyTest(TestCase):
         self.assertEqual(
             tuple(item.rule_id for item in result.evidence), ("internal-project-budget",)
         )
+
+    def test_budget_protection_takes_priority_over_public_approval(self):
+        approved_notice = "모의물결사업의 확정 예산은 2만 원입니다."
+        approval = PublicApproval(rule_id="public-budget-notice", text=approved_notice)
+        policy = ClassificationPolicy.model_validate(
+            self.policy.model_dump()
+            | {"public_approvals": (*self.policy.public_approvals, approval)}
+        )
+        cases = (
+            (
+                "internal",
+                "모의물결사업의 내부 검토 예산은 2만 원입니다.",
+                AnalysisStatus.SUCCESS,
+                SecurityGrade.S,
+            ),
+            ("approved", approved_notice, AnalysisStatus.SUCCESS, SecurityGrade.S),
+            (
+                "modified",
+                approved_notice + " 추가 내용입니다.",
+                AnalysisStatus.SUCCESS,
+                SecurityGrade.S,
+            ),
+            ("partial", approved_notice, AnalysisStatus.PARTIAL, SecurityGrade.S),
+            (
+                "mixed",
+                approved_notice + "\n" + _KEY_HEADER,
+                AnalysisStatus.SUCCESS,
+                SecurityGrade.C,
+            ),
+        )
+        for name, text, status, grade in cases:
+            with self.subTest(case=name):
+                analysis = _analysis(
+                    text,
+                    organization_id=policy.organization_id,
+                    status=status,
+                    predicate="budget",
+                    subject_type="project",
+                    object_value=20_000,
+                )
+                result = classify(analysis, policy)
+                self.assertEqual(result.recommended_grade, grade)
+                self.assertEqual(result.analysis_status, status)
+                self.assertEqual(result.review_required, status is AnalysisStatus.PARTIAL)
+                self.assertEqual(result.reason_codes[0], ClassificationReason.PROTECTIVE_RULE_MATCH)
+                rule_ids = ("internal-project-budget",)
+                if grade is SecurityGrade.C:
+                    rule_ids += ("private-key-header",)
+                self.assertEqual(tuple(item.rule_id for item in result.evidence), rule_ids)
