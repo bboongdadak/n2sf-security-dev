@@ -1,5 +1,5 @@
 import { Badge } from './App';
-import { browserReasons, dateTime, isQwenSource, policyReason, qwenPolicyLabel } from './format';
+import { browserReasons, dateTime, isQwenSource, outcomeKey, outcomes, policyReason, qwenPolicyLabel } from './format';
 import type { NoticeFlowStep, RequestDetail } from './types';
 
 export function NoticeFlow({ detail, onOpenRequest }: {
@@ -49,7 +49,8 @@ export function DecisionComparison({ detail }: { detail: RequestDetail }) {
     reason: legacy.reason, action: legacy.action,
   }] : []);
   const decisionRequestId = server?.request_id ?? observations.find(item => item.decision_request_id)?.decision_request_id;
-  return <section className="decision-comparison" aria-label="서버 판정과 확장 처리">
+  const proxy = detail.transmission_events?.find(item => item.source === 'web_proxy');
+  return <section className="decision-comparison" aria-label={proxy ? '서버 판정과 프록시 처리' : '서버 판정과 확장 처리'}>
     <div className="decision-stage">
       <h3>서버 판정</h3>
       {server ? <>
@@ -65,7 +66,16 @@ export function DecisionComparison({ detail }: { detail: RequestDetail }) {
         <dt>판정 요청 ID</dt><dd><code>{decisionRequestId}</code></dd>
       </dl>}
     </div>
-    <div className="decision-stage">
+    {proxy && <div className="decision-stage">
+      <h3>프록시 처리</h3>
+      <p className="stage-result"><strong>{outcomes[outcomeKey(proxy.outcome)].label}</strong></p>
+      <dl>
+        <dt>서비스</dt><dd>{request.destination_id}</dd>
+        <dt>관측 시각</dt><dd>{dateTime(proxy.observed_at, true)}</dd>
+        {proxy.upstream_status != null && <><dt>서버 응답</dt><dd>HTTP {proxy.upstream_status}</dd></>}
+      </dl>
+    </div>}
+    {(!proxy || observations.length > 0) && <div className="decision-stage">
       <h3>크롬 확장 처리</h3>
       {observations.length ? observations.map(observation => <div className="browser-observation" key={observation.observation_id}>
         <p className="stage-result"><Badge action={observation.action} /><span>{browserReasons[observation.reason] ?? observation.reason}</span></p>
@@ -75,6 +85,6 @@ export function DecisionComparison({ detail }: { detail: RequestDetail }) {
           <dt>관측 ID</dt><dd><code>{observation.observation_id}</code></dd>
         </dl>
       </div>) : <p className="muted">확장 처리 기록 미수신</p>}
-    </div>
+    </div>}
   </section>;
 }

@@ -143,6 +143,7 @@ export interface DecisionRecord {
   } | null;
 }
 export interface TransmissionRecord {
+  source?: 'web_proxy';
   event_id: string;
   attempt_id: string;
   decision_id: string | null;

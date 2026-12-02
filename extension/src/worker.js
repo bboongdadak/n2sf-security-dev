@@ -1,75 +1,39 @@
-import { protectionController } from "./routing.mjs";
-import { createDecisionListener, providerOrigin } from "./decision-client.mjs";
-import { readDecisionServer, saveDecisionPort } from "./gemini-server.mjs";
-import { rememberObservationGrant } from "./browser-audit.js";
+import { probeTeamProxy, proxyController } from "./routing.mjs";
+import { listenForProxyResults } from "./proxy-result.mjs";
+// Allow observations queued by the previous version to finish syncing.
+import "./browser-audit.js";
 
-const controller = protectionController(chrome.proxy.settings, chrome.storage.local);
+const controller = proxyController(chrome.proxy.settings, chrome.storage.local);
 const popup = chrome.runtime.getURL("src/popup.html");
-const developerOptions = chrome.runtime.getURL("src/developer-options.html");
-
-async function isProtected(hostname) {
-  const {selected} = await controller.read();
-  return selected.includes(hostname);
-}
-
-// A tab loaded before the upgrade can still ask which inspection route to use.
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message?.type === "prepare-gemini-inspection" &&
-      providerOrigin(sender, chrome.runtime.id) === "https://gemini.google.com") reply({mode:"short"});
-  return false;
-});
-
-chrome.runtime.onMessage.addListener(createDecisionListener({
-  extensionId: chrome.runtime.id,
-  getDecisionServer: () => readDecisionServer(chrome.storage.local),
-  rememberObservationGrant,
-  isProtected,
-}));
+listenForProxyResults(chrome.webRequest, chrome.tabs, async () => (await controller.read()).kind === "active");
 
 async function refreshBadge() {
   try {
     const { kind } = await controller.read();
     const active = kind === "active";
+    const unknown = kind === "changed" || kind === "migration_failed";
     await chrome.action.setBadgeBackgroundColor({
-      color: active ? "#167047" : "#ad3434",
+      color: unknown ? "#58645e" : active ? "#167047" : "#ad3434",
     });
-    await chrome.action.setBadgeText({ text: active ? "ON" : "OFF" });
+    await chrome.action.setBadgeText({ text: unknown ? "?" : active ? "ON" : "OFF" });
   } catch {
     await chrome.action.setBadgeBackgroundColor({ color: "#58645e" });
     await chrome.action.setBadgeText({ text: "?" });
   }
 }
 
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.selectedProviders) void refreshBadge();
-});
+chrome.proxy.settings.onChange.addListener(refreshBadge);
 chrome.runtime.onStartup.addListener(refreshBadge);
 chrome.runtime.onInstalled.addListener(refreshBadge);
 
-async function developerPortSettings(message) {
-  const installation = await chrome.management.getSelf();
-  if (installation.installType !== "development") return {ok:false, development:false};
-  try {
-    const setting = message.type === "get-gemini-server"
-      ? await readDecisionServer(chrome.storage.local)
-      : await saveDecisionPort(chrome.storage.local, message.port);
-    return {ok:true, development:true, port:setting.port};
-  } catch {
-    // The developer can still restore the default when the stored value is invalid.
-    return {ok:false, development:true};
-  }
-}
-
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (sender.id !== chrome.runtime.id) return false;
-  // Existing options pages use these message names for the shared loopback port.
-  if (message?.type === "get-gemini-server" || message?.type === "set-gemini-server") {
-    if (sender.url !== developerOptions || sender.frameId !== 0) return false;
-    developerPortSettings(message).then(reply, () => reply({ok:false}));
+  if (sender.id !== chrome.runtime.id || sender.url !== popup) return false;
+  if (message?.type === "check-team-proxy") {
+    probeTeamProxy(() => controller.read()).then(state => reply({state}), () => reply({state:"unknown"}));
     return true;
   }
-  if (sender.url !== popup || !["status", "enable", "disable"].includes(message?.type)) return false;
-  controller.dispatch(message.type).then(
+  if (!["status", "enable", "disable"].includes(message?.type)) return false;
+  controller.dispatch(message).then(
     state => reply({ ok: true, state }),
     () => reply({ ok: false }),
   );

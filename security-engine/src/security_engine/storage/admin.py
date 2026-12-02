@@ -15,7 +15,6 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from sqlalchemy import case, func, inspect, literal, or_, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from policy.mask_attempts import MAX_MASK_ATTEMPTS
 from schemas.decisions import DecisionRecord as DifcPolicyRecord
 from schemas.decisions import DecisionResponse
 from security_engine.api.admin_models import (
@@ -25,6 +24,7 @@ from security_engine.api.admin_models import (
     DecisionIngest,
     RiskAssessmentIngest,
     TransmissionIngest,
+    WebProxyEvent,
 )
 from security_engine.api.admin_policy import can_review_classification
 from security_engine.core.models import AnalysisResult, InputDirection, PendingExposure, ScopeKey
@@ -53,6 +53,7 @@ from security_engine.storage.admin_db import (
     RequestRecord,
     RiskAssessmentRecord,
     TransmissionRecord,
+    WebProxyEventRecord,
     create_admin_engine,
 )
 from security_engine.storage.admin_risk import matches_risk_evidence
@@ -178,6 +179,7 @@ class AdminStore:
         self._correlation_schema_ready = False
         self._grant_schema_ready = False
         self._notice_schema_ready = False
+        self._web_proxy_schema_ready = False
         self._not_forwarded_schema_ready = False
         self._risk_schema_ready = False
         self._gemini_schema_ready = False
@@ -193,6 +195,7 @@ class AdminStore:
         self._correlation_schema_ready = True
         self._grant_schema_ready = True
         self._notice_schema_ready = True
+        self._web_proxy_schema_ready = True
         self._not_forwarded_schema_ready = True
         self._risk_schema_ready = True
         self._gemini_schema_ready = True
@@ -249,6 +252,13 @@ class AdminStore:
                 BrowserNoticeLink.__tablename__
             )
         return self._notice_schema_ready
+
+    def _has_web_proxy_schema(self, session: Session) -> bool:
+        if not self._web_proxy_schema_ready:
+            self._web_proxy_schema_ready = inspect(session.connection()).has_table(
+                WebProxyEventRecord.__tablename__
+            )
+        return self._web_proxy_schema_ready
 
     def _add_observation_grant(self, session: Session, rid: str, digest: str | None) -> None:
         if digest is not None and self._has_grant_schema(session):
@@ -521,31 +531,6 @@ class AdminStore:
             session.add(DecisionRecord(**values, fingerprint=fingerprint))
         return {"id": decision_id, "created": True}
 
-    def reserve_difc_mask_attempt(self, request_id: UUID, ordinal: int, fingerprint: str) -> int:
-        if not 1 <= ordinal <= MAX_MASK_ATTEMPTS or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
-            raise AuditConflict("difc_invalid_mask_attempt")
-        rid = str(request_id)
-        with self.sessions.begin() as session:
-            self._lock(session, "request", rid)
-            slot = session.get(DifcMaskAttempt, (rid, ordinal))
-            if slot:
-                if slot.fingerprint != fingerprint:
-                    raise AuditConflict("difc_mask_attempt_conflict")
-                return ordinal
-            receipt = session.get(DifcDecisionRecord, rid)
-            if receipt:
-                # A pre-migration receipt can be reevaluated only to its original final
-                # version. The sink must still match its complete immutable fingerprint.
-                if "body_versions" not in receipt.record and ordinal < (
-                    receipt.record.get("replacement_body_version") or 1
-                ):
-                    return ordinal
-                raise AuditConflict("difc_decision_already_recorded")
-            if ordinal > 1 and not session.get(DifcMaskAttempt, (rid, ordinal - 1)):
-                raise AuditConflict("difc_missing_prior_mask_attempt")
-            session.add(DifcMaskAttempt(request_id=rid, ordinal=ordinal, fingerprint=fingerprint))
-        return ordinal
-
     def record_difc_decision(
         self,
         *,
@@ -561,7 +546,7 @@ class AdminStore:
         analyses: tuple[AnalysisIngest, ...] = (),
         browser_provider: str | None = None,
         body_versions: list[dict] | None = None,
-        reservation_proofs: dict[int, str] | None = None,
+        legacy_mask_fingerprint: str | None = None,
     ) -> None:
         """Commit a policy receipt and its supplied analysis snapshots in one transaction."""
         policy = DifcPolicyRecord.model_validate(record)
@@ -578,11 +563,7 @@ class AdminStore:
         ):
             raise AuditConflict("difc_request_mismatch")
         final_version = policy.replacement_body_version or 1
-        if (
-            policy.original_body_version != 1
-            or (replaced and not 2 <= final_version <= MAX_MASK_ATTEMPTS + 1)
-            or (final_version > 2 and body_versions is None)
-        ):
+        if policy.original_body_version != 1 or (replaced and final_version != 2):
             raise AuditConflict("difc_body_version_mismatch")
         hashes = [request_fingerprint, original_text_hash]
         if replacement_text_hash is not None:
@@ -661,8 +642,6 @@ class AdminStore:
                 raise AuditConflict("difc_invalid_body_binding")
             if any(not key for key, _, _ in bindings[:-1]):
                 raise AuditConflict("difc_missing_intermediate_analysis")
-            if final_version > 2:
-                fingerprint = _fingerprint([fingerprint, body_versions])
             data["body_versions"] = [
                 {key: body[key] for key in public_fields} for body in body_versions
             ]
@@ -695,11 +674,16 @@ class AdminStore:
                 )
             if replay:
                 return
-            if reservation_proofs is not None:
+            # A process running the former multi-pass policy might have reserved this
+            # identifier before crashing. Keep its original proof immutable on upgrade.
+            if inspect(session.connection()).has_table(DifcMaskAttempt.__tablename__):
                 reservations = session.scalars(
                     select(DifcMaskAttempt).where(DifcMaskAttempt.request_id == rid)
                 )
-                if {r.ordinal: r.fingerprint for r in reservations} != reservation_proofs:
+                if any(
+                    row.ordinal != 1 or row.fingerprint != legacy_mask_fingerprint
+                    for row in reservations
+                ):
                     raise AuditConflict("difc_mask_attempt_conflict")
             if session.get(BrowserObservationRecord, rid):
                 raise AuditConflict("request_source_conflict")
@@ -766,6 +750,37 @@ class AdminStore:
                         fingerprint=fingerprint,
                     )
                 )
+
+    def ingest_web_proxy_event(self, incoming: WebProxyEvent) -> dict:
+        request_id = str(incoming.request_id)
+        fingerprint = _fingerprint(incoming.model_dump(mode="json"))
+        with self.sessions.begin() as session:
+            self._lock(session, "request", request_id)
+            server = session.get(BrowserServerDecision, request_id)
+            if server is None:
+                raise AuditNotFound("browser_decision_not_found")
+            if (
+                server.source not in ("fixture", *_QWEN_SOURCES)
+                or server.provider != incoming.provider
+            ):
+                raise AuditConflict("web_proxy_decision_mismatch")
+            if server.action in ("BLOCK", "HOLD") and incoming.outcome != "NOT_FORWARDED":
+                raise AuditConflict("blocked_decision_cannot_claim_forwarding")
+            replay = self._replay(
+                session.get(WebProxyEventRecord, request_id), fingerprint, request_id
+            )
+            if replay is not None:
+                return replay
+            session.add(
+                WebProxyEventRecord(
+                    request_id=request_id,
+                    outcome=incoming.outcome,
+                    upstream_status=incoming.upstream_status,
+                    observed_at=incoming.observed_at,
+                    fingerprint=fingerprint,
+                )
+            )
+        return {"id": request_id, "created": True}
 
     def ingest_transmission(self, incoming: TransmissionIngest) -> dict:
         incoming = TransmissionIngest.model_validate(incoming)
@@ -1580,6 +1595,7 @@ class AdminStore:
 
         server = BrowserServerDecision
         has_gemini = self._has_gemini_schema(session)
+        has_web_proxy = self._has_web_proxy_schema(session)
         status = grade = effective = literal(None)
         if has_gemini:
             evidence = GeminiAnalysisRecord.evidence
@@ -1598,11 +1614,17 @@ class AdminStore:
             status,
             server.action,
             server.reason_code,
-            literal("PENDING"),
+            func.coalesce(WebProxyEventRecord.outcome, "PENDING")
+            if has_web_proxy
+            else literal("PENDING"),
             grade,
             effective,
             server.source,
         ).where(server.source.in_(("fixture", *_QWEN_SOURCES)))
+        if has_web_proxy:
+            server_rows = server_rows.outerjoin(
+                WebProxyEventRecord, WebProxyEventRecord.request_id == server.request_id
+            )
         if has_gemini:
             server_rows = server_rows.outerjoin(
                 GeminiAnalysisRecord,
@@ -2196,6 +2218,32 @@ class AdminStore:
                 else:
                     raise AuditNotFound("request_not_found")
                 receipt_events = []
+                exposure_issues = ["history_unverified", "unverified_scope"] if receipt else []
+                uncertain_count = 0
+                if server and self._has_web_proxy_schema(session):
+                    event = session.get(WebProxyEventRecord, identifier)
+                    if event is not None:
+                        if event.outcome != "NOT_FORWARDED":
+                            uncertain_count = 1
+                            exposure_issues = ["delivery_unverified", "unverified_scope"]
+                        receipt_events.append(
+                            {
+                                "source": "web_proxy",
+                                "event_id": str(
+                                    uuid5(NAMESPACE_URL, f"n2sf:web-proxy:event:{identifier}")
+                                ),
+                                "attempt_id": identifier,
+                                "request_id": identifier,
+                                "decision_id": None,
+                                "observed_at": _iso(event.observed_at),
+                                "outcome": event.outcome,
+                                "payload_analysis_id": None,
+                                "payload_text_hash": None,
+                                "upstream_status": event.upstream_status,
+                                "actual_recipient_scope_id": None,
+                                "verified_delivery": False,
+                            }
+                        )
                 if receipt and self._has_not_forwarded_schema(session):
                     for row in session.scalars(
                         select(DifcNotForwardedRecord)
@@ -2236,8 +2284,8 @@ class AdminStore:
                     "transmission_events": receipt_events,
                     "exposure": {
                         "confirmed": 0,
-                        "uncertain": 0,
-                        "issues": ["history_unverified", "unverified_scope"] if receipt else [],
+                        "uncertain": uncertain_count,
+                        "issues": exposure_issues,
                     },
                 }
             analyses = session.scalars(

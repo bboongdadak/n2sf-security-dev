@@ -10,7 +10,6 @@ from fastapi import FastAPI
 
 from api.main import create_app
 from policy.decisions import DESTINATIONS
-from policy.mask_attempts import MAX_MASK_ATTEMPTS
 from schemas.decisions import BoundAnalysis, DecisionRecord, DecisionRequest, RequestContext
 from security_engine.api.admin_models import BROWSER_PROVIDERS, AnalysisIngest
 from security_engine.storage.admin import AdminStore, admin_request_id, text_digest
@@ -41,7 +40,7 @@ class _Evaluation:
     evidence_hashes: dict[int, str] = field(default_factory=dict)
     body_hashes: dict[int, str] = field(default_factory=dict)
     grades: dict[int, tuple[str | None, str | None]] = field(default_factory=dict)
-    reservations: dict[int, str] = field(default_factory=dict)
+    legacy_mask_fingerprint: str | None = None
 
     def fingerprint(self) -> str:
         authority = None
@@ -58,7 +57,7 @@ class _Evaluation:
         result = bound.result
         audit = snapshot.result
         context = self.context
-        if context is None or not 1 <= version <= MAX_MASK_ATTEMPTS + 1:
+        if context is None or version not in (1, 2):
             return False
         if (
             bound.body_version != version
@@ -85,12 +84,13 @@ class _Evaluation:
             return False
         if version == 1:
             return prompt == self.request.prompt
-        return version - 1 in self.snapshots and all(
-            prior.scope == snapshot.scope
-            and prior.result.input.text != prompt
-            and prior.result.input.input_id != audit.input.input_id
-            and prior.result.metadata.analysis_id != audit.metadata.analysis_id
-            for prior in self.snapshots.values()
+        original = self.snapshots.get(1)
+        return (
+            original is not None
+            and original.scope == snapshot.scope
+            and original.result.input.text != prompt
+            and original.result.input.input_id != audit.input.input_id
+            and original.result.metadata.analysis_id != audit.metadata.analysis_id
         )
 
 
@@ -138,22 +138,13 @@ def create_audited_difc_app(
             mode="json", exclude={"result": {"input": {"context": {"received_at"}}}}
         )
         run.evidence_hashes[version] = _digest([bound.model_dump(mode="json"), audit_data])
+        if version == 1:
+            # Older installations may still have an unfinished reservation for this request.
+            run.legacy_mask_fingerprint = run.fingerprint()
         run.snapshots[version] = snapshot
         classification = bound.result.classification
         run.grades[version] = (classification.original_grade, classification.effective_grade)
         return bound
-
-    def reserve(raw_request_id: str) -> int:
-        run = current.get()
-        version = max(run.body_hashes)
-        if raw_request_id != run.request.request_id or version not in run.snapshots:
-            raise ValueError("unbound_mask_attempt")
-        fingerprint = run.fingerprint()
-        ordinal = store.reserve_difc_mask_attempt(
-            admin_request_id(raw_request_id), version, fingerprint
-        )
-        run.reservations[ordinal] = fingerprint
-        return ordinal
 
     def save(record: DecisionRecord) -> None:
         run = current.get()
@@ -197,12 +188,11 @@ def create_audited_difc_app(
             replacement_text_hash=run.body_hashes.get(final_version) if final_version else None,
             analyses=tuple(run.snapshots.values()),
             body_versions=bodies,
-            reservation_proofs=run.reservations,
+            legacy_mask_fingerprint=run.legacy_mask_fingerprint,
         )
 
     return create_app(
         resolve_context=get_context,
         analyze=get_analysis,
         record_sink=save,
-        reserve_mask_attempt=reserve,
     )

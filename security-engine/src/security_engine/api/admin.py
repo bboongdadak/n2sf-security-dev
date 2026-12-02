@@ -22,6 +22,7 @@ from security_engine.api.admin_models import (
     DecisionIngest,
     RiskAssessmentIngest,
     TransmissionIngest,
+    WebProxyEvent,
 )
 from security_engine.api.admin_policy import load_classification_policy
 from security_engine.core.models import ScopeKey
@@ -175,6 +176,12 @@ def create_app(
     async def ingest_transmission(request: Request):
         record = await parse_body(request, TransmissionIngest)
         result = store.ingest_transmission(record)
+        return JSONResponse(result, status_code=201 if result["created"] else 200)
+
+    @app.post("/internal/web-proxy-events", dependencies=[Depends(authenticate)])
+    async def ingest_web_proxy_event(request: Request):
+        record = await parse_body(request, WebProxyEvent, 1024)
+        result = store.ingest_web_proxy_event(record)
         return JSONResponse(result, status_code=201 if result["created"] else 200)
 
     @app.get("/internal/exposure-state", dependencies=[Depends(authenticate)])

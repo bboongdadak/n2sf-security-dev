@@ -101,6 +101,11 @@ globalThis.createN2sfChatResults = function (layout) {
 
   const actions = {ALLOW:'허용', MASK:'마스킹', BLOCK:'차단', HOLD:'보류'};
   const outcomes = {
+    proxy_allow:'프록시가 원문을 전달하고 상대 서버의 HTTP 응답을 받았습니다.',
+    proxy_mask:'프록시가 마스킹 문장을 전달하고 상대 서버의 HTTP 응답을 받았습니다.',
+    proxy_block:'프록시가 원문 전송을 차단했습니다.',
+    proxy_hold:'프록시가 이번 전송을 보류했습니다.',
+    proxy_stopped:'프록시가 판정을 집행하는 과정에서 전송을 중단했습니다.',
     server_allowed:'원문 전송을 요청했습니다.',
     server_masked:'승인된 마스킹 문장으로 전송을 요청했습니다.',
     server_blocked:'원문 전송을 차단했습니다.',
@@ -112,7 +117,7 @@ globalThis.createN2sfChatResults = function (layout) {
     composer_interrupted:'작성창 상태가 바뀌어 전송을 멈췄습니다.',
   };
   function add(area, verdict, outcome, from = location.href) {
-    const sent = outcome === 'server_allowed' || outcome === 'server_masked';
+    const sent = ['server_allowed', 'server_masked', 'proxy_allow', 'proxy_mask'].includes(outcome);
     if (from !== location.href && !(sent && startsConversation(from))) return;
     if (area.closest('nav, aside, dialog, [role="dialog"], [inert]')) return;
     checkRoute();
@@ -122,7 +127,7 @@ globalThis.createN2sfChatResults = function (layout) {
     const title = document.createElement('strong');
     const detail = document.createElement('p');
     const grade = document.createElement('small');
-    card.setAttribute('data-n2sf-result', sent ? 'sent' : outcome === 'server_blocked' ? 'blocked' : 'held');
+    card.setAttribute('data-n2sf-result', sent ? 'sent' : ['server_blocked','proxy_block'].includes(outcome) ? 'blocked' : 'held');
     card.setAttribute('role', sent ? 'status' : 'alert');
     card.setAttribute('aria-label', 'N2SF 전송 결과');
     title.textContent = 'N2SF · ' + (outcomes[outcome] ?? '전송을 보류했습니다.');
@@ -133,7 +138,8 @@ globalThis.createN2sfChatResults = function (layout) {
       const value = verdict?.grades?.[key];
       if (action && Object.hasOwn(gradeNames, value)) fields.push(label + ' ' + value + ' (' + gradeNames[value] + ')');
     }
-    grade.textContent = '서버 판정 ' + (actions[action] ?? '미수신') + ' · ' + (fields.join(' · ') || '보안등급 미확인');
+    grade.textContent = '서버 판정 ' + (actions[action] ?? '미수신') +
+      (outcome.startsWith('proxy_') ? '' : ' · ' + (fields.join(' · ') || '보안등급 미확인'));
     card.append(title);
     if (detail.textContent) card.append(detail);
     card.append(grade);

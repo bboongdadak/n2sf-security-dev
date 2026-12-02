@@ -60,6 +60,19 @@ class BrowserNoticeLink(AdminBase):
     )
 
 
+class WebProxyEventRecord(AdminBase):
+    """One immutable proxy outcome per fresh outbound browser decision UUID."""
+
+    __tablename__ = "admin_web_proxy_events"
+    request_id: Mapped[str] = mapped_column(
+        ForeignKey("admin_browser_server_decisions.request_id"), primary_key=True
+    )
+    outcome: Mapped[str] = mapped_column(String(32))
+    upstream_status: Mapped[int | None] = mapped_column(Integer)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+
+
 class BrowserObservationGrant(AdminBase):
     """Write capability for the first processing event from the deciding extension."""
 

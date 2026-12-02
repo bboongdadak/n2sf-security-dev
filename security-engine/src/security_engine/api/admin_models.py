@@ -27,6 +27,22 @@ def _utc_datetime(value: datetime) -> datetime:
 UtcDatetime = Annotated[AwareDatetime, AfterValidator(_utc_datetime)]
 
 
+class WebProxyEvent(BaseSchema):
+    """Final network observation for a single browser decision and outbound attempt."""
+
+    request_id: UUID
+    provider: BrowserProvider
+    outcome: Outcome
+    upstream_status: Annotated[int, Field(ge=200, le=599)] | None = None
+    observed_at: UtcDatetime
+
+    @model_validator(mode="after")
+    def validate_response_status(self) -> Self:
+        if (self.outcome == "UPSTREAM_RESPONDED") != (self.upstream_status is not None):
+            raise ValueError("only an observed upstream response carries its HTTP status")
+        return self
+
+
 class BrowserObservation(BaseSchema):
     request_id: UUID
     decision_request_id: UUID | None = None

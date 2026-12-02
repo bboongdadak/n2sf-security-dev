@@ -41,9 +41,19 @@ button:disabled { cursor: default; }
   transition: transform .15s ease;
 }
 #toggle[data-state="on"]::before { transform: translateX(42px); }
-#state-description { margin: 14px 0 0; color: #45564d; }
+#state-description, #system-check { margin: 14px 0 0; color: #45564d; }
+#system-check { display: flex; align-items: baseline; gap: 7px; font-size: 13px; }
+#system-direct { margin: 0; accent-color: #167047; }
 #recover { margin-top: 10px; border: 1px solid #aebcb3; border-radius: 6px; background: #fff; padding: 4px 10px; }
 #decision-hint { margin: 12px 0 0; font-size: 12px; color: #45564d; }
+.proxy-panel { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e0e7e3; }
+.proxy-panel div { display: flex; align-items: center; justify-content: space-between; }
+.proxy-panel h2 { margin: 0; font-size: 14px; }
+.proxy-panel p { margin: 4px 0; font-weight: 600; }
+.proxy-panel small { color: #45564d; }
+#proxy-status[data-state="connected"] { color: #167047; }
+#proxy-status[data-state="unreachable"] { color: #9b452c; }
+#check-proxy { padding: 3px 8px; border: 1px solid #bdc9c1; background: white; color: inherit; border-radius: 8px; font-size: 12px; }
 .options-page { width: auto; }
 .options-page main { max-width: 420px; margin: 2rem auto; }
 .options-page p { margin: 12px 0; overflow-wrap: anywhere; }
