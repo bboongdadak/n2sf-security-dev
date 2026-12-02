@@ -11,6 +11,7 @@ from security_engine.core.models import (
     AnalysisResult,
     AnalysisStatus,
     Entity,
+    EntityMention,
     EntityReference,
     InputContext,
     InputData,
@@ -40,6 +41,8 @@ _ORGANIZATION_ID = "fictional-organization"
 _CONTEXT_TEXT = "가상시스템의 예산은 100원이다."
 _PUBLIC_TEXT = "가상기관의 안내 페이지입니다."
 _KEY_HEADER = "-----BEGIN PRIVATE KEY-----"
+_SYSTEM_IP = "192.0.2.44"
+_SYSTEM_IP_TEXT = f"가상정보시스템의 IP 주소는 {_SYSTEM_IP}이다."
 _PROTOTYPE_POLICY = Path(__file__).resolve().parents[2] / "policies/classification/prototype.json"
 
 
@@ -308,7 +311,6 @@ class PrototypeClassificationPolicyTest(TestCase):
     def test_protective_rules_match_synthetic_business_information(self):
         organization_id = self.policy.organization_id
         budget = "모의물결사업의 예산은 2만 원이다."
-        system_ip = "가상정보시스템의 IP 주소는 192.0.2.44이다."
         cases = (
             (
                 _analysis(_KEY_HEADER, organization_id=organization_id),
@@ -317,10 +319,10 @@ class PrototypeClassificationPolicyTest(TestCase):
             ),
             (
                 _analysis(
-                    system_ip,
+                    _SYSTEM_IP_TEXT,
                     organization_id=organization_id,
                     predicate="ip_address",
-                    object_value="192.0.2.44",
+                    object_value=_SYSTEM_IP,
                 ),
                 SecurityGrade.S,
                 "internal-system-ip",
@@ -343,6 +345,64 @@ class PrototypeClassificationPolicyTest(TestCase):
                 self.assertEqual(result.recommended_grade, expected_grade)
                 self.assertFalse(result.review_required)
                 self.assertEqual(tuple(item.rule_id for item in result.evidence), (rule_id,))
+
+    def test_partial_ip_without_system_statement_remains_unclassified(self):
+        base = _analysis(_SYSTEM_IP_TEXT, organization_id=self.policy.organization_id)
+        start = _SYSTEM_IP_TEXT.index(_SYSTEM_IP)
+        mention = EntityMention(
+            mention_id=uuid4(),
+            entity_type="ip_address",
+            source_span=SourceSpan(
+                input_id=base.input.input_id, start=start, end=start + len(_SYSTEM_IP)
+            ),
+        )
+        analysis = AnalysisResult(
+            input=base.input,
+            metadata=base.metadata,
+            status=AnalysisStatus.PARTIAL,
+            issues=(AnalysisIssueCode.INCOMPLETE,),
+            mentions=(mention,),
+            entities=(
+                Entity(
+                    entity_id=uuid4(), entity_type="ip_address", mention_ids=(mention.mention_id,)
+                ),
+            ),
+        )
+
+        result = classify(analysis, self.policy)
+
+        self.assertIsNone(result.recommended_grade)
+        self.assertEqual(result.analysis_status, AnalysisStatus.PARTIAL)
+        self.assertTrue(result.review_required)
+        self.assertEqual(
+            result.reason_codes,
+            (ClassificationReason.NO_MATCH, ClassificationReason.ANALYSIS_INCOMPLETE),
+        )
+        self.assertEqual(result.evidence, ())
+
+    def test_partial_ip_with_system_statement_remains_sensitive(self):
+        analysis = _analysis(
+            _SYSTEM_IP_TEXT,
+            organization_id=self.policy.organization_id,
+            status=AnalysisStatus.PARTIAL,
+            predicate="ip_address",
+            object_value=_SYSTEM_IP,
+        )
+
+        result = classify(analysis, self.policy)
+
+        self.assertEqual(result.recommended_grade, SecurityGrade.S)
+        self.assertEqual(result.analysis_status, AnalysisStatus.PARTIAL)
+        self.assertTrue(result.review_required)
+        self.assertEqual(
+            result.reason_codes,
+            (ClassificationReason.PROTECTIVE_RULE_MATCH, ClassificationReason.ANALYSIS_INCOMPLETE),
+        )
+        (statement,) = analysis.statements
+        (evidence,) = result.evidence
+        self.assertEqual(evidence.rule_id, "internal-system-ip")
+        self.assertEqual(evidence.statement_id, statement.statement_id)
+        self.assertEqual(evidence.source_spans, statement.source_spans)
 
     def test_approved_notices_and_unconfirmed_text(self):
         self.assertTrue(self.policy.public_approvals)
