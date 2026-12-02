@@ -138,3 +138,9 @@
 ## Current Task
 
 Phase 6.7.2 정보 결합 위험 평가 및 등급 권고 구현과 독립 검증을 완료했다. 다음 구현 항목은 6.7.3 합성 Classification·Flow Control 연동과 다섯 비교군의 통합 평가다. [위험 평가 구현 및 독립 검증](phase-6-risk-assessment-implementation.md) · [비교 평가](phase-6-risk-assessment-evaluation.md)
+
+### 보안등급 분류 정책
+
+- [x] 실제 시연 정책으로 C/S/O, 승인 범위, 보호 정보 혼합, 부분 분석 시 재검토를 합성 입력으로 검증했다. [업무별 정책 검증](classification.md#업무별-정책-검증)
+- [ ] 공개 전 예산 검토자료와 공개 승인된 예산 공지의 분류 조건과 필요한 근거를 정리한다.
+- [ ] 내부 분석 및 정보흐름 통제 담당과 분석 근거와 미분류·재검토 표현을 확정한 뒤 통합 검증한다.

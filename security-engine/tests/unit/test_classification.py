@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest import TestCase
 from uuid import uuid4
 
@@ -39,6 +40,7 @@ _ORGANIZATION_ID = "fictional-organization"
 _CONTEXT_TEXT = "가상시스템의 예산은 100원이다."
 _PUBLIC_TEXT = "가상기관의 안내 페이지입니다."
 _KEY_HEADER = "-----BEGIN PRIVATE KEY-----"
+_PROTOTYPE_POLICY = Path(__file__).resolve().parents[2] / "policies/classification/prototype.json"
 
 
 def _policy(**changes) -> ClassificationPolicy:
@@ -73,6 +75,7 @@ def _analysis(
     organization_id: str | None = _ORGANIZATION_ID,
     predicate: str | None = None,
     subject_type: str = "information_system",
+    object_value: int | str = 100,
     polarity: StatementPolarity = StatementPolarity.POSITIVE,
     certainty: StatementCertainty = StatementCertainty.CERTAIN,
     is_hypothetical: bool = False,
@@ -88,13 +91,16 @@ def _analysis(
     statements = ()
     if predicate is not None:
         entity = Entity(entity_id=uuid4(), entity_type=subject_type)
+        datatype = (
+            LiteralDatatype.INTEGER if isinstance(object_value, int) else LiteralDatatype.STRING
+        )
         entities = (entity,)
         statements = (
             Statement(
                 statement_id=uuid4(),
                 subject=EntityReference(entity_id=entity.entity_id),
                 predicate=predicate,
-                object=LiteralValue(datatype=LiteralDatatype.INTEGER, value=100),
+                object=LiteralValue(datatype=datatype, value=object_value),
                 polarity=polarity,
                 certainty=certainty,
                 is_hypothetical=is_hypothetical,
@@ -293,3 +299,93 @@ class ClassificationTest(TestCase):
         payload["evidence"][0]["grade"] = "O"
         with self.assertRaisesRegex(ValidationError, "public approval evidence"):
             ClassificationResult.model_validate_json(json.dumps(payload))
+
+
+class PrototypeClassificationPolicyTest(TestCase):
+    def setUp(self) -> None:
+        self.policy = ClassificationPolicy.model_validate_json(_PROTOTYPE_POLICY.read_bytes())
+
+    def test_protective_rules_match_synthetic_business_information(self):
+        organization_id = self.policy.organization_id
+        budget = "모의물결사업의 예산은 2만 원이다."
+        system_ip = "가상정보시스템의 IP 주소는 192.0.2.44이다."
+        cases = (
+            (
+                _analysis(_KEY_HEADER, organization_id=organization_id),
+                SecurityGrade.C,
+                "private-key-header",
+            ),
+            (
+                _analysis(
+                    system_ip,
+                    organization_id=organization_id,
+                    predicate="ip_address",
+                    object_value="192.0.2.44",
+                ),
+                SecurityGrade.S,
+                "internal-system-ip",
+            ),
+            (
+                _analysis(
+                    budget,
+                    organization_id=organization_id,
+                    predicate="budget",
+                    subject_type="project",
+                    object_value=20_000,
+                ),
+                SecurityGrade.S,
+                "internal-project-budget",
+            ),
+        )
+        for analysis, expected_grade, rule_id in cases:
+            with self.subTest(rule_id=rule_id):
+                result = classify(analysis, self.policy)
+                self.assertEqual(result.recommended_grade, expected_grade)
+                self.assertFalse(result.review_required)
+                self.assertEqual(tuple(item.rule_id for item in result.evidence), (rule_id,))
+
+    def test_approved_notices_and_unconfirmed_text(self):
+        self.assertTrue(self.policy.public_approvals)
+        for approval in self.policy.public_approvals:
+            with self.subTest(approval=approval.rule_id):
+                organization_id = self.policy.organization_id
+                approved = classify(
+                    _analysis(approval.text, organization_id=organization_id), self.policy
+                )
+                changed = classify(
+                    _analysis(
+                        approval.text + " 추가 확인 중입니다.", organization_id=organization_id
+                    ),
+                    self.policy,
+                )
+                mixed = classify(
+                    _analysis(approval.text + "\n" + _KEY_HEADER, organization_id=organization_id),
+                    self.policy,
+                )
+                self.assertEqual(approved.recommended_grade, SecurityGrade.O)
+                self.assertFalse(approved.review_required)
+                self.assertIsNone(changed.recommended_grade)
+                self.assertTrue(changed.review_required)
+                self.assertEqual(mixed.recommended_grade, SecurityGrade.C)
+                self.assertEqual(
+                    tuple(item.rule_id for item in mixed.evidence), ("private-key-header",)
+                )
+
+    def test_partial_budget_keeps_evidence_and_requests_review(self):
+        analysis = _analysis(
+            "모의물결사업의 예산은 2만 원이다.",
+            organization_id=self.policy.organization_id,
+            status=AnalysisStatus.PARTIAL,
+            predicate="budget",
+            subject_type="project",
+            object_value=20_000,
+        )
+
+        result = classify(analysis, self.policy)
+
+        self.assertEqual(result.recommended_grade, SecurityGrade.S)
+        self.assertEqual(result.analysis_status, AnalysisStatus.PARTIAL)
+        self.assertTrue(result.review_required)
+        self.assertEqual(
+            tuple(item.rule_id for item in result.evidence), ("internal-project-budget",)
+        )
