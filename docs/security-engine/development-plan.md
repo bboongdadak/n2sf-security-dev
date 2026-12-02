@@ -33,7 +33,7 @@
 
 ## Phase 4. 내부 LLM 연동
 
-- [x] 모델 및 실행 환경 조사와 [로컬 CPU 사전 성능 평가](llm-evaluation.md)
+- [x] 모델 및 실행 환경 조사와 [로컬 CPU 사전 성능 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/llm-evaluation.md)
 - [x] [공통 LLM 인터페이스](llm.md)
 - [x] Ollama 클라이언트와 로컬 전송 경계 ([ADR-010](decisions.md#adr-010-내부-llm-전송과-출력-검증-경계))
 - [x] 구조화 응답 검증
@@ -51,17 +51,17 @@
 - [x] 개체·술어 어휘 및 값 정규화, 현재 입력 안의 명시적 별칭 식별
 - [x] Phase 4 합성 회귀, MockTransport 오류·부분 실패와 HTML·SVG 이스케이프 검증
 - [x] [시연 및 평가 실행 가이드](extraction-guide.md)
-- [x] 실제 Ollama CPU에서 통합 2개 및 합성 31개 순차 검증. 최종 13개의 상태 포함 주장 F1 51.9% / 72.7% ([평가 결과](extraction-evaluation.md#실제-cpu-ollama-결과))
+- [x] 실제 Ollama CPU에서 통합 2개 및 합성 31개 순차 검증. 최종 13개의 상태 포함 주장 F1 51.9% / 72.7% ([평가 결과](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/extraction-evaluation.md#실제-cpu-ollama-결과))
 - [x] [루프백 Playground](extraction-guide.md#브라우저-developer-demo)와 동일 호출 검증 비교 구현. 기본 pytest 351개와 실제 Ollama Playground HTTP 통합 2개 통과. Chrome에서 실제 분석 진행·결과, 관계 그래프, JSON 복사, 초기화, 마크업 안전 표시 검증
 - [x] 용도·방향 조사까지 포함된 원시 이름을 관계의 주체로 확정하는 경우 보완 및 검증
-- [x] 공통 분석 모듈의 통합 검증 및 잔여 결함 보완 기록 ([분석 명세](extraction.md) · [Phase 5.5 평가](phase-5-5-evaluation.md))
+- [x] 공통 분석 모듈의 통합 검증 및 잔여 결함 보완 기록 ([분석 명세](extraction.md) · [Phase 5.5 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-5-evaluation.md))
 
 ## Phase 5.5. 분석 정확도와 Developer Demo
 
 - [x] [선행연구](phase-5-5-research.md)와 절·논항 검증 설계
 - [x] 복합절의 긍정·부정, 생략 논항, 귀속이 명시된 속성 및 진단 상세화
 - [x] Playground의 반응형 개요·원문 근거·방향 그래프·표·진단·JSON
-- [x] 실제 Ollama와 Chrome, 동일 응답 재생 및 재호출 비교, 독립 코드 검토와 수정 ([Phase 5.5 평가](phase-5-5-evaluation.md))
+- [x] 실제 Ollama와 Chrome, 동일 응답 재생 및 재호출 비교, 독립 코드 검토와 수정 ([Phase 5.5 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-5-evaluation.md))
 - [x] Playground 직접 입력과 결과 중심 UI 검증. Chrome 390·768·1280·1920·2560·3840px에서 빈 화면, 개요 및 방향 그래프 확인. 실제 Ollama 두 모델, 그래프 선택·원문 근거·진단·JSON, 입력 한도와 오류 처리 검증 및 독립 재검토 완료. pytest 기본 385개와 실제 Ollama 통합 4개, Ruff 린트·포맷 및 `git diff --check` 통과. [실행 가이드](extraction-guide.md#브라우저-developer-demo)
 
 - [x] Playground의 페이지·탭 제목을 Developer Demo로 정리하고 상단 루프백 배지를 제거했다. HTTP 응답의 HTML과 기존 루프백 보안 검증을 확인했다. 독립 검토, pytest 385개, Ruff 린트·포맷 검사를 통과했다.
@@ -72,9 +72,9 @@
 
 ## Phase 5.7. 한국어 자연어 정보 추출 개선
 
-- [x] 지정 문장의 실제 모델 실패 재현, 선행연구 조사, 원문 기반 논항·절 설계 ([Phase 5.7 평가](phase-5-7-evaluation.md))
+- [x] 지정 문장의 실제 모델 실패 재현, 선행연구 조사, 원문 기반 논항·절 설계 ([Phase 5.7 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-7-evaluation.md))
 - [x] 사용 관계, 복합 명칭, 조직 계층, 논항 생략과 같은 문장 안의 지시 표현 검증 및 세 차례 독립 검토 ([ADR-016](decisions.md#adr-016-격조사와-명사구에-근거한-한국어-논항-해석))
-- [x] 개발 5건과 독립 평가 12건의 실제 Ollama 전후 비교. 독립 개체·속성·관계 F1 각각 66.7%, 100%, 78.3% ([실측 및 한계](phase-5-7-evaluation.md#실제-모델-전후-결과))
+- [x] 개발 5건과 독립 평가 12건의 실제 Ollama 전후 비교. 독립 개체·속성·관계 F1 각각 66.7%, 100%, 78.3% ([실측 및 한계](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-7-evaluation.md#실제-모델-전후-결과))
 - [x] pytest 기본 420개, 실제 Ollama 통합 4개, Ruff 린트·포맷 검사 및 `git diff --check` 통과. Chrome Developer Demo의 4B 결과에서 개체 4개, 방향 관계 3개, 지시 표현과 선행사 근거를 확인했다.
 
 ## Phase 6. 정보 결합 위험 탐지
@@ -123,7 +123,7 @@ Phase 6.4의 입력 간 개체 식별, 충돌 처리 및 링크 철회를 구현
 - [ ] 실제 정책 엔진·인증 경계의 ID 연계 및 전송 훅, 기존 증거 저장소의 영속 복구·예약 연동.
 
 이 작업은 Phase 6.4 이후 판단 알고리즘의 구현 완료를 의미하지 않는다.
-[실행·연동 가이드](admin-dashboard.md) · [검증 기록](admin-validation.md)
+[실행·연동 가이드](admin-dashboard.md) · [검증 기록](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/admin-validation.md)
 
 ## Chrome 확장 시연
 

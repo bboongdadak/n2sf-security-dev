@@ -43,7 +43,7 @@ review = resolver.revalidate(assessment, authority=latest_authority, current=pen
 uv run python scripts/evaluate_phase64.py --repeats 21
 ```
 
-[독립 합성 데이터](../../security-engine/scripts/phase64_evaluation_cases.json) · [평가 스크립트](../../security-engine/scripts/evaluate_phase64.py)
+[독립 합성 데이터](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/security-engine/scripts/phase64_evaluation_cases.json) · [평가 스크립트](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/security-engine/scripts/evaluate_phase64.py)
 
 ### 결과
 

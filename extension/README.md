@@ -149,27 +149,3 @@ uv run python scripts/serve_admin.py --local
 ```
 
 관리자 저장소와 팀 분류기 연동에 관한 내용은 [관리자 가이드](../docs/security-engine/admin-dashboard.md)에 있다.
-
-## 테스트
-
-저장소 루트에서 PAC 생성·전체 보호 전환·설정 소유권 테스트를 실행한다.
-
-```powershell
-node --test extension/tests/*.test.mjs
-```
-
-`security-engine`에서 별도 임시 포트를 사용하는 실제 HTTP 테스트와 코드 검사를 실행한다.
-
-```powershell
-uv run pytest -v tests/unit/test_extension_demo.py
-uv run ruff check .
-uv run ruff format --check .
-```
-
-HTTP 테스트는 로컬 시연 채팅의 네 가지 판정과 수신 증빙, 감사 기록 저장 실패를 확인한다.
-
-격리된 브라우저 통합 테스트에는 Chromium 또는 Chrome for Testing과 OpenSSL 명령줄 도구가 필요하다. 시연 서버를 종료한 뒤 아래 명령을 실행한다. 테스트는 임시 프로필에서 실제 확장을 로드하고 세 서비스 주소를 로컬 HTTPS 테스트 페이지로 연결한다. 여기서 페이지 접속, 채팅 전송 제어, 보호 해제와 기존 데모의 수신 기록을 검증한다.
-
-```powershell
-uv run python scripts/verify_extension_chromium.py --chromium "설치한 Chromium 실행 파일 경로"
-```

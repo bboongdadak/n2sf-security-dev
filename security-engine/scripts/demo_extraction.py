@@ -9,8 +9,6 @@ from html import escape
 from pathlib import Path
 from uuid import uuid4
 
-from extraction_cases import load_cases
-
 from security_engine.core.extraction import AnalysisTrace, InformationAnalyzer
 from security_engine.core.llm import LLMConfigurationError, OllamaClient, OllamaSettings
 from security_engine.core.models import (
@@ -331,43 +329,28 @@ def _print_terminal(result, trace, model):
     )
 
 
-async def _run(text: str, case: bool, html_path: Path | None) -> None:
-    capture = case and html_path is not None
+async def _run(text: str, html_path: Path | None) -> None:
     settings = OllamaSettings.from_env()
     async with OllamaClient(settings) as client:
         result, trace = await InformationAnalyzer(client).analyze_with_trace(
-            make_input(text), capture_raw=capture
+            make_input(text), capture_raw=False
         )
         model = settings.model
     _print_terminal(result, trace, model)
     if html_path is not None:
-        _write_report(
-            html_path, render_html(result, trace, configured_model=model, show_raw=capture)
-        )
+        _write_report(html_path, render_html(result, trace, configured_model=model))
         print(f"HTML {html_path}")
 
 
 def main() -> None:
-    cases = {case.id: case for case in load_cases()}
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--text", help="분석할 자연어 입력")
-    source.add_argument("--case", choices=cases, help="합성 테스트 사례")
-    source.add_argument("--list-cases", action="store_true", help="합성 사례 목록 출력")
+    parser.add_argument("--text", required=True, help="분석할 자연어 입력")
     parser.add_argument("--html", type=Path, help="새 HTML 보고서 경로")
     args = parser.parse_args()
-    if args.list_cases:
-        if args.html is not None:
-            parser.error("--html requires --text or --case")
-        for case in cases.values():
-            print(f"{case.id}\t{case.split}\t{', '.join(case.tags)}")
-        return
     if args.html is not None and args.html.exists():
         parser.error("the HTML report path already exists")
     try:
-        asyncio.run(
-            _run(cases[args.case].text if args.case else args.text, bool(args.case), args.html)
-        )
+        asyncio.run(_run(args.text, args.html))
     except (LLMConfigurationError, OSError, ValueError):
         parser.exit(1, "보고서를 생성할 수 없습니다. 출력 경로와 로컬 Ollama 설정을 확인하세요.\n")
 

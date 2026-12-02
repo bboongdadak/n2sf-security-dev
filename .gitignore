@@ -11,3 +11,22 @@ dashboard/dist/
 *.sqlite3
 *.log
 __pycache__/
+
+# Local verification files excluded from the admin-dashboard release
+/dashboard/tests/
+/extension/tests/
+/security-engine/tests/
+**/__tests__/
+*.test.mjs
+test_*.py
+*_test.py
+/security-engine/scripts/verify_*.py
+/security-engine/scripts/evaluate_*.py
+/security-engine/scripts/*_cases.json
+/security-engine/scripts/admin_risk_sample.json
+/security-engine/scripts/check_public_approvals.py
+/security-engine/scripts/extraction_cases.json
+/security-engine/scripts/extraction_cases.py
+/security-engine/scripts/seed_admin_demo.py
+/docs/security-engine/admin-validation.md
+/docs/security-engine/*-evaluation.md

@@ -15,7 +15,6 @@ from threading import Lock
 from time import monotonic
 from uuid import UUID, uuid4
 
-from extraction_cases import load_cases, load_phase55_cases
 from pydantic import BaseModel
 
 from security_engine.core.extraction import AnalysisTrace, InformationAnalyzer
@@ -185,8 +184,6 @@ class ClientDisconnected(Exception):
 class DevDemoServer(ThreadingHTTPServer):
     def __init__(self, port: int = PORT, *, settings: OllamaSettings | None = None) -> None:
         self.settings = OllamaSettings.from_env() if settings is None else settings
-        development = (case for case in load_phase55_cases() if case.split == "phase55-development")
-        self.cases = {case.id: case for case in (*load_cases(), *development)}
         self.analysis_lock = Lock()
         super().__init__((HOST, port), DevDemoHandler)
         self.host = f"{HOST}:{self.server_port}"
@@ -255,10 +252,7 @@ class DevDemoHandler(BaseHTTPRequestHandler):
         if self.path == "/api/config":
             config = {
                 "models": [{"id": model, "label": label} for model, label in MODELS.items()],
-                "cases": [
-                    {"id": case.id, "split": case.split, "tags": case.tags, "text": case.text}
-                    for case in self.server.cases.values()
-                ],
+                "cases": [],
                 "maxTextBytes": MAX_TEXT_BYTES,
                 "maxAnalysisSeconds": ANALYSIS_SECONDS,
             }
@@ -322,15 +316,12 @@ class DevDemoHandler(BaseHTTPRequestHandler):
             raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_text") from None
         if text_size > MAX_TEXT_BYTES:
             raise RequestError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "text_too_large")
-        case_id = request.get("case_id")
-        if case_id is not None and (
-            not isinstance(case_id, str) or case_id not in self.server.cases
-        ):
+        if request.get("case_id") is not None:
             raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_case")
         show_raw = request.get("show_raw", False)
         if not isinstance(show_raw, bool):
             raise RequestError(HTTPStatus.BAD_REQUEST, "invalid_fields")
-        if show_raw and (case_id is None or self.server.cases[case_id].text != text):
+        if show_raw:
             raise RequestError(HTTPStatus.BAD_REQUEST, "raw_not_allowed")
         return model, text, show_raw
 

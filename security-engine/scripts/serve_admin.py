@@ -6,7 +6,6 @@ import secrets
 from pathlib import Path
 
 import uvicorn
-from seed_admin_demo import DEMO_POLICY_PATH, seed_demo
 
 from security_engine.api.admin import create_app
 from security_engine.api.admin_policy import load_classification_policy
@@ -16,7 +15,11 @@ from security_engine.storage.admin import AdminStore
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--demo", action="store_true", help="Seed synthetic data in a local database")
+    mode.add_argument(
+        "--demo",
+        action="store_true",
+        help="Use the local capture database with the demonstration classification policy",
+    )
     mode.add_argument(
         "--local",
         action="store_true",
@@ -37,7 +40,9 @@ def main() -> None:
     runtime.mkdir(exist_ok=True)
     database_url = os.environ.get("N2SF_ADMIN_DATABASE_URL")
     token = os.environ.get("N2SF_ADMIN_INGEST_TOKEN")
-    policy_path = args.classification_policy or (DEMO_POLICY_PATH if args.demo else None)
+    policy_path = args.classification_policy
+    if args.demo and not policy_path:
+        policy_path = root / "security-engine/policies/classification/admin-demo.json"
     try:
         policy = load_classification_policy(policy_path) if policy_path else None
     except ValueError as exc:
@@ -47,11 +52,9 @@ def main() -> None:
         token = token or secrets.token_urlsafe(32)
         store = AdminStore(database_url, classification_policy=policy)
         store.create_schema()
-        if args.demo:
-            seed_demo(store)
         store.close()
     elif not database_url or not token:
-        parser.error("set N2SF_ADMIN_DATABASE_URL and N2SF_ADMIN_INGEST_TOKEN, or use --demo")
+        parser.error("set N2SF_ADMIN_DATABASE_URL and N2SF_ADMIN_INGEST_TOKEN, or use --local")
     dashboard = root / "dashboard" / "dist"
     if not (dashboard / "index.html").exists():
         parser.error("build the dashboard first: cd dashboard; pnpm install; pnpm build")
@@ -59,11 +62,6 @@ def main() -> None:
         database_url, token, demo=args.demo, dashboard_dir=dashboard, classification_policy=policy
     )
     print(f"N2SF Admin: http://127.0.0.1:{args.port}", flush=True)
-    if args.demo:
-        print(
-            "Synthetic demonstration data only. Existing demo events are not duplicated.",
-            flush=True,
-        )
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 

@@ -37,8 +37,6 @@ uv run --python 3.12 python scripts/classify_text.py
 기본 정책은 `policies/classification/prototype.json`이다. 스크립트는 기존
 `InformationAnalyzer`가 추출한 개체와 주장, 원문 근거를 분류 엔진에 전달한다.
 모델 분석이 불완전하면 결과 JSON의 `analysis_status`와 `review_required`로 확인한다.
-공개 승인 규칙만 확인하려면 `scripts/check_public_approvals.py`를 실행한다.
-합성 분석 결과로 기존 분류 엔진과 정책을 검사한다.
 
 ### 통합 응답에 연결
 

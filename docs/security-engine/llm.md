@@ -51,7 +51,7 @@ async def generate_smoke_output():
 
 `OllamaSettings.from_env()`와 설정 인자 없이 생성한 `OllamaClient()`는 프로세스 환경변수를 읽는다. `.env` 파일은 자동으로 로딩하지 않는다. Bash에서 `export LLM_BASE_URL=http://127.0.0.1:11434`를 실행하면 같은 셸에서 시작하는 프로그램에 값이 전달된다. 한 번의 실행에만 적용하려면 아래 통합 테스트 예시처럼 실행 명령 앞에 `이름=값`을 지정한다. [환경변수 예시 파일](../../security-engine/.env.example)
 
-사전 평가에서 4B의 적재 후 중앙값은 23.88초, 최장 시간은 44.44초, 최초 요청은 32.46초였다. 기본값에는 콜드 로딩과 컨텍스트 4096토큰 사용 시의 여유를 포함했다. 모든 제한은 유한하고, 오류가 발생하면 자동 재시도 없이 호출자에게 반환한다. [사전 성능 평가](llm-evaluation.md#cpu-지연과-메모리) · [HTTPX 타임아웃](https://www.python-httpx.org/advanced/timeouts/)
+사전 평가에서 4B의 적재 후 중앙값은 23.88초, 최장 시간은 44.44초, 최초 요청은 32.46초였다. 기본값에는 콜드 로딩과 컨텍스트 4096토큰 사용 시의 여유를 포함했다. 모든 제한은 유한하고, 오류가 발생하면 자동 재시도 없이 호출자에게 반환한다. [사전 성능 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/llm-evaluation.md#cpu-지연과-메모리) · [HTTPX 타임아웃](https://www.python-httpx.org/advanced/timeouts/)
 
 전체 마감은 대기와 네트워크 I/O를 취소한다. 동기식 요청 준비나 응답 검증 중 마감이 지나면 해당 단계가 끝난 뒤 전체 타임아웃을 우선 보고한다. 출력 스키마와 사용자 정의 검증기는 호출자가 관리하는 코드이므로 제한된 시간에 종료되어야 한다.
 
@@ -60,13 +60,3 @@ async def generate_smoke_output():
 공개 예외의 공통 부모는 `LLMError`다. `LLMConfigurationError`는 설정과 미지원 서버 버전을, `LLMRequestError`는 잘못된 요청, 본문 크기 초과, 스키마 준비 실패를 나타낸다. `LLMHTTPError.status_code`로 HTTP 상태를 확인할 수 있다. `LLMConnectionError`와 `LLMTransportError`는 각각 연결과 전송 실패를 나타낸다. `LLMTimeoutError.stage`는 시간이 초과된 작업을, `LLMResponseError.stage`는 실패한 응답 검증 단계(`envelope`, `json`, `schema`)를 표시한다. 생성 중단은 `LLMGenerationInterruptedError`로 보고한다.
 
 어댑터의 `LLMError`는 고정 문구와 정형 정보만 사용한다. 요청 메시지와 출력은 객체의 문자열 표현에서 숨긴다. 모델 덤프, 원문, 호출자가 직접 모델을 생성할 때 받은 Pydantic 검증 오류는 입력이나 출력 내용을 포함할 수 있으므로 일반 로그에서 제외한다. Ollama 요청 디버그 기록과 개발용 HTTP 추적은 별도의 기록 경로이므로 민감한 입력 처리 환경에서는 비활성 상태로 관리해야 한다. [Ollama 요청 디버그 기록](https://github.com/ollama/ollama/blob/v0.40.19/server/inference_request_log.go#L31-L51)
-
-## 검증
-
-기본 pytest 실행에서는 `httpx.MockTransport` 단위 테스트가 실제 Ollama 없이 동작한다. 통합 테스트는 기존 로컬 서버와 모델을 사용해 합성 입력으로 실행한다.
-
-```bash
-cd security-engine
-N2SF_RUN_OLLAMA_INTEGRATION=1 uv run pytest -v tests/integration
-N2SF_RUN_OLLAMA_INTEGRATION=1 LLM_MODEL=qwen3:1.7b-q4_K_M uv run pytest -v tests/integration
-```

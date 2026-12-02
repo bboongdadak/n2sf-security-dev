@@ -16,7 +16,7 @@
 
 ## 기존 엔진과의 연동
 
-`InformationAnalyzer.analyze()`가 만든 단일 입력 `AnalysisResult`와 Classification의 검증된 결과를 읽는 어댑터를 둔다. `AnalysisResult.schema_version`과 `Statement.derived_from`의 입력 내부 검증을 그대로 사용한다. `entity_id`와 `statement_id`는 분석 단위의 참조다. 교차 입력 모델과 규칙 평가기는 `engines/aggregation`에 두고, 공통 모듈은 이 엔진을 참조할 필요가 없다. 등급·실제 전송의 출처는 서버가 확인한 분류 정책 및 전송 경계에서 받는다. Phase 5.7 추출기와 Developer Demo의 동작은 기존 진입점을 따른다. [공통 모델](data-model.md) · [추출 명세](extraction.md) · [Phase 5.7 평가](phase-5-7-evaluation.md)
+`InformationAnalyzer.analyze()`가 만든 단일 입력 `AnalysisResult`와 Classification의 검증된 결과를 읽는 어댑터를 둔다. `AnalysisResult.schema_version`과 `Statement.derived_from`의 입력 내부 검증을 그대로 사용한다. `entity_id`와 `statement_id`는 분석 단위의 참조다. 교차 입력 모델과 규칙 평가기는 `engines/aggregation`에 두고, 공통 모듈은 이 엔진을 참조할 필요가 없다. 등급·실제 전송의 출처는 서버가 확인한 분류 정책 및 전송 경계에서 받는다. Phase 5.7 추출기와 Developer Demo의 동작은 기존 진입점을 따른다. [공통 모델](data-model.md) · [추출 명세](extraction.md) · [Phase 5.7 평가](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-7-evaluation.md)
 
 Phase 6.3에서 증거 전달 계약을 공통으로 쓰기 위해 범위, 단일 원문 노출 이벤트, 입력 간 원문 참조와 스냅샷을 `core/models`에 둔다. 인메모리 저장소는 `storage`에 둔다. 이 단계의 시도 ID는 단일 송신 텍스트를 식별하고, 합성 종결 이벤트로 관측 이력을 적재한다. 여러 구성 요소가 포함된 묶음, 네트워크 송신과 최종 승인 소비는 이후 연동 설계를 따른다. [증거 저장소 명세](phase-6-evidence-store.md)
 
@@ -100,7 +100,7 @@ LLM은 미리 선별한 소수의 검토 후보에서 관계 표현이나 업무
 
 서버는 후보 ID, 근거 ID의 포함 관계, 최소 근거 수, 시간·상태·개체·방향, 정책의 근거 조건을 재검증한다. 알려진 규칙으로 결론을 독립 재현할 수 있을 때만 확인된 증명을 낸다. 정형 검증은 됐으나 의미를 독립 재현할 수 없는 제안은 검토 후보로 둔다. 새 사실·식별자·근거의 생성, 등급 변경·전송 결정, 도구 실행과 외부 검색은 모델 출력의 권한 범위 밖이다. 모델이 보고한 확률이나 확신은 등급 근거로 쓰지 않는다. 필요한 LLM 검사에 대한 호출 실패·상한 초과·스키마 오류는 검사 공백이고, 선택적 연구용 제안이 생략됐을 때는 그 한계를 결과에 남긴다. [공통 LLM 경계](llm.md)
 
-초기 개발 예산은 한 번의 평가에서 후보 근거 LLM 호출 최대 1회, 요청당 검토 후보 최대 4개, 입력 근거 전제 후보 최대 12개로 시작한다. 기존 Ollama의 루프백과 로컬 모델 강제, 문맥 4,096토큰·생성 512토큰, 요청 128 KiB와 기본 호출 제한을 유지한다. 생성 여유와 고정 지시를 포함한 UTF-8 바이트 예산으로 초과 요청을 보내기 전에 자르고 필수 후보 생략을 표시한다. 토큰 실측과 p95 지연을 예산과 함께 비교한다. 실제 동기 전송 경로 채택은 서비스 마감과 호출 비용 검증 뒤 결정한다. Phase 5.7에서 CPU 1.7B의 독립 평가 중앙값은 14.76초, 4B의 별도 시연 한 건은 48.32초였다. 두 수치는 동일 조건 비교 또는 집계 성능 예상치로 사용하지 않는다. [Phase 5.7 실측](phase-5-7-evaluation.md#실제-모델-전후-결과)
+초기 개발 예산은 한 번의 평가에서 후보 근거 LLM 호출 최대 1회, 요청당 검토 후보 최대 4개, 입력 근거 전제 후보 최대 12개로 시작한다. 기존 Ollama의 루프백과 로컬 모델 강제, 문맥 4,096토큰·생성 512토큰, 요청 128 KiB와 기본 호출 제한을 유지한다. 생성 여유와 고정 지시를 포함한 UTF-8 바이트 예산으로 초과 요청을 보내기 전에 자르고 필수 후보 생략을 표시한다. 토큰 실측과 p95 지연을 예산과 함께 비교한다. 실제 동기 전송 경로 채택은 서비스 마감과 호출 비용 검증 뒤 결정한다. Phase 5.7에서 CPU 1.7B의 독립 평가 중앙값은 14.76초, 4B의 별도 시연 한 건은 48.32초였다. 두 수치는 동일 조건 비교 또는 집계 성능 예상치로 사용하지 않는다. [Phase 5.7 실측](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-7-evaluation.md#실제-모델-전후-결과)
 
 규칙 단독은 실행 비용과 설명 가능성에서 기준선으로 삼는다. 초기 LLM의 역할은 미확정 업무 의미를 검토 대상으로 올리고 독립 재검증의 우선순위를 정하는 것이다. 같은 전제에 같은 규칙을 이미 모두 실행했다면 새 확인 결론을 기대할 근거가 없다. 별도 재평가가 실제 새 검증 증거를 확보한 경우에만 확인 결론의 순증으로 센다. Early Detection에서 단순 검출기가 일부 적시성 조건에서 전체 구성을 앞선 결과는 두 경로를 비교하는 근거다. Beyond Memorization은 민감한 속성이 직접 나타나지 않은 텍스트에서 추론될 수 있음을 평가했다. 전체 대화 프롬프트 방식은 합성 데이터의 실험 비교군으로 다룬다. 기존 모델의 지연, 문맥 한도와 근거 재현 문제 때문에 초기 운영 방안에는 선택된 근거만 사용한다. [Early Detection 연구](aggregation-research.md#early-detection-of-re-identification-risk-in-multi-turn-dialogues-via-entity-aware-evidence-accumulation) · [Beyond Memorization 연구](aggregation-research.md#beyond-memorization-violating-privacy-via-inference-with-large-language-models)
 
@@ -142,7 +142,7 @@ LLM은 미리 선별한 소수의 검토 후보에서 관계 표현이나 업무
 
 재시도는 동일한 불변 송신 묶음을 대상으로 하고, 독립 검증은 정책이 허용한 방법으로 오류가 난 구간·술어·시간을 포함해 검사 범위를 입증해야 한다. 후속 평가에 새 분석 ID·정책 버전과 해소한 공백의 식별자를 기록하며, 검증된 역사 분석을 교체할 때 파티션 버전을 올려 이전 승인을 만료시킨다. 전송 확인 공백은 신뢰된 전송 증빙으로만 해소한다. 필수 공백이 남고 사용 가능한 검증 산출물이 있으면 부분 성공, 없으면 실패를 반환한다. 안전한 전송은 Flow Control이 이러한 필수 공백을 해소하고 다시 평가한 승인에 따른다. 관측 범위의 제한과 실제 구현 또는 취득 실패는 별도로 보고한다.
 
-Phase 5.7의 독립 평가는 12건 중 11건이 `PARTIAL`이었다. 연속 다중 입력에서 단일 입력 상태만으로 허용하는 기준이나 모든 부분 성공을 별도 근거 없이 완료 처리하는 기준은 채택하지 않는다. 합성 평가에서 현재·과거 추출의 공백을 각각 넣고, 재평가 전후의 보류율·해소율·해소 비용을 측정한다. 실제 배포에서 사용할 필수 전제마다 이를 점검할 독립 방법이 필요한지는 그 실험으로 확인한다. [Phase 5.7 실측](phase-5-7-evaluation.md#실제-모델-전후-결과)
+Phase 5.7의 독립 평가는 12건 중 11건이 `PARTIAL`이었다. 연속 다중 입력에서 단일 입력 상태만으로 허용하는 기준이나 모든 부분 성공을 별도 근거 없이 완료 처리하는 기준은 채택하지 않는다. 합성 평가에서 현재·과거 추출의 공백을 각각 넣고, 재평가 전후의 보류율·해소율·해소 비용을 측정한다. 실제 배포에서 사용할 필수 전제마다 이를 점검할 독립 방법이 필요한지는 그 실험으로 확인한다. [Phase 5.7 실측](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/docs/security-engine/phase-5-7-evaluation.md#실제-모델-전후-결과)
 
 ## 데이터 흐름과 의사코드
 

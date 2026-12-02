@@ -95,7 +95,7 @@ uv run python scripts/serve_admin.py
 ```
 
 데모 없이 실행하면 스키마를 자동 생성하지 않으므로 마이그레이션을 먼저 적용한다.
-빈 DB에서는 빈 화면을 표시한다. 의도적으로 합성 자료를 넣으려면 별도 데모 DB에서 `--demo`로 실행한다.
+빈 DB에서 시작하면 최초 요청이 수집되었을 때 목록에 표시된다.
 이미 `--demo`로 생성한 SQLite DB는 Alembic 관리 DB가 아니므로 운영용 마이그레이션에는 새 DB를 사용한다.
 
 제공하는 서버는 루프백 전용이다. 조회 API는 로컬 사용자를 신뢰하며 별도 사용자 로그인은 없다.
@@ -143,31 +143,3 @@ uv run python scripts/import_proxy_history.py <history.jsonl> --bindings <bindin
 감사 DB 외부의 전송 누락을 입증할 수 없어 항상 `coverage=partial`, `history_unverified`를 반환한다.
 이 결과를 완전한 과거 이력이나 송신 승인으로 사용하면 안 된다. 기존 EvidenceStore의 스냅샷·예약·
 버전 검증과 연결하는 어댑터는 별도 구현이 필요하다.
-
-## 검증 실행
-
-`security-engine`에서 실행한다. 기본 테스트는 SQLite를 사용하고 PostgreSQL 테스트는 별도
-테스트 DB URL이 있을 때 활성화한다. PostgreSQL 테스트는 임시 스키마를 생성·제거하므로 테스트 전용
-DB와 해당 권한을 사용한다. Ollama 통합 테스트는 기존 가이드처럼 별도로 활성화한다.
-
-```powershell
-uv run pytest -v
-uv run ruff check .
-uv run ruff format --check .
-$env:N2SF_TEST_DATABASE_URL = '<dedicated-postgresql-test-url>'
-uv run pytest -v tests/unit/test_admin_audit.py
-```
-
-Proxy B 검증은 팀 커밋 `8724b32`에서 가져온 로컬 `proxy/src`의 프록시와 서비스 어댑터를 사용한다.
-프록시 의존성은 엔진의 httpx와 버전이 달라 독립 가상환경에 설치한다.
-
-```powershell
-uv venv ../.runtime/proxy-venv --python 3.12
-uv pip install --python ../.runtime/proxy-venv/Scripts/python.exe mitmproxy==12.3.1 httpx==0.28.1 fastapi==0.165.0 uvicorn==0.55.0 pydantic==2.14.4
-uv run python scripts/verify_proxy_admin_integration.py --proxy-python ../.runtime/proxy-venv/Scripts/python.exe
-```
-
-이 검증은 18000, 18001, 18080, 18765 포트가 비어 있어야 한다. 허용·마스킹·차단·보류·타임아웃·잘못된
-판정·잘못된 마스킹 7건을 실제 HTTP로 전송하고, 수신 본문·API 적재·중복 재수신·마스킹 노출을 확인한다.
-분석과 판정의 연결 메타데이터는 합성 fixture가 공급한다. 실제 LLM 판단 정확도를 평가하는 테스트는 아니다.
-PostgreSQL URL을 설정하면 같은 검증이 해당 테스트 DB에 합성 기록을 추가한다.

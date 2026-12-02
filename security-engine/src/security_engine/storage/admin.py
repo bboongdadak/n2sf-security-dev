@@ -69,7 +69,7 @@ def text_digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-# Immutable primary keys written by scripts/seed_admin_demo.py, including its risk pair.
+# Known synthetic request IDs in older databases, including their paired risk example.
 # Live browser observations can use the very same policy and prompt as a seeded example.
 SEED_REQUEST_IDS = frozenset(
     str(uuid5(NAMESPACE_URL, f"n2sf-admin-demo-v1/{name}"))

@@ -17,21 +17,17 @@ uv run python scripts/serve_dev_demo.py
 
 한 번에 한 분석을 실행한다. 원문은 UTF-8 기준 16 KiB, HTTP 본문은 100 KiB까지 받으며 전체 분석 마감은 180초다. 입력 한도는 원문이 허용 범위를 초과했을 때 오류로 표시한다. LLM 호출 수에는 Ollama 어댑터에서 중단된 호출 시도도 포함된다. 토큰 수에서 일부 호출의 계측값만 확인되면 확인된 호출 수가 함께 표시된다. 요청 원문과 결과는 서버가 파일에 저장하거나 일반 로그에 기록하지 않는다.
 
-내부 HTTP 통합 검증과 합성 평가 도구에서 원시 구조와 같은 호출의 분석 결과를 비교할 수 있다. 내부 HTTP 비교는 등록된 합성 사례 ID와 원문이 정확하게 일치하고 명시적으로 요청했을 때 구조 검사를 통과한 모델 출력에 한해 제공한다.
-
 ## 터미널 및 HTML
 
 저장소에서 다음 예를 실행한다. `--html`에는 존재하지 않는 파일 경로를 지정한다. 파일 생성 시 현재 사용자에게 읽기와 쓰기 권한을 부여한다.
 
 ```bash
 cd security-engine
-uv run python scripts/demo_extraction.py --list-cases
-uv run python scripts/demo_extraction.py --case dev-operation --html /tmp/n2sf-operation.html
 uv run python scripts/demo_extraction.py --text '새벽별부서는 종이꽃정보시스템을 운영하지 않는다.' \
   --html /tmp/n2sf-custom.html
 ```
 
-HTML 파일을 브라우저에서 직접 열면 원문 근거, 규칙 후보, 개체와 주장 상태, 관계 그래프, 정규화 값과 위치, 단계별 진단, 토큰, 처리 시간 및 결과 JSON을 볼 수 있다. 합성 사례 보고서에는 구조 검증을 통과한 LLM 응답도 표시한다. 토큰 정보가 없는 호출은 그 값을 미확인으로 표시한다. 터미널은 결과 JSON과 호출 요약을 출력하므로 원문을 포함한다. 시연에는 합성 데이터를 사용한다.
+HTML 파일을 브라우저에서 직접 열면 원문 근거, 규칙 후보, 개체와 주장 상태, 관계 그래프, 정규화 값과 위치, 단계별 진단, 토큰, 처리 시간 및 결과 JSON을 볼 수 있다. 토큰 정보가 없는 호출은 그 값을 미확인으로 표시한다. 터미널은 결과 JSON과 호출 요약을 출력하므로 원문을 포함한다. 시연에는 합성 데이터를 사용한다.
 
 ## Python 호출
 
@@ -54,28 +50,3 @@ async def analyze_synthetic():
 ```
 
 호출자는 인증 문맥과 입력 ID를 구성하고 클라이언트 수명을 관리한다. `AnalysisResult`의 상태와 오류 코드를 먼저 검사한다. `PARTIAL`의 산출물은 위험 신호를 보존하며 이 상태의 오류와 함께 해석한다. `SUCCESS`는 정의된 분석 절차를 마쳤다는 뜻이다. [상태·오류 명세](extraction.md#완료-상태와-오류)
-
-## 검증과 성능 평가
-
-```bash
-uv run pytest -v
-uv run ruff check .
-uv run ruff format --check .
-git diff --check
-
-N2SF_RUN_OLLAMA_INTEGRATION=1 uv run pytest -v tests/integration
-N2SF_RUN_DEV_DEMO_INTEGRATION=1 uv run pytest -v tests/integration/test_dev_demo_ollama.py
-uv run python scripts/evaluate_extraction.py --split final --output /tmp/n2sf-phase5-final.json
-uv run python scripts/evaluate_extraction.py --split legacy --output /tmp/n2sf-phase5-legacy.json
-```
-
-`--split development`는 개발용 사례, `--split legacy`는 Phase 4 합성 14개, `--split final`은 별도 공공기관 합성 정답으로 평가한다. `--case`는 여러 번 전달할 수 있다. 실제 모델 통합 실행에는 설치된 로컬 모델과 Ollama 서비스가 필요하다. 기본 pytest 실행은 네트워크 전송을 모사하는 MockTransport로 타임아웃과 일부 실패를 확인한다. [성능 평가](extraction-evaluation.md)
-
-Phase 5.5의 개발용과 별도 평가용 합성 사례는 기존 평가 도구에서 사용한다. 평가 도구는 기존 `final` 사례와 Phase 5.5 사례를 실제 모델로 실행하거나 격리된 합성 응답 기록을 재생할 수 있다. 각 출력에는 새 파일을 지정한다.
-
-```bash
-uv run python scripts/evaluate_phase55.py --split phase55-evaluation --output /tmp/n2sf-phase55-live.json
-uv run python scripts/evaluate_phase55.py --split phase55-evaluation --replay "$N2SF_PHASE55_SYNTHETIC_RESPONSES" --output /tmp/n2sf-phase55-replay.json
-```
-
-`--capture`로 만든 격리된 합성 응답 파일은 요청과 스키마의 해시 및 구조 검증 후 응답을 포함한다. 같은 파일로 전후 파이프라인을 비교하려면 원본 평가 시점의 분석 코드를 별도 스냅샷으로 사용한다. [Phase 5.5 평가](phase-5-5-evaluation.md)
