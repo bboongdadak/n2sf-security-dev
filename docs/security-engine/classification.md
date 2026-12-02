@@ -88,6 +88,27 @@ uv run --python 3.12 python scripts/classify_text.py --format text
 공개 승인 규칙만 확인하려면 `scripts/check_public_approvals.py`를 실행한다.
 합성 분석 결과로 기존 분류 엔진과 정책을 검사한다.
 
+#### 실제 모델로 합성 입력 검증
+
+로컬 Ollama를 실행한 뒤 `security-engine/`에서 실행한다.
+
+```bash
+uv run --python 3.12 python scripts/check_live_classification.py
+```
+
+시연 정책으로 예산·시스템 IP, 부정·가정·불확실한 예산, 승인 공지와 변형 문장,
+가상 개인키 헤더가 섞인 입력까지 확인한다. 사례별로 판정 등급, 분석 상태와 재검토 여부를
+표시하고, 적용된 규칙과 실패한 사례의 분석 이슈를 함께 보여준다. 실제 등급이 기대값과
+다르면 기대 등급도 표시한다. 판정이나 재검토 여부가 기대와 다르거나 분석이 실패하면
+명령은 실패 상태를 반환한다. 분석 처리 오류도 실패로 집계한다.
+
+Ollama 0.40.19의 Qwen3 4B로 실행한 결과, 8건 중 7건이 기대 등급과 일치했다.
+가상 정보시스템 IP는 기대 등급 S에 대해 `partial`과 미분류가 나왔다. 분석기는
+IP 주소 값만 확보했고 정보시스템에 연결된 `ip_address` 주장을 확인하지 못했다.
+진단에는 `missing_reference`와 `claim_not_verified`가 기록됐다.
+부정·가정·불확실한 예산은 미분류와 재검토로 처리됐다. 이 결과는 해당 입력이 S로
+확정되지 않았음을 확인한다.
+
 ### 통합 응답에 연결
 
 팀 통합 응답 초안의 `classification.original_grade`에는 `recommended_grade`를
