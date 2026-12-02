@@ -1,36 +1,38 @@
-# N2SF Security Dev
+# N2SF 관리자 대시보드와 Chrome 확장
 
-## 관리자 대시보드 · DB
+이 브랜치에서 대시보드를 빌드하고, PostgreSQL 감사 DB를 사용하는 관리자 API와 브라우저 판정 서버를 실행할 수 있다. 두 서버는 Chrome을 사용하는 PC의 루프백 주소에서 실행한다.
 
-요청별 원본·마스킹본 분석, 보안등급 분류, 정책 판정과 전송 관측을 PostgreSQL 또는 SQLite에 저장한다.
+## 실행 환경
+
+- 대시보드 빌드에 Node.js와 pnpm, 서버에 Python 3.12와 uv가 필요하다.
+- `N2SF_ADMIN_DATABASE_URL`에 PostgreSQL 접속 주소를 설정하고, `N2SF_ADMIN_INGEST_TOKEN`에 임의로 생성한 32자 이상의 수집 토큰을 설정한다. 두 서버와 마이그레이션은 같은 DB를 사용한다. [.env.example](.env.example)에 변수 형식이 있다. 각 서버를 시작할 셸에 변수를 설정한다.
+- 브라우저 판정에는 로컬 Ollama에 설치한 Qwen3 모델과 기관의 보안등급 분류 정책 JSON이 필요하다. `LLM_MODEL`에 설치한 모델 태그를, `N2SF_ADMIN_CLASSIFICATION_POLICY`에 정책 파일의 절대 경로를 설정한다. 정보결합 결과와 목적지 전송 권한은 팀 연동 모듈이 제공한다. 해당 모듈을 사용하는 배포에서는 `N2SF_BROWSER_COMBINATION_PROVIDER`를 설정한다.
+
+## 빌드와 DB 준비
+
+저장소 루트에서 실행한다. 동봉한 PostgreSQL을 사용할 때는 먼저 `N2SF_POSTGRES_PASSWORD`를 설정하고 `docker compose -f compose.admin.yaml up -d`로 DB를 시작한다. 기존 PostgreSQL을 사용할 때는 해당 DB의 접속 주소를 사용한다.
 
 ```powershell
 cd dashboard
 pnpm install --frozen-lockfile
 pnpm build
 cd ../security-engine
-uv sync --group dev --python 3.12
-uv run python scripts/serve_admin.py --local
+uv sync --frozen --no-dev --python 3.12
+uv run --frozen --no-dev alembic upgrade head
 ```
 
-브라우저에서 `http://127.0.0.1:8765`를 열고 **관리자로 입장**을 선택한다. 기존 감사 DB에서 수집된 요청을 날짜별로 조회하고, 같은 요청의 서버 판정·확장 처리·전송 관측을 비교한다. 새 요청은 자동으로 반영된다.
+## 서비스 실행
 
-[DB·실행·연동 가이드](docs/security-engine/admin-dashboard.md) ·
-[API 계약](contracts/admin-api.md)
+`security-engine` 디렉터리에서 두 셸을 열고 각각 한 명령을 실행한다.
 
-## Chrome 확장 시연
-
-보호를 켜면 ChatGPT·Claude·Gemini의 지원 입력창에서 전송 전에 로컬 판정 서버를 호출한다. 허용된 마스킹 결과는 같은 입력창에 반영되고, 차단·보류 사유는 해당 채팅에서 확인한다. 판정 서버와 관리자 API를 같은 감사 DB에 연결하면 대시보드에서 확장 처리와 함께 볼 수 있다.
-
-[설치·실행·DB 연결 가이드](extension/README.md)
-
-## Developer Demo
-
-로컬 Ollama에 Qwen3 모델을 설치한 뒤 실행한다.
-
-```bash
-cd security-engine
-uv run python scripts/serve_dev_demo.py
+```powershell
+uv run --frozen --no-dev python scripts/serve_admin.py
 ```
 
-브라우저에서 `http://127.0.0.1:8080`을 연다. [실행 가이드](docs/security-engine/extraction-guide.md#브라우저-developer-demo)
+```powershell
+uv run --frozen --no-dev python scripts/serve_browser_decision.py
+```
+
+관리자 API는 빌드 결과인 `dashboard/dist`와 감사 기록을 `http://127.0.0.1:8765/`에서 제공한다. Chrome 확장은 `http://127.0.0.1:18001/decisions`에 판정을 요청한다. [Chrome 확장 설치](extension/README.md)
+
+팀 프록시용 DIFC API를 같은 PC에서 별도로 실행할 때는 `uv run --frozen --no-dev python scripts/serve_difc_admin.py --port 18002`로 시작하고 프록시 판정 주소를 `http://127.0.0.1:18002/decisions`로 설정한다. 프록시의 전송 기록을 가져올 때는 `scripts/import_proxy_history.py`에 프록시 로그와 해당 판정 ID를 연결하는 `--bindings` 파일을 전달한다.

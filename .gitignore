@@ -13,6 +13,19 @@ dashboard/dist/
 __pycache__/
 
 # Local verification files excluded from the admin-dashboard release
+/.codex/
+/AGENTS.md
+/docs/
+/contracts/
+/dashboard/README.md
+.gitkeep
+/extension/demo/
+/security-engine/dev_demo/
+/security-engine/scripts/serve_*demo.py
+/security-engine/scripts/serve_*fixture.py
+/security-engine/scripts/demo_*.py
+/security-engine/policies/classification/*demo*.json
+/security-engine/policies/classification/prototype.json
 /dashboard/tests/
 /extension/tests/
 /security-engine/tests/

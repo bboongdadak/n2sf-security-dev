@@ -140,8 +140,6 @@
     decision_unavailable: '로컬 판정 서버에 연결할 수 없습니다.',
     decision_timeout: '25초 안에 판정을 받지 못했습니다. 이 요청은 전송되지 않습니다.',
     invalid_decision: '판정 서버의 응답 형식을 확인할 수 없습니다.',
-    fixture_restricted: '시연 정책에서 비공개 회의록과 비밀키 표식의 외부 전송을 제한합니다.',
-    fixture_unrecognized: '로컬 시연 서버에 등록된 예문을 확인할 수 없습니다.',
     qwen_confidential: '팀 분류기가 원문에서 C 등급 근거를 확인해 전송을 차단했습니다.',
     qwen_sensitive_blocked: '팀 분류기가 원문에서 S 등급 근거를 확인해 전송을 차단했습니다.',
     qwen_combination_blocked: '정보 결합 후 보안등급이 전송 기준을 초과합니다.',

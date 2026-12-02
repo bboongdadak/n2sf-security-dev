@@ -4,7 +4,6 @@ import asyncio
 import json
 import os
 from datetime import UTC, datetime
-from pathlib import Path
 from time import perf_counter
 from uuid import UUID, uuid4
 
@@ -14,7 +13,6 @@ from gemini_ollama_runtime import GeminiModelWarmup
 from pydantic import BaseModel
 
 from schemas.decisions import DecisionRequest, DecisionResponse
-from security_engine.api.admin_policy import load_classification_policy
 from security_engine.core.extraction import InformationAnalyzer
 from security_engine.core.llm import (
     LLMClient,
@@ -44,7 +42,6 @@ from security_engine.engines.classification import (
 )
 from security_engine.storage.admin import AdminStore, AuditConflict, admin_request_id, text_digest
 
-PROTOTYPE_POLICY = Path(__file__).resolve().parents[1] / "policies/classification/prototype.json"
 ANALYSIS_TIMEOUT = 20
 
 
@@ -299,11 +296,3 @@ class BrowserQwenAnalysis:
         for task in active:
             task.cancel()
         await asyncio.gather(*active, return_exceptions=True)
-
-
-# Older local Gemini benchmark scripts import the original class and call analyze directly.
-GeminiQwenAnalysis = BrowserQwenAnalysis
-
-
-def preview_policy() -> ClassificationPolicy:
-    return load_classification_policy(PROTOTYPE_POLICY)

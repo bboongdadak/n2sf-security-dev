@@ -1,18 +1,15 @@
-import { proxyController, routingState } from "./routing.mjs";
+import { protectionController } from "./routing.mjs";
 import { createDecisionListener, providerOrigin } from "./decision-client.mjs";
 import { readDecisionServer, saveDecisionPort } from "./gemini-server.mjs";
-import "./notice-worker.js";
 import "./browser-audit.js";
 
-const controller = proxyController(chrome.proxy.settings, chrome.storage.local);
+const controller = protectionController(chrome.proxy.settings, chrome.storage.local);
 const popup = chrome.runtime.getURL("src/popup.html");
 const developerOptions = chrome.runtime.getURL("src/developer-options.html");
 
 async function isProtected(hostname) {
-  const route = routingState(await chrome.proxy.settings.get({incognito: false}));
-  if (route.kind !== "active") return false;
-  const {selectedProviders} = await chrome.storage.local.get("selectedProviders");
-  return Array.isArray(selectedProviders) && selectedProviders.includes(hostname);
+  const {selected} = await controller.read();
+  return selected.includes(hostname);
 }
 
 // A tab loaded before the upgrade can still ask which inspection route to use.
@@ -33,16 +30,18 @@ async function refreshBadge() {
     const { kind } = await controller.read();
     const active = kind === "active";
     await chrome.action.setBadgeBackgroundColor({
-      color: kind === "changed" ? "#58645e" : active ? "#167047" : "#ad3434",
+      color: active ? "#167047" : "#ad3434",
     });
-    await chrome.action.setBadgeText({ text: kind === "changed" ? "?" : active ? "ON" : "OFF" });
+    await chrome.action.setBadgeText({ text: active ? "ON" : "OFF" });
   } catch {
     await chrome.action.setBadgeBackgroundColor({ color: "#58645e" });
     await chrome.action.setBadgeText({ text: "?" });
   }
 }
 
-chrome.proxy.settings.onChange.addListener(refreshBadge);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.selectedProviders) void refreshBadge();
+});
 chrome.runtime.onStartup.addListener(refreshBadge);
 chrome.runtime.onInstalled.addListener(refreshBadge);
 
@@ -69,7 +68,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return true;
   }
   if (sender.url !== popup || !["status", "enable", "disable"].includes(message?.type)) return false;
-  controller.dispatch(message).then(
+  controller.dispatch(message.type).then(
     state => reply({ ok: true, state }),
     () => reply({ ok: false }),
   );

@@ -1,111 +1,40 @@
-export const DEMO_URL = "http://n2sf-demo.test:18000/";
 export const DASHBOARD_URL = "http://127.0.0.1:8765/";
 export const PROVIDERS = ["chatgpt.com", "claude.ai", "gemini.google.com"];
 
-function pacForHosts(hosts) {
-  return `function FindProxyForURL(url, host) {
-  host = host.toLowerCase().replace(/\\.$/, "");
-  if (${hosts.map(host => `host === ${JSON.stringify(host)}`).join(" || ")}) {
-    return "PROXY 127.0.0.1:18080";
-  }
-  return "DIRECT";
-}`;
-}
-
-const demoHost = new URL(DEMO_URL).hostname;
-export function makePac() {
-  return pacForHosts([demoHost]);
-}
-
-const pac = makePac();
-
-// Version 0.1 encoded the user's selection in the PAC itself.
-const oldProfiles = new Set();
-for (let mask = 1; mask < 2 ** PROVIDERS.length; mask++) {
-  const selected = PROVIDERS.filter((_, index) => mask & (1 << index));
-  oldProfiles.add(pacForHosts([...selected, demoHost]));
-}
-
-export function routingState({ levelOfControl, value }) {
-  switch (levelOfControl) {
-    case "controlled_by_this_extension":
-      if (value?.mode === "pac_script" && value.pacScript?.mandatory === true) {
-        const data = value.pacScript.data;
-        if (data === pac) return { kind: "active" };
-        if (oldProfiles.has(data)) return { kind: "legacy" };
-      }
-      return { kind: "changed" };
-    case "controlled_by_other_extensions":
-      return { kind: "other" };
-    case "controllable_by_this_extension":
-      if (value?.mode === "direct" || value?.mode === "system") return { kind: value.mode };
-      return { kind: "conflict" };
-    default:
-      return { kind: "managed" };
-  }
-}
-
-export function proxyController(settings, storage) {
-  const readRoute = async () => routingState(await settings.get({ incognito: false }));
-  const applyDemoRoute = () => settings.set({
-    scope: "regular_only",
-    value: { mode: "pac_script", pacScript: { data: pac, mandatory: true } },
-  });
-  const saveServices = selectedProviders => storage.set({ selectedProviders });
+export function protectionController(settings, storage) {
   let tail = Promise.resolve();
 
-  async function reconcile() {
-    let state = await readRoute();
-    if (state.kind === "legacy") {
-      try {
-        await applyDemoRoute();
-      } catch (error) {
-        // A failed upgrade must not leave the old site-wide block in place.
-        if ((await readRoute()).kind === "legacy") await settings.clear({ scope: "regular_only" });
-        throw error;
-      }
-      state = await readRoute();
-      if (state.kind === "legacy") throw new Error("migration_failed");
-    }
-    const { selectedProviders: stored } = await storage.get("selectedProviders");
-    const selected = state.kind === "active" ? PROVIDERS : [];
-    if (!Array.isArray(stored) || stored.length !== selected.length ||
-        stored.some((host, index) => host !== selected[index])) {
-      await saveServices(selected);
-    }
-    return state.kind === "active" ? { ...state, selected } : state;
+  async function readSelection() {
+    const {selectedProviders, legacyProxyRemoved} = await storage.get(["selectedProviders", "legacyProxyRemoved"]);
+    if (legacyProxyRemoved) return selectedProviders ?? [];
+
+    // clear() removes only this extension's old preference. Chrome restores the underlying proxy.
+    const route = await settings.get({incognito: false});
+    const ownsRoute = route.levelOfControl === "controlled_by_this_extension";
+    const oldActive = ownsRoute && route.value?.mode === "pac_script" && route.value.pacScript?.mandatory === true;
+    const active = Array.isArray(selectedProviders)
+      ? selectedProviders.some(host => PROVIDERS.includes(host)) : oldActive;
+    const selection = active ? PROVIDERS : [];
+    await storage.set({selectedProviders: selection});
+    if (ownsRoute || Array.isArray(selectedProviders)) await settings.clear({scope: "regular_only"});
+    await storage.set({legacyProxyRemoved: true});
+    return selection;
   }
 
-  async function execute(message) {
-    const state = await reconcile();
-    if (message.type === "disable") {
-      if (state.kind !== "active" && state.kind !== "changed") return state;
-      await settings.clear({ scope: "regular_only" });
-    } else if (message.type === "enable") {
-      if (state.kind !== "system" && state.kind !== "direct") return state;
-      if (state.kind === "system" && message.systemDirectConfirmed !== true) return state;
-      await applyDemoRoute();
-    } else if (message.type === "status") {
-      return state;
-    } else {
-      throw new Error("unknown_command");
+  async function execute(type) {
+    let selected = await readSelection();
+    if (type === "enable" || type === "disable") {
+      selected = type === "enable" ? PROVIDERS : [];
+      await storage.set({selectedProviders: selected});
     }
-    return reconcile();
+    return {kind: selected.length ? "active" : "off", selected};
   }
 
-  // Serialize user commands, proxy change events and startup/update reconciliation.
-  function dispatch(message) {
-    const next = tail.then(async () => {
-      try {
-        return await execute(message);
-      } catch (error) {
-        // A failed Chrome operation cannot establish an active service selection.
-        await saveServices([]);
-        throw error;
-      }
-    });
+  // Keep changes and reads ordered, including the one-time upgrade.
+  function dispatch(type) {
+    const next = tail.then(() => execute(type));
     tail = next.catch(() => {});
     return next;
   }
-  return { read: () => dispatch({ type: "status" }), dispatch };
+  return {read: () => dispatch("status"), dispatch};
 }
