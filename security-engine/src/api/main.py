@@ -6,7 +6,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from policy.decisions import decide
-from policy.mask_attempts import DEFAULT_MASK_ATTEMPT_DB, MaskAttemptStore
 from schemas.decisions import (
     BoundAnalysis,
     DecisionRecord,
@@ -26,13 +25,9 @@ def create_app(
     resolve_context: Callable[[DecisionRequest], RequestContext | None] | None = None,
     analyze: Callable[[DecisionRequest, int, str], BoundAnalysis | None] | None = None,
     record_sink: Callable[[DecisionRecord], None] | None = None,
-    *,
-    reserve_mask_attempt: Callable[[str], int | None] | None = None,
 ) -> FastAPI:
     app = FastAPI(title="N2SF DIFC")
     write_record = _log_record if record_sink is None else record_sink
-    if reserve_mask_attempt is None:
-        reserve_mask_attempt = MaskAttemptStore(DEFAULT_MASK_ATTEMPT_DB).reserve
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
@@ -50,9 +45,7 @@ def create_app(
             return analyze(request, version, prompt) if analyze is not None else None
 
         try:
-            outcome = decide(
-                request, context, analyze_body, reserve_mask_attempt=reserve_mask_attempt
-            )
+            outcome = decide(request, context, analyze_body)
         except Exception:
             logger.error("decision_evaluation_failed request_id=%s", request.request_id)
             raise HTTPException(status_code=500, detail="decision_evaluation_failed") from None

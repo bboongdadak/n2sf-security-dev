@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from policy.mask_attempts import MAX_MASK_ATTEMPTS
 from schemas.decisions import (
     Action,
     BoundAnalysis,
@@ -24,6 +23,7 @@ class _BodyDecision:
     reason_code: str
     original_grade: Grade | None = None
     effective_grade: Grade | None = None
+    analysis_id: str | None = None
     mask_targets: tuple[str, ...] = field(default=(), repr=False)
 
 
@@ -33,7 +33,7 @@ def _assess_body(
     prompt: str,
     context: RequestContext,
     destination_id: str,
-    seen_analysis_ids: set[str],
+    previous_analysis_id: str | None = None,
 ) -> _BodyDecision:
     try:
         bound = analyze(version, prompt)
@@ -44,7 +44,7 @@ def _assess_body(
         return _BodyDecision("HOLD", "analysis_unavailable")
 
     result = bound.result
-    if result.analysis_id in seen_analysis_ids:
+    if result.analysis_id == previous_analysis_id:
         return _BodyDecision("HOLD", "analysis_reused")
     if (
         bound.body_version != version
@@ -57,7 +57,6 @@ def _assess_body(
         or result.schema_version != "0.1"
     ):
         return _BodyDecision("HOLD", "analysis_mismatch")
-    seen_analysis_ids.add(result.analysis_id)
 
     confirmed = bound.confirmed_original_grade
     if result.analysis_status != "success":
@@ -91,6 +90,7 @@ def _assess_body(
             "mask_required",
             original,
             effective,
+            result.analysis_id,
             bound.mask_targets,
         )
     return _BodyDecision("ALLOW", "open_grade_allowed", original, effective)
@@ -100,12 +100,9 @@ def decide(
     request: DecisionRequest,
     context: RequestContext | None,
     analyze: Callable[[int, str], BoundAnalysis | None],
-    *,
-    reserve_mask_attempt: Callable[[str], int | None] | None = None,
 ) -> DecisionOutcome:
     original: _BodyDecision | None = None
     replacement: _BodyDecision | None = None
-    body_version = 1
 
     def finish(
         action: Action, reason_code: str, masked_prompt: str | None = None
@@ -122,7 +119,7 @@ def decide(
                 original_body_version=1,
                 original_grade=original.original_grade if original else None,
                 effective_grade=original.effective_grade if original else None,
-                replacement_body_version=body_version if replacement else None,
+                replacement_body_version=2 if replacement else None,
                 replacement_original_grade=replacement.original_grade if replacement else None,
                 replacement_effective_grade=replacement.effective_grade if replacement else None,
             ),
@@ -147,10 +144,7 @@ def decide(
     if context.permissions is not None and permission not in context.permissions:
         return finish("BLOCK", "permission_denied")
 
-    seen_analysis_ids: set[str] = set()
-    original = _assess_body(
-        analyze, body_version, request.prompt, context, destination_id, seen_analysis_ids
-    )
+    original = _assess_body(analyze, 1, request.prompt, context, destination_id)
     if original.action in ("BLOCK", "HOLD"):
         return finish(original.action, original.reason_code)
     if context.permissions is None:
@@ -158,37 +152,14 @@ def decide(
     if original.action == "ALLOW":
         return finish("ALLOW", original.reason_code)
 
-    current = original
-    prompt = request.prompt
-    for attempt in range(1, MAX_MASK_ATTEMPTS + 1):
-        if not current.mask_targets:
-            reason = "replacement_still_sensitive" if replacement else "mask_targets_missing"
-            return finish("HOLD", reason)
-
-        ordinal = attempt
-        if reserve_mask_attempt is not None:
-            try:
-                ordinal = reserve_mask_attempt(request.request_id)
-            except Exception:
-                return finish("HOLD", "mask_attempt_store_unavailable")
-            if ordinal is None:
-                return finish("HOLD", "mask_attempt_limit_reached")
-            if type(ordinal) is not int or not body_version <= ordinal <= MAX_MASK_ATTEMPTS:
-                return finish("HOLD", "mask_attempt_store_unavailable")
-
-        masked = mask_prompt(prompt, current.mask_targets)
-        if masked is None:
-            return finish("HOLD", "mask_targets_invalid")
-        body_version = ordinal + 1
-        replacement = _assess_body(
-            analyze, body_version, masked, context, destination_id, seen_analysis_ids
-        )
-        if replacement.action == "ALLOW":
-            return finish("MASK", "replacement_approved", masked)
-        if replacement.action != "MASK":
-            return finish(replacement.action, replacement.reason_code)
-        if ordinal == MAX_MASK_ATTEMPTS:
-            break
-        current = replacement
-        prompt = masked
-    return finish("HOLD", "mask_attempt_limit_reached")
+    if not original.mask_targets:
+        return finish("HOLD", "mask_targets_missing")
+    masked = mask_prompt(request.prompt, original.mask_targets)
+    if masked is None:
+        return finish("HOLD", "mask_targets_invalid")
+    replacement = _assess_body(analyze, 2, masked, context, destination_id, original.analysis_id)
+    if replacement.action == "ALLOW":
+        return finish("MASK", "replacement_approved", masked)
+    if replacement.action == "MASK":
+        return finish("HOLD", "replacement_still_sensitive")
+    return finish(replacement.action, replacement.reason_code)
