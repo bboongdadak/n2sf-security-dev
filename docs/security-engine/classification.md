@@ -94,6 +94,29 @@ uv run --python 3.12 python scripts/classify_text.py --format text
 연결한다. 결합 위험까지 고려한 `classification.effective_grade`는 통합 단계에서
 계산한다. 미분류와 재검토 상태의 전달 형식은 연동 담당자와 합의한다.
 
+### 관리자 API와 대시보드
+
+분석과 분류를 별도 프로세스에서 실행할 때는 분석을 먼저 등록한 뒤, **그 분석 객체로
+생성한** `ClassificationResult`를 기존 `POST /internal/classifications`에 보낸다.
+요청 상세의 `analyses[].classifications`에서 분석별 분류 기록을 조회한다.
+API와 화면이 받는 필드는
+[관리자 API 명세](https://github.com/bboongdadak/n2sf-security-dev/blob/96d759cf520b8dd9c9adf7a5940bbfb88907af21/contracts/admin-api.md#분류기-연동)를
+따른다.
+
+| 합성 사례 | 분류 결과에서 확인할 값 |
+| --- | --- |
+| 전체가 일치하는 공개 승인 문구 | `O`, `success`, 재검토 불필요, 원문 전체 좌표 |
+| 부분 분석에서 확인된 사업 예산 | `S`, `partial`, 재검토 필요, 주장 ID와 근거 좌표 |
+| 가상 개인키 헤더 | `C`, 원문 패턴 근거 |
+| 적용할 분류 규칙이 없는 입력 | `null`, 재검토 필요. 분류 결과 미수신은 빈 배열로 표현 |
+
+관리자 감사 코드의 분석·근거 연결 검사와 대시보드의 분석별 결과 선택·근거 표시 보조
+함수에서 네 사례를 확인했다. 다른 입력 ID나 분석 상태, 유효한 주장과 연결되지 않은
+근거, 원문 일부만 가리키는 공개 승인, 원문 밖 좌표는 연결 검사에서 거부됐다.
+이 검증의 범위는 코드 수준이며, 실제 API를 통한 DB 저장·조회와 브라우저 화면은 별도로
+검증한다. 관리자 감사 기록은 분류기의 권고 등급을 보여주며 최종 전송 판단은 흐름 통제
+연동에서 확인한다.
+
 ### Python에서 연결
 
 `security-engine/`에서 실행하는 호출 코드의 예시다. `analysis_result`는
