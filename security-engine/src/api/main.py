@@ -1,63 +1,82 @@
-import logging
-from collections.abc import Callable
+import os
+from datetime import UTC, datetime
+from secrets import compare_digest
+from typing import Annotated
+from uuid import NAMESPACE_URL, uuid5
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from policy.decisions import decide
-from schemas.decisions import (
-    BoundAnalysis,
-    DecisionRecord,
-    DecisionRequest,
-    DecisionResponse,
-    RequestContext,
+from api.delivery import DeliveryError, publish_decision
+from policy.decisions import POLICY_ID, decide
+from schemas.decisions import DecisionRecord, ProxyDecision, ReanalysisRequired
+from schemas.secore import SecoreSubmission
+
+app = FastAPI(title="N2SF DIFC")
+
+
+def authenticate_secore(
+    token: Annotated[str | None, Header(alias="X-Ingest-Token")] = None,
+) -> None:
+    expected = os.environ.get("N2SF_DIFC_INGEST_TOKEN")
+    if not expected:
+        raise HTTPException(503, "secore_auth_unconfigured")
+    if not token or not compare_digest(token.encode(), expected.encode()):
+        raise HTTPException(401, "unauthorized_secore")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": "invalid_secore_submission"})
+
+
+@app.post(
+    "/internal/secore-decisions",
+    dependencies=[Depends(authenticate_secore)],
+    responses={202: {"model": ReanalysisRequired}},
 )
+def receive_analysis(submission: SecoreSubmission) -> JSONResponse:
+    destinations = os.environ.get("N2SF_DIFC_ALLOWED_DESTINATIONS", "external-llm")
+    allowed = frozenset(value.strip() for value in destinations.split(",") if value.strip())
+    try:
+        outcome = decide(
+            submission,
+            allowed,
+            allow_synthetic=os.environ.get("N2SF_DIFC_ALLOW_SYNTHETIC") == "1",
+        )
+    except ValueError:
+        raise HTTPException(422, "analysis_binding_mismatch") from None
 
-logger = logging.getLogger("uvicorn.error.difc")
+    if isinstance(outcome, ReanalysisRequired):
+        return JSONResponse(status_code=202, content=outcome.model_dump(mode="json"))
 
-
-def _log_record(record: DecisionRecord) -> None:
-    logger.info("%s", record.model_dump_json())
-
-
-def create_app(
-    resolve_context: Callable[[DecisionRequest], RequestContext | None] | None = None,
-    analyze: Callable[[DecisionRequest, int, str], BoundAnalysis | None] | None = None,
-    record_sink: Callable[[DecisionRecord], None] | None = None,
-) -> FastAPI:
-    app = FastAPI(title="N2SF DIFC")
-    write_record = _log_record if record_sink is None else record_sink
-
-    @app.exception_handler(RequestValidationError)
-    async def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
-        return JSONResponse(status_code=422, content={"detail": "invalid_decision_request"})
-
-    @app.post("/decisions", response_model=DecisionResponse, response_model_exclude_none=True)
-    def post_decision(request: DecisionRequest) -> DecisionResponse:
-        try:
-            context = resolve_context(request) if resolve_context is not None else None
-        except Exception:
-            logger.warning("context_provider_failed request_id=%s", request.request_id)
-            context = None
-
-        def analyze_body(version: int, prompt: str) -> BoundAnalysis | None:
-            return analyze(request, version, prompt) if analyze is not None else None
-
-        try:
-            outcome = decide(request, context, analyze_body)
-        except Exception:
-            logger.error("decision_evaluation_failed request_id=%s", request.request_id)
-            raise HTTPException(status_code=500, detail="decision_evaluation_failed") from None
-
-        try:
-            write_record(outcome.record)
-        except Exception:
-            logger.error("decision_record_unavailable request_id=%s", request.request_id)
-            raise HTTPException(status_code=503, detail="decision_record_unavailable") from None
-        return outcome.response
-
-    return app
-
-
-app = create_app()
+    decision_id = uuid5(NAMESPACE_URL, f"n2sf/difc/decision/{submission.request_id}")
+    record = DecisionRecord(
+        decision_id=decision_id,
+        request_id=submission.request_id,
+        analysis_id=outcome.analysis_id,
+        action=outcome.response.action,
+        reason_code=outcome.response.reason_code,
+        policy_version=POLICY_ID,
+        created_at=datetime.now(UTC),
+        original_grade=outcome.original_grade,
+        effective_grade=outcome.effective_grade,
+    )
+    proxy_decision = ProxyDecision(
+        **outcome.response.model_dump(),
+        request_id=submission.request_id,
+        decision_id=decision_id,
+        original_text_sha256=submission.original.text_sha256,
+    )
+    try:
+        publish_decision(submission, record, proxy_decision)
+    except DeliveryError as exc:
+        raise HTTPException(exc.status, exc.reason) from None
+    return JSONResponse(
+        content={
+            "status": "delivered",
+            "request_id": str(submission.request_id),
+            "decision_id": str(decision_id),
+        }
+    )

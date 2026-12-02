@@ -1,165 +1,108 @@
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from schemas.decisions import (
     Action,
-    BoundAnalysis,
     DecisionOutcome,
-    DecisionRecord,
-    DecisionRequest,
     DecisionResponse,
     Grade,
-    RequestContext,
+    ReanalysisRequired,
 )
+from schemas.secore import SecoreBody, SecoreSubmission
 from transformation.masking import mask_prompt
 
 POLICY_ID = "difc-local-v1"
-DESTINATIONS = {"http://127.0.0.1:18000/chat": ("external-llm", "external_llm.send")}
+SEND_PERMISSION = "external_llm.send"
 
 
-@dataclass(frozen=True)
-class _BodyDecision:
-    action: Action
-    reason_code: str
-    original_grade: Grade | None = None
-    effective_grade: Grade | None = None
-    analysis_id: str | None = None
-    mask_targets: tuple[str, ...] = field(default=(), repr=False)
+def _outcome(
+    body: SecoreBody,
+    action: Action,
+    reason: str,
+    effective: Grade | None = None,
+    masked_prompt: str | None = None,
+) -> DecisionOutcome:
+    return DecisionOutcome(
+        response=DecisionResponse(action=action, reason_code=reason, masked_prompt=masked_prompt),
+        analysis_id=body.classification.analysis_id,
+        original_grade=body.classification.recommended_grade,
+        effective_grade=effective,
+    )
 
 
-def _assess_body(
-    analyze: Callable[[int, str], BoundAnalysis | None],
-    version: int,
-    prompt: str,
-    context: RequestContext,
-    destination_id: str,
-    previous_analysis_id: str | None = None,
-) -> _BodyDecision:
-    try:
-        bound = analyze(version, prompt)
-    except Exception:
-        # Provider errors may include the body or private analysis details.
-        return _BodyDecision("HOLD", "analysis_unavailable")
-    if not isinstance(bound, BoundAnalysis):
-        return _BodyDecision("HOLD", "analysis_unavailable")
+def _assess(body: SecoreBody, now: datetime, allow_synthetic: bool) -> DecisionOutcome:
+    classified = body.classification
+    base = classified.recommended_grade
+    risk = body.risk_assessment
+    error = risk.trust_error(now, allow_synthetic)
+    if error is not None:
+        if base in ("S", "C"):
+            return _outcome(body, "BLOCK", "original_grade_restricted")
+        return _outcome(body, "HOLD", error)
 
-    result = bound.result
-    if result.analysis_id == previous_analysis_id:
-        return _BodyDecision("HOLD", "analysis_reused")
-    if (
-        bound.body_version != version
-        or bound.prompt != prompt
-        or result.request_id != context.request_id
-        or result.principal_id != context.principal_id
-        or result.session_id != context.session_id
-        or result.destination_id != destination_id
-        or result.direction != "input"
-        or result.schema_version != "0.1"
-    ):
-        return _BodyDecision("HOLD", "analysis_mismatch")
+    current_grade, evidence_error = risk.current_grade(body.text_sha256, len(body.prompt))
+    if current_grade in ("S", "C"):
+        strongest = "C" if "C" in (base, current_grade) else "S"
+        return _outcome(body, "BLOCK", "current_body_grade_restricted", strongest)
+    if base in ("S", "C"):
+        effective = risk.effective_grade(base) if evidence_error is None else None
+        return _outcome(body, "BLOCK", "original_grade_restricted", effective)
+    if evidence_error is not None:
+        return _outcome(body, "HOLD", evidence_error)
+    if classified.analysis_status != "success" or classified.review_required or base is None:
+        return _outcome(body, "HOLD", "analysis_incomplete")
 
-    confirmed = bound.confirmed_original_grade
-    if result.analysis_status != "success":
-        if confirmed in ("S", "C"):
-            return _BodyDecision("BLOCK", "original_grade_restricted", confirmed)
-        return _BodyDecision("HOLD", "analysis_incomplete", confirmed)
-
-    original = result.classification.original_grade
-    effective = result.classification.effective_grade
-    risk = result.combination_risk
-    if confirmed is not None and confirmed != original:
-        restricted = confirmed if confirmed in ("S", "C") else original
-        return _BodyDecision("BLOCK", "original_grade_restricted", restricted)
-    if original in ("S", "C"):
-        # The base grade is sufficient even if the combination check is missing.
-        verified_effective = None
-        if risk is not None and (
-            effective == original or (original == "S" and effective == "C" and risk.detected)
-        ):
-            verified_effective = effective
-        return _BodyDecision("BLOCK", "original_grade_restricted", original, verified_effective)
-    if risk is None or effective is None:
-        return _BodyDecision("HOLD", "analysis_incomplete", original)
-    if risk.detected != (effective != "O"):
-        return _BodyDecision("HOLD", "analysis_inconsistent", original)
+    effective = risk.effective_grade(base)
+    if effective is None:
+        return _outcome(body, "HOLD", "risk_assessment_unverified")
     if effective == "C":
-        return _BodyDecision("BLOCK", "combination_grade_restricted", original, effective)
+        return _outcome(body, "BLOCK", "combination_grade_restricted", effective)
     if effective == "S":
-        return _BodyDecision(
-            "MASK",
-            "mask_required",
-            original,
-            effective,
-            result.analysis_id,
-            bound.mask_targets,
-        )
-    return _BodyDecision("ALLOW", "open_grade_allowed", original, effective)
+        return _outcome(body, "HOLD", "mask_required", effective)
+    return _outcome(body, "ALLOW", "open_grade_allowed", effective)
 
 
 def decide(
-    request: DecisionRequest,
-    context: RequestContext | None,
-    analyze: Callable[[int, str], BoundAnalysis | None],
-) -> DecisionOutcome:
-    original: _BodyDecision | None = None
-    replacement: _BodyDecision | None = None
+    submission: SecoreSubmission,
+    allowed_destinations: frozenset[str],
+    *,
+    allow_synthetic: bool = False,
+) -> DecisionOutcome | ReanalysisRequired:
+    original = submission.original
+    if submission.destination_id not in allowed_destinations:
+        return _outcome(original, "BLOCK", "destination_denied")
+    if submission.permissions is not None and SEND_PERMISSION not in submission.permissions:
+        return _outcome(original, "BLOCK", "permission_denied")
 
-    def finish(
-        action: Action, reason_code: str, masked_prompt: str | None = None
-    ) -> DecisionOutcome:
-        return DecisionOutcome(
-            response=DecisionResponse(
-                action=action, reason_code=reason_code, masked_prompt=masked_prompt
-            ),
-            record=DecisionRecord(
-                request_id=request.request_id,
-                policy_id=POLICY_ID,
-                action=action,
-                reason_code=reason_code,
-                original_body_version=1,
-                original_grade=original.original_grade if original else None,
-                effective_grade=original.effective_grade if original else None,
-                replacement_body_version=2 if replacement else None,
-                replacement_original_grade=replacement.original_grade if replacement else None,
-                replacement_effective_grade=replacement.effective_grade if replacement else None,
-            ),
-        )
-
-    destination = DESTINATIONS.get(request.destination)
-    if destination is None:
-        return finish("BLOCK", "destination_denied")
-    destination_id, permission = destination
-    if (
-        not isinstance(context, RequestContext)
-        or context.request_id != request.request_id
-        or (
-            request.conversation_id is not None
-            and (
-                not request.conversation_id.strip()
-                or context.conversation_id != request.conversation_id
-            )
-        )
-    ):
-        return finish("HOLD", "context_unverified")
-    if context.permissions is not None and permission not in context.permissions:
-        return finish("BLOCK", "permission_denied")
-
-    original = _assess_body(analyze, 1, request.prompt, context, destination_id)
-    if original.action in ("BLOCK", "HOLD"):
-        return finish(original.action, original.reason_code)
-    if context.permissions is None:
-        return finish("HOLD", "permission_unverified")
-    if original.action == "ALLOW":
-        return finish("ALLOW", original.reason_code)
+    now = datetime.now(UTC)
+    result = _assess(original, now, allow_synthetic)
+    if result.response.action == "BLOCK":
+        return result
+    if submission.permissions is None:
+        return _outcome(original, "HOLD", "permission_unverified", result.effective_grade)
+    if result.response.reason_code != "mask_required":
+        if submission.replacement is not None and result.response.action == "ALLOW":
+            raise ValueError("unexpected replacement for an unrestricted original body")
+        return result
 
     if not original.mask_targets:
-        return finish("HOLD", "mask_targets_missing")
-    masked = mask_prompt(request.prompt, original.mask_targets)
+        return _outcome(original, "HOLD", "mask_targets_missing", result.effective_grade)
+    masked = mask_prompt(original.prompt, original.mask_targets)
     if masked is None:
-        return finish("HOLD", "mask_targets_invalid")
-    replacement = _assess_body(analyze, 2, masked, context, destination_id, original.analysis_id)
-    if replacement.action == "ALLOW":
-        return finish("MASK", "replacement_approved", masked)
-    if replacement.action == "MASK":
-        return finish("HOLD", "replacement_still_sensitive")
-    return finish(replacement.action, replacement.reason_code)
+        return _outcome(original, "HOLD", "mask_targets_invalid", result.effective_grade)
+
+    replacement = submission.replacement
+    if replacement is None:
+        return ReanalysisRequired(
+            request_id=submission.request_id,
+            original_analysis_id=original.classification.analysis_id,
+            body_version=2,
+            prompt=masked,
+        )
+    if replacement.prompt != masked:
+        raise ValueError("replacement analysis is not bound to the exact masked body")
+    result = _assess(replacement, now, allow_synthetic)
+    if result.response.action == "ALLOW":
+        return _outcome(replacement, "MASK", "replacement_approved", result.effective_grade, masked)
+    if result.response.reason_code == "mask_required":
+        return _outcome(replacement, "HOLD", "replacement_still_sensitive", result.effective_grade)
+    return result
