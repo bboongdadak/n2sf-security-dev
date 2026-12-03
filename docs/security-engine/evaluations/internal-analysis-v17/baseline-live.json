@@ -1,0 +1,2166 @@
+{
+  "mode": "live",
+  "cold": false,
+  "num_predict": 512,
+  "variant": "default",
+  "summaries": {
+    "qwen3:4b-instruct-2507-q4_K_M": {
+      "internal-analysis-v17": {
+        "cases": 12,
+        "metrics": {
+          "entities": {
+            "tp": 21,
+            "predicted": 23,
+            "gold": 24,
+            "precision": 0.9130434782608695,
+            "recall": 0.875,
+            "f1": 0.8936170212765957
+          },
+          "attributes": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 3,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "relations": {
+            "tp": 6,
+            "predicted": 8,
+            "gold": 6,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571428571428571
+          },
+          "attributes_state": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 3,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "relations_state": {
+            "tp": 6,
+            "predicted": 8,
+            "gold": 6,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571428571428571
+          },
+          "claims_state": {
+            "tp": 6,
+            "predicted": 8,
+            "gold": 9,
+            "precision": 0.75,
+            "recall": 0.6666666666666666,
+            "f1": 0.7058823529411765
+          },
+          "operates": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          },
+          "scheduled_for": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 3,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "responsible_for": {
+            "tp": 4,
+            "predicted": 6,
+            "gold": 4,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "evaluation": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          }
+        },
+        "raw_metrics": {
+          "entities": {
+            "tp": 20,
+            "predicted": 21,
+            "gold": 24,
+            "precision": 0.9523809523809523,
+            "recall": 0.8333333333333334,
+            "f1": 0.8888888888888888
+          },
+          "attributes": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 3,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "relations": {
+            "tp": 6,
+            "predicted": 11,
+            "gold": 6,
+            "precision": 0.5454545454545454,
+            "recall": 1.0,
+            "f1": 0.7058823529411765
+          },
+          "attributes_state": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 3,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "relations_state": {
+            "tp": 6,
+            "predicted": 11,
+            "gold": 6,
+            "precision": 0.5454545454545454,
+            "recall": 1.0,
+            "f1": 0.7058823529411765
+          },
+          "claims_state": {
+            "tp": 6,
+            "predicted": 11,
+            "gold": 9,
+            "precision": 0.5454545454545454,
+            "recall": 0.6666666666666666,
+            "f1": 0.6
+          },
+          "operates": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          },
+          "scheduled_for": {
+            "tp": 0,
+            "predicted": 2,
+            "gold": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "responsible_for": {
+            "tp": 4,
+            "predicted": 7,
+            "gold": 4,
+            "precision": 0.5714285714285714,
+            "recall": 1.0,
+            "f1": 0.7272727272727273
+          },
+          "evaluation": {
+            "tp": 0,
+            "predicted": 0,
+            "gold": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          }
+        },
+        "mention_coordinates": {
+          "tp": 21,
+          "predicted": 23,
+          "gold": 24,
+          "precision": 0.9130434782608695,
+          "recall": 0.875,
+          "f1": 0.8936170212765957
+        },
+        "claim_coordinates": {
+          "attribute_gold": 3,
+          "relation_gold": 6,
+          "relation_predicted": 8,
+          "argument_occurrences": 6,
+          "exact_evidence": 6,
+          "evidence_coverage": 6,
+          "polarity": 6,
+          "certainty": 6,
+          "hypothetical": 6
+        },
+        "coordinate_errors": {},
+        "raw_coordinate_errors": {
+          "missing_reference": 1
+        },
+        "status": {
+          "partial": 5,
+          "success": 7
+        },
+        "rejections": {
+          "unsupported_predicate": 1,
+          "claim_not_verified": 4,
+          "missing_reference": 1,
+          "unsupported_semantics": 2
+        },
+        "invalid_candidates": {},
+        "out_of_scope_gold": {
+          "conditional_scope": 3,
+          "conditional_name_absorption": 6
+        },
+        "out_of_scope_emitted": {
+          "conditional_name_absorption": 4
+        },
+        "schema_error_calls": 0,
+        "retained_candidates": 32,
+        "schema_error_rate": 0.0,
+        "recovered": {
+          "outside_gold_recovered": 1
+        },
+        "false_discovery_claims": 2,
+        "missed_claims": 3,
+        "finish": {
+          "stop": 12
+        },
+        "calls": 12,
+        "retries": 0,
+        "tokens": {
+          "input_tokens": 5648,
+          "output_tokens": 1747,
+          "cached_input_tokens": 4873
+        },
+        "calls_with_tokens": 12,
+        "ollama_stage_seconds": {
+          "load_duration": 4.593013292,
+          "prompt_eval_duration": 9.961120999,
+          "eval_duration": 88.929866
+        },
+        "p50_seconds": 8.395055041997693,
+        "p95_seconds": 18.986241708043963
+      }
+    }
+  },
+  "rows": [
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-01-maintenance",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "partial",
+      "seconds": 18.986241708043963,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "649b705f0136337bfca7b895b6cfb5f31a1b27a22a11f7bcec4cc6f1fb825162",
+          "seconds": 18.925634791026823,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 18923200250,
+            "load_duration_ns": 4585494042,
+            "prompt_eval_duration_ns": 5183988000,
+            "eval_duration_ns": 9134408000,
+            "input_tokens": 479,
+            "cached_input_tokens": 0,
+            "output_tokens": 179
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [
+        [
+          "attribute",
+          "초롱 시스템",
+          "scheduled_for",
+          "2049-06-18",
+          "positive",
+          "certain",
+          false
+        ]
+      ],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "attribute_gold": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {
+        "unsupported_predicate": 1,
+        "claim_not_verified": 1
+      },
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-02-maintenance-negative",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "partial",
+      "seconds": 1.3752487499732524,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "9919b40c5987c111d2f93d07ff231472c84afb410986b9aa52cb6f1e3cbfb585",
+          "seconds": 1.3702720840228721,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 1369323417,
+            "load_duration_ns": 753667,
+            "prompt_eval_duration_ns": 526357999,
+            "eval_duration_ns": 835936000,
+            "input_tokens": 478,
+            "cached_input_tokens": 443,
+            "output_tokens": 18
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [
+        [
+          "attribute",
+          "이슬 장치",
+          "scheduled_for",
+          "2052-02-29",
+          "negative",
+          "certain",
+          false
+        ]
+      ],
+      "mention_coordinates": {
+        "tp": 1,
+        "gold": 2,
+        "predicted": 1
+      },
+      "claim_coordinates": {
+        "attribute_gold": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {
+        "claim_not_verified": 1
+      },
+      "invalid_candidates": {},
+      "retained_candidates": 0,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-03-maintenance-uncertain",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "partial",
+      "seconds": 8.437208833987825,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "dc8ca0fa32d5f25a7011babff4595fa1b42e005140a6f7e5d3d373cabbf38456",
+          "seconds": 8.425041749957018,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8424049458,
+            "load_duration_ns": 590125,
+            "prompt_eval_duration_ns": 600124000,
+            "eval_duration_ns": 7817126000,
+            "input_tokens": 481,
+            "cached_input_tokens": 443,
+            "output_tokens": 154
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 1
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 1
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [
+        [
+          "attribute",
+          "아침 네트워크",
+          "scheduled_for",
+          "2050-09-07",
+          "positive",
+          "uncertain",
+          false
+        ]
+      ],
+      "mention_coordinates": {
+        "tp": 1,
+        "gold": 2,
+        "predicted": 1
+      },
+      "claim_coordinates": {
+        "attribute_gold": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {
+        "missing_reference": 1
+      },
+      "rejections": {
+        "missing_reference": 1,
+        "claim_not_verified": 1
+      },
+      "invalid_candidates": {},
+      "retained_candidates": 2,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-04-responsibility",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 7.614910124917515,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "03b6371ffc356a29ec6ce5d1771c4897e40b36fb69b8dfa5877f1d6888e923bb",
+          "seconds": 7.598060416057706,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 7597095000,
+            "load_duration_ns": 512875,
+            "prompt_eval_duration_ns": 325514000,
+            "eval_duration_ns": 7264785000,
+            "input_tokens": 463,
+            "cached_input_tokens": 443,
+            "output_tokens": 143
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-05-responsibility-negative",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 8.172326125088148,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "82f51b7585006a45855a070a7c64ee180f61e280870abfb6bde2cae372ec353d",
+          "seconds": 8.155917791998945,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8154930375,
+            "load_duration_ns": 1179333,
+            "prompt_eval_duration_ns": 385497000,
+            "eval_duration_ns": 7762489000,
+            "input_tokens": 468,
+            "cached_input_tokens": 443,
+            "output_tokens": 154
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-06-responsibility-hypothetical",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 7.773705124971457,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "ee3269c7f1fa6be0c156a55e2be7cefbd96fe781f678da4068341db7280726a2",
+          "seconds": 7.756548084085807,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 7755584500,
+            "load_duration_ns": 524500,
+            "prompt_eval_duration_ns": 375801000,
+            "eval_duration_ns": 7373547000,
+            "input_tokens": 466,
+            "cached_input_tokens": 443,
+            "output_tokens": 146
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-07-condition-clause",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "partial",
+      "seconds": 8.352901250007562,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "2f002caabcd39ddda85c81a7e70b03f2ca6d91713bb7202a4c914db9140fe16a",
+          "seconds": 8.339889290975407,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8338894417,
+            "load_duration_ns": 519542,
+            "prompt_eval_duration_ns": 448456000,
+            "eval_duration_ns": 7884066000,
+            "input_tokens": 470,
+            "cached_input_tokens": 443,
+            "output_tokens": 156
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {},
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {
+        "unsupported_semantics": 1,
+        "claim_not_verified": 1
+      },
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {
+        "conditional_scope": 1,
+        "conditional_name_absorption": 2
+      },
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-08-condition-spaced",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "partial",
+      "seconds": 7.860093957977369,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "f9e17711c81621c400653b06536a1bba706a9a85c626afc58c8dde7b3ec51aa3",
+          "seconds": 7.837438334012404,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 7836473916,
+            "load_duration_ns": 1148375,
+            "prompt_eval_duration_ns": 382246000,
+            "eval_duration_ns": 7447341000,
+            "input_tokens": 467,
+            "cached_input_tokens": 443,
+            "output_tokens": 147
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 3,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [
+        [
+          "relation",
+          "필요 시 온샘 기관",
+          "responsible_for",
+          "초원 사업",
+          "positive",
+          "certain",
+          false
+        ]
+      ],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 3
+      },
+      "claim_coordinates": {
+        "relation_predicted": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {
+        "unsupported_semantics": 1
+      },
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {
+        "outside_gold_recovered": 1
+      },
+      "out_of_scope_gold": {
+        "conditional_scope": 1,
+        "conditional_name_absorption": 2
+      },
+      "out_of_scope_emitted": {
+        "conditional_name_absorption": 2
+      }
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-09-condition-attached",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 8.660000458010472,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "78a826d4c802fd0be9c35d60f3475ab760129f312a006aa1979bda1a4e54ddb7",
+          "seconds": 8.64025754109025,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8639269625,
+            "load_duration_ns": 479542,
+            "prompt_eval_duration_ns": 430371000,
+            "eval_duration_ns": 8202683000,
+            "input_tokens": 469,
+            "cached_input_tokens": 443,
+            "output_tokens": 161
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 1,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 1,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "claims_state": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 1,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [
+        [
+          "relation",
+          "가능시 고요 팀",
+          "responsible_for",
+          "나루 프로젝트",
+          "positive",
+          "certain",
+          false
+        ]
+      ],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 1,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_predicted": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {
+        "conditional_scope": 1,
+        "conditional_name_absorption": 2
+      },
+      "out_of_scope_emitted": {
+        "conditional_name_absorption": 2
+      }
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-10-compound-city",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 8.880522707942873,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "d7d5b228ce7d2dc7a8470584d2e69ce1c3feda551b706151c4c2267768dc322a",
+          "seconds": 8.860471875057556,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8859522458,
+            "load_duration_ns": 629458,
+            "prompt_eval_duration_ns": 442462000,
+            "eval_duration_ns": 8410374000,
+            "input_tokens": 469,
+            "cached_input_tokens": 443,
+            "output_tokens": 164
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-11-compound-surface",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 8.589657665928826,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "a13db8e48c813e8f489a1471b92002d2ae1dbdc470c94148b2a6131a8f2c4715",
+          "seconds": 8.569341416005045,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 8568351417,
+            "load_duration_ns": 700500,
+            "prompt_eval_duration_ns": 395694000,
+            "eval_duration_ns": 8166176000,
+            "input_tokens": 467,
+            "cached_input_tokens": 443,
+            "output_tokens": 158
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    },
+    {
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "id": "internal-v17-12-compound-long",
+      "split": "internal-analysis-v17",
+      "repeat": 0,
+      "status": "success",
+      "seconds": 9.124176000012085,
+      "analyzer_version": "1.4",
+      "llm_calls": 1,
+      "retries": 0,
+      "calls": [
+        {
+          "request_sha256": "11a1e4b1fe317d3f52dba9ebce9c881462d2811d5c0dcbfac3dbdd52dd158831",
+          "seconds": 9.103193584014662,
+          "finish": "stop",
+          "tokens": {
+            "total_duration_ns": 9102148500,
+            "load_duration_ns": 481333,
+            "prompt_eval_duration_ns": 464610000,
+            "eval_duration_ns": 8630935000,
+            "input_tokens": 471,
+            "cached_input_tokens": 443,
+            "output_tokens": 167
+          }
+        }
+      ],
+      "counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "raw_counts": {
+        "entities": {
+          "tp": 2,
+          "predicted": 2,
+          "gold": 2
+        },
+        "attributes": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "attributes_state": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "relations_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "claims_state": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "operates": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "scheduled_for": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        },
+        "responsible_for": {
+          "tp": 1,
+          "predicted": 1,
+          "gold": 1
+        },
+        "evaluation": {
+          "tp": 0,
+          "predicted": 0,
+          "gold": 0
+        }
+      },
+      "false_positives": [],
+      "false_negatives": [],
+      "mention_coordinates": {
+        "tp": 2,
+        "gold": 2,
+        "predicted": 2
+      },
+      "claim_coordinates": {
+        "relation_gold": 1,
+        "relation_predicted": 1,
+        "argument_occurrences": 1,
+        "exact_evidence": 1,
+        "evidence_coverage": 1,
+        "polarity": 1,
+        "certainty": 1,
+        "hypothetical": 1
+      },
+      "coordinate_errors": {},
+      "raw_coordinate_errors": {},
+      "rejections": {},
+      "invalid_candidates": {},
+      "retained_candidates": 3,
+      "schema_error_calls": 0,
+      "recovered": {},
+      "out_of_scope_gold": {},
+      "out_of_scope_emitted": {}
+    }
+  ]
+}

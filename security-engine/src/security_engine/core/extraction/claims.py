@@ -136,9 +136,29 @@ NON_NAME_MODIFIER = re.compile(
     r"어쩌면|아무래도|어떤|어느|모든|각각|여러|다른|이런|그런|저런|"
     r"이미|다시|서로|어제|오늘|내일|당시|현재|최근|곧|이후|직전|향후|지난|오는)\Z"
     r"|(?:가정|문서|서류|자료|기록|규정|표기|설명|문맥|문헌|이론|원칙|정황|실무|보도)상\Z"
-    r"|(?:지만|는데|으나|으며|더라도|더라면|거든|다면|[하이]면|므로|으니|으니까)\Z"
+    r"|(?:지만|는데|으나|으며|더라도|더라면|거든|다면|[하이나되으]면|므로|으니|으니까)\Z"
     r"|(?:에서|으로|에게|한테|라고|다는|라는|하는|했던|된|한|할|[건컨]대|"
     r"[의이가을를은는와과])\Z"
+)
+CONDITIONAL_CONTEXT_WORDS = (
+    "필요",
+    "가능",
+    "비상",
+    "장애",
+    "고장",
+    "발생",
+    "가동",
+    "재시작",
+    "긴급",
+    "종료",
+    "점검",
+    "유사",
+    "요청",
+    "사용",
+    "개시",
+)
+CONDITIONAL_TIME_MODIFIER = re.compile(
+    rf"(?<!\w)(?:{'|'.join(CONDITIONAL_CONTEXT_WORDS)})[ \t]*시(?=[ \t]|$)"
 )
 DEMONSTRATIVES = ("그", "해당")
 REFERENCE_NAME = re.compile(
@@ -248,6 +268,8 @@ def _attribute_forms(subject: str, target: str, predicate: Predicate) -> tuple[s
 def _name_token(value: str) -> bool:
     # Extracted names remain available to the entity-only path. Claim roles use a
     # smaller grammar so model-supplied names cannot absorb a qualifying phrase.
+    if CONDITIONAL_TIME_MODIFIER.search(value):
+        return False
     tokens = re.split(r"[ \t]+", value)
     if len(tokens) > 1 and (
         len(tokens) > MAX_NAME_WORDS

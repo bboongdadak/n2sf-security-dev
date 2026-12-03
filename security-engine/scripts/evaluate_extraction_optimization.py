@@ -35,6 +35,7 @@ _CASE_FILES = {
     "phase57-evaluation": PHASE57_CASES[1],
     "schema": SCHEMA_CASES,
     "holdout": _HERE / "extraction_optimization_holdout.json",
+    "internal-analysis-v17": _HERE / "internal_analysis_v17_evaluation.json",
 }
 _RISK_PREDICATES = ("operates", "scheduled_for", "responsible_for", "evaluation")
 

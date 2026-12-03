@@ -645,7 +645,7 @@ class InformationAnalyzer:
         result = AnalysisResult(
             input=input,
             metadata=AnalysisMetadata(
-                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.4"
+                analysis_id=uuid4(), analyzer="information_extraction", analyzer_version="1.7"
             ),
             status=status,
             issues=tuple(diagnostics.issues),

@@ -11,6 +11,7 @@ from .claims import (
     ATTRIBUTE_WORDS,
     ATTRIBUTION,
     CLAIM_LEXEMES,
+    CONDITIONAL_CONTEXT_WORDS,
     COPULA_ENDS,
     MAX_NAME_WORDS,
     NAME_HEADS,
@@ -79,7 +80,7 @@ OPERATION_ARGUMENTS = re.compile(
     rf"(?P<subject>\S+?)(?:은|는|이|가){WS}(?P<target>.+?)(?:을|를){WS}운영"
 )
 MAINTENANCE = rf"(?:(?:정기|수시|예방|연례|분기별){WS})?(?:점검|정비)"
-MAINTENANCE_SCHEDULE = re.compile(rf"{MAINTENANCE}{WS}일정")
+MAINTENANCE_SCHEDULE = re.compile(rf"{MAINTENANCE}{WS}(?:일정|예정[ \t]?일)")
 OPAQUE_TASK = rf"{MAINTENANCE}{WS}(?:업무|작업)"
 RESPONSIBILITY_END = rf"담당(?:{STATE_ENDS[0][0]})"
 TASK_CLAUSES = (
@@ -156,7 +157,7 @@ CONTEXT_WORDS = frozenset(
 )
 CLAUSE_MODIFIER = re.compile(
     r"(?:면|거든|거나|도록|라도|라서|어서|니까|고서|면서|다가|[아어][야도]|[인는한건]지|"
-    r"(?:비상|장애|고장|발생|가동|재시작|긴급|종료|점검|유사|요청|사용|개시)시)\Z"
+    rf"(?:{'|'.join(CONDITIONAL_CONTEXT_WORDS)})시)\Z"
 )
 
 
@@ -369,6 +370,7 @@ def _relation_candidates(
     nominals: Nominals,
     previous: VerifiedClaim | None,
     compound: bool,
+    explicit_recovery: bool,
 ) -> set[VerifiedClaim]:
     present = {
         span: kind
@@ -402,7 +404,26 @@ def _relation_candidates(
                         )
                     )
                     if not compound and not extended:
-                        continue
+                        responsibility = (
+                            explicit_recovery
+                            and predicate is Predicate.RESPONSIBLE_FOR
+                            and nominals.roles[subject]
+                            in {EntityType.DEPARTMENT, EntityType.ORGANIZATION}
+                            and nominals.roles[target] is EntityType.PROJECT
+                            and all(
+                                span not in nominals.lexical
+                                and span not in nominals.references
+                                and span not in owners
+                                and _strict_recovery_name(document.text[span.start : span.end])
+                                and NAME_HEADS.get(
+                                    _nominal_head(document.text[span.start : span.end])
+                                )
+                                is nominals.roles[span]
+                                for span in (subject, target)
+                            )
+                        )
+                        if not responsibility:
+                            continue
                     match = _relation_match(
                         document,
                         clause,
@@ -720,7 +741,11 @@ def recoverable_claims(
             candidates = _attribute_candidates(
                 document, clause, nominals, previous, compound, explicit_recovery
             )
-            candidates.update(_relation_candidates(document, clause, nominals, previous, compound))
+            candidates.update(
+                _relation_candidates(
+                    document, clause, nominals, previous, compound, explicit_recovery
+                )
+            )
             if len(candidates) != 1:
                 if (
                     scoped_schedule

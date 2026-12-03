@@ -1,0 +1,798 @@
+[
+  {
+    "id": "internal-v17-01-maintenance",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "maintenance",
+      "positive"
+    ],
+    "text": "초롱 시스템의 정기 점검 예정일은 2049년 6월 18일이다.",
+    "entities": [
+      [
+        "초롱 시스템",
+        "information_system"
+      ],
+      [
+        "2049년 6월 18일",
+        "date"
+      ]
+    ],
+    "attributes": [
+      [
+        "초롱 시스템",
+        "scheduled_for",
+        "2049-06-18",
+        "positive",
+        "certain",
+        false
+      ]
+    ],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "초롱 시스템",
+        "start": 0,
+        "end": 6
+      },
+      {
+        "text": "2049년 6월 18일",
+        "start": 19,
+        "end": 31
+      }
+    ],
+    "attribute_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "초롱 시스템의 정기 점검 예정일은 2049년 6월 18일이다.",
+            "start": 0,
+            "end": 34
+          }
+        ],
+        "subject": {
+          "text": "초롱 시스템",
+          "start": 0,
+          "end": 6
+        },
+        "object": {
+          "text": "2049년 6월 18일",
+          "start": 19,
+          "end": 31
+        }
+      }
+    ],
+    "relation_evidence": [],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-02-maintenance-negative",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "maintenance",
+      "negative",
+      "spaced-label"
+    ],
+    "text": "이슬 장치의 예방 정비 예정 일은 2052년 2월 29일이 아니다.",
+    "entities": [
+      [
+        "이슬 장치",
+        "device"
+      ],
+      [
+        "2052년 2월 29일",
+        "date"
+      ]
+    ],
+    "attributes": [
+      [
+        "이슬 장치",
+        "scheduled_for",
+        "2052-02-29",
+        "negative",
+        "certain",
+        false
+      ]
+    ],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "이슬 장치",
+        "start": 0,
+        "end": 5
+      },
+      {
+        "text": "2052년 2월 29일",
+        "start": 19,
+        "end": 31
+      }
+    ],
+    "attribute_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "이슬 장치의 예방 정비 예정 일은 2052년 2월 29일이 아니다.",
+            "start": 0,
+            "end": 37
+          }
+        ],
+        "subject": {
+          "text": "이슬 장치",
+          "start": 0,
+          "end": 5
+        },
+        "object": {
+          "text": "2052년 2월 29일",
+          "start": 19,
+          "end": 31
+        }
+      }
+    ],
+    "relation_evidence": [],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-03-maintenance-uncertain",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "maintenance",
+      "uncertain"
+    ],
+    "text": "아침 네트워크의 점검 예정일은 2050년 9월 7일일 가능성이 있다.",
+    "entities": [
+      [
+        "아침 네트워크",
+        "network"
+      ],
+      [
+        "2050년 9월 7일",
+        "date"
+      ]
+    ],
+    "attributes": [
+      [
+        "아침 네트워크",
+        "scheduled_for",
+        "2050-09-07",
+        "positive",
+        "uncertain",
+        false
+      ]
+    ],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "아침 네트워크",
+        "start": 0,
+        "end": 7
+      },
+      {
+        "text": "2050년 9월 7일",
+        "start": 17,
+        "end": 28
+      }
+    ],
+    "attribute_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "아침 네트워크의 점검 예정일은 2050년 9월 7일일 가능성이 있다.",
+            "start": 0,
+            "end": 38
+          }
+        ],
+        "subject": {
+          "text": "아침 네트워크",
+          "start": 0,
+          "end": 7
+        },
+        "object": {
+          "text": "2050년 9월 7일",
+          "start": 17,
+          "end": 28
+        }
+      }
+    ],
+    "relation_evidence": [],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-04-responsibility",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "responsibility",
+      "positive",
+      "department"
+    ],
+    "text": "자작 팀은 바다 사업을 담당한다.",
+    "entities": [
+      [
+        "자작 팀",
+        "department"
+      ],
+      [
+        "바다 사업",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "자작 팀",
+        "responsible_for",
+        "바다 사업",
+        "positive",
+        "certain",
+        false
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "자작 팀",
+        "start": 0,
+        "end": 4
+      },
+      {
+        "text": "바다 사업",
+        "start": 6,
+        "end": 11
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "자작 팀은 바다 사업을 담당한다.",
+            "start": 0,
+            "end": 18
+          }
+        ],
+        "subject": {
+          "text": "자작 팀",
+          "start": 0,
+          "end": 4
+        },
+        "object": {
+          "text": "바다 사업",
+          "start": 6,
+          "end": 11
+        }
+      }
+    ],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-05-responsibility-negative",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "responsibility",
+      "negative",
+      "organization"
+    ],
+    "text": "반디 기관은 은솔 프로젝트를 담당하지 않는다.",
+    "entities": [
+      [
+        "반디 기관",
+        "organization"
+      ],
+      [
+        "은솔 프로젝트",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "반디 기관",
+        "responsible_for",
+        "은솔 프로젝트",
+        "negative",
+        "certain",
+        false
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "반디 기관",
+        "start": 0,
+        "end": 5
+      },
+      {
+        "text": "은솔 프로젝트",
+        "start": 7,
+        "end": 14
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "반디 기관은 은솔 프로젝트를 담당하지 않는다.",
+            "start": 0,
+            "end": 25
+          }
+        ],
+        "subject": {
+          "text": "반디 기관",
+          "start": 0,
+          "end": 5
+        },
+        "object": {
+          "text": "은솔 프로젝트",
+          "start": 7,
+          "end": 14
+        }
+      }
+    ],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-06-responsibility-hypothetical",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "responsibility",
+      "hypothetical",
+      "department"
+    ],
+    "text": "해송 팀은 새벽 사업을 담당한다고 가정한다.",
+    "entities": [
+      [
+        "해송 팀",
+        "department"
+      ],
+      [
+        "새벽 사업",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "해송 팀",
+        "responsible_for",
+        "새벽 사업",
+        "positive",
+        "certain",
+        true
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "해송 팀",
+        "start": 0,
+        "end": 4
+      },
+      {
+        "text": "새벽 사업",
+        "start": 6,
+        "end": 11
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "해송 팀은 새벽 사업을 담당한다고 가정한다.",
+            "start": 0,
+            "end": 24
+          }
+        ],
+        "subject": {
+          "text": "해송 팀",
+          "start": 0,
+          "end": 4
+        },
+        "object": {
+          "text": "새벽 사업",
+          "start": 6,
+          "end": 11
+        }
+      }
+    ],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-07-condition-clause",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "conditional",
+      "withhold"
+    ],
+    "text": "고장나면 자갈 팀은 연못 프로젝트를 담당한다.",
+    "entities": [
+      [
+        "자갈 팀",
+        "department"
+      ],
+      [
+        "연못 프로젝트",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "자갈 팀",
+        "start": 5,
+        "end": 9
+      },
+      {
+        "text": "연못 프로젝트",
+        "start": 11,
+        "end": 18
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [],
+    "outside_scope": [
+      {
+        "kind": "relation",
+        "reason": "conditional_scope",
+        "target": [
+          "자갈 팀",
+          "responsible_for",
+          "연못 프로젝트"
+        ]
+      },
+      {
+        "kind": "relation",
+        "reason": "conditional_name_absorption",
+        "target": [
+          "고장나면 자갈 팀",
+          "responsible_for",
+          "연못 프로젝트"
+        ]
+      },
+      {
+        "kind": "entity",
+        "reason": "conditional_name_absorption",
+        "entity_evidence": {
+          "text": "고장나면 자갈 팀",
+          "start": 0,
+          "end": 9
+        }
+      }
+    ]
+  },
+  {
+    "id": "internal-v17-08-condition-spaced",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "conditional",
+      "withhold"
+    ],
+    "text": "필요 시 온샘 기관은 초원 사업을 담당한다.",
+    "entities": [
+      [
+        "온샘 기관",
+        "organization"
+      ],
+      [
+        "초원 사업",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "온샘 기관",
+        "start": 5,
+        "end": 10
+      },
+      {
+        "text": "초원 사업",
+        "start": 12,
+        "end": 17
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [],
+    "outside_scope": [
+      {
+        "kind": "relation",
+        "reason": "conditional_scope",
+        "target": [
+          "온샘 기관",
+          "responsible_for",
+          "초원 사업"
+        ]
+      },
+      {
+        "kind": "relation",
+        "reason": "conditional_name_absorption",
+        "target": [
+          "필요 시 온샘 기관",
+          "responsible_for",
+          "초원 사업"
+        ]
+      },
+      {
+        "kind": "entity",
+        "reason": "conditional_name_absorption",
+        "entity_evidence": {
+          "text": "필요 시 온샘 기관",
+          "start": 0,
+          "end": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "internal-v17-09-condition-attached",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "conditional",
+      "withhold"
+    ],
+    "text": "가능시 고요 팀은 나루 프로젝트를 담당한다.",
+    "entities": [
+      [
+        "고요 팀",
+        "department"
+      ],
+      [
+        "나루 프로젝트",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [],
+    "entity_evidence": [
+      {
+        "text": "고요 팀",
+        "start": 4,
+        "end": 8
+      },
+      {
+        "text": "나루 프로젝트",
+        "start": 10,
+        "end": 17
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [],
+    "outside_scope": [
+      {
+        "kind": "relation",
+        "reason": "conditional_scope",
+        "target": [
+          "고요 팀",
+          "responsible_for",
+          "나루 프로젝트"
+        ]
+      },
+      {
+        "kind": "relation",
+        "reason": "conditional_name_absorption",
+        "target": [
+          "가능시 고요 팀",
+          "responsible_for",
+          "나루 프로젝트"
+        ]
+      },
+      {
+        "kind": "entity",
+        "reason": "conditional_name_absorption",
+        "entity_evidence": {
+          "text": "가능시 고요 팀",
+          "start": 0,
+          "end": 8
+        }
+      }
+    ]
+  },
+  {
+    "id": "internal-v17-10-compound-city",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "compound-name",
+      "city-si",
+      "uses"
+    ],
+    "text": "해솔 시 관제 팀은 해솔 시 관제 시스템을 사용한다.",
+    "entities": [
+      [
+        "해솔 시 관제 팀",
+        "department"
+      ],
+      [
+        "해솔 시 관제 시스템",
+        "information_system"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "해솔 시 관제 팀",
+        "uses",
+        "해솔 시 관제 시스템",
+        "positive",
+        "certain",
+        false
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "해솔 시 관제 팀",
+        "start": 0,
+        "end": 9
+      },
+      {
+        "text": "해솔 시 관제 시스템",
+        "start": 11,
+        "end": 22
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "해솔 시 관제 팀은 해솔 시 관제 시스템을 사용한다.",
+            "start": 0,
+            "end": 29
+          }
+        ],
+        "subject": {
+          "text": "해솔 시 관제 팀",
+          "start": 0,
+          "end": 9
+        },
+        "object": {
+          "text": "해솔 시 관제 시스템",
+          "start": 11,
+          "end": 22
+        }
+      }
+    ],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-11-compound-surface",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "compound-name",
+      "noun-myeon",
+      "uses"
+    ],
+    "text": "현장 대응 팀은 도면 관리 시스템을 사용한다.",
+    "entities": [
+      [
+        "현장 대응 팀",
+        "department"
+      ],
+      [
+        "도면 관리 시스템",
+        "information_system"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "현장 대응 팀",
+        "uses",
+        "도면 관리 시스템",
+        "positive",
+        "certain",
+        false
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "현장 대응 팀",
+        "start": 0,
+        "end": 7
+      },
+      {
+        "text": "도면 관리 시스템",
+        "start": 9,
+        "end": 18
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "현장 대응 팀은 도면 관리 시스템을 사용한다.",
+            "start": 0,
+            "end": 25
+          }
+        ],
+        "subject": {
+          "text": "현장 대응 팀",
+          "start": 0,
+          "end": 7
+        },
+        "object": {
+          "text": "도면 관리 시스템",
+          "start": 9,
+          "end": 18
+        }
+      }
+    ],
+    "outside_scope": []
+  },
+  {
+    "id": "internal-v17-12-compound-long",
+    "split": "internal-analysis-v17",
+    "tags": [
+      "synthetic",
+      "compound-name",
+      "four-word",
+      "responsibility"
+    ],
+    "text": "중앙 기록 지원 팀은 통합 정보 전환 프로젝트를 담당한다.",
+    "entities": [
+      [
+        "중앙 기록 지원 팀",
+        "department"
+      ],
+      [
+        "통합 정보 전환 프로젝트",
+        "project"
+      ]
+    ],
+    "attributes": [],
+    "relations": [
+      [
+        "중앙 기록 지원 팀",
+        "responsible_for",
+        "통합 정보 전환 프로젝트",
+        "positive",
+        "certain",
+        false
+      ]
+    ],
+    "entity_evidence": [
+      {
+        "text": "중앙 기록 지원 팀",
+        "start": 0,
+        "end": 10
+      },
+      {
+        "text": "통합 정보 전환 프로젝트",
+        "start": 12,
+        "end": 25
+      }
+    ],
+    "attribute_evidence": [],
+    "relation_evidence": [
+      {
+        "evidence": [
+          {
+            "text": "중앙 기록 지원 팀은 통합 정보 전환 프로젝트를 담당한다.",
+            "start": 0,
+            "end": 32
+          }
+        ],
+        "subject": {
+          "text": "중앙 기록 지원 팀",
+          "start": 0,
+          "end": 10
+        },
+        "object": {
+          "text": "통합 정보 전환 프로젝트",
+          "start": 12,
+          "end": 25
+        }
+      }
+    ],
+    "outside_scope": []
+  }
+]
