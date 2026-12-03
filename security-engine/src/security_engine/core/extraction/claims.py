@@ -98,10 +98,12 @@ ATTRIBUTE_WORDS = {
     Predicate.COLOR: r"색상",
     Predicate.NUMBER: r"(?:수치|수량|개수|숫자)",
 }
+PHONETIC_IP_ADDRESS = r"아이피[ \t]*주소"
 CLAIM_LEXEMES = re.compile(
     rf"(?:{'|'.join(TRANSITIVE_STEMS.values())})(?:하|한|할|함|했)|"
     r"(?:소속|연결)(?:되|된|될|돼|하|한|할|함|이다|이[ \t]+아니)|(?:금액|"
     + "|".join(ATTRIBUTE_WORDS.values())
+    + rf"|{PHONETIC_IP_ADDRESS}"
     + r")(?:은|는|도)(?=[ \t]+)"
 )
 NON_DECLARATIVE = re.compile(r"[?？]$")

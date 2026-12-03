@@ -16,6 +16,7 @@ from .claims import (
     NAME_HEADS,
     NON_AGENT_END,
     NON_DECLARATIVE,
+    PHONETIC_IP_ADDRESS,
     REFERENCE_NAME,
     STATE_ENDS,
     TRANSITIVE_STEMS,
@@ -30,6 +31,10 @@ from .source import Document, Window, whole_term
 from .vocabulary import RELATIONS, VALUE_TYPES, EntityType, Predicate
 
 WS = r"[ \t]+"
+NAMED_SYSTEM_IP_LABEL = rf"(?:{ATTRIBUTE_WORDS[Predicate.IP_ADDRESS]}|{PHONETIC_IP_ADDRESS})"
+UNMARKED_IP_OWNER = re.compile(
+    rf"(?P<owner>\S+(?:{WS}\S+)?){WS}{NAMED_SYSTEM_IP_LABEL}(?:은|는|도){WS}"
+)
 CONJUNCTIVE_END = r"(?:지만|고|며|는데|나)"
 VERB_CONTINUES = (
     rf"(?:하{CONJUNCTIVE_END}|(?:했|하였)(?:으나|지만|고|으며|는데)|"
@@ -96,6 +101,28 @@ DEPENDENT_NAMES = frozenset(
         "기존 신규 나머지 이하 관련 대상"
     ).split()
 )
+UNRESOLVED_IP_OWNERS = frozenset(
+    (
+        "각각",
+        "일부",
+        "어떤",
+        "어느",
+        "임의",
+        "다른",
+        "이런",
+        "그런",
+        "저런",
+        "아무",
+        "아무런",
+        "불특정",
+        "특정",
+        "미지정",
+        "미상",
+        "내부",
+        "외부",
+    )
+)
+COORDINATED_IP_OWNER = re.compile(r"시스템[-_]")
 COUNT_CLASSIFIER = re.compile(
     r"(?:\d+|[영일이삼사오육칠팔구십백천만]+|(?:열|스무|서른)?"
     r"(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|여러|몇|수|두세|한두|서너|두어)"
@@ -253,6 +280,28 @@ def _strict_recovery_name(name: str) -> bool:
         and not COUNT_CLASSIFIER.fullmatch(qualifier)
         and not CLAUSE_MODIFIER.search(qualifier)
     )
+
+
+def _named_ip_owner(name: str) -> bool:
+    head = _nominal_head(name)
+    if head is None or NAME_HEADS[head] is not EntityType.INFORMATION_SYSTEM:
+        return False
+    qualifier = name.removesuffix(head).strip()
+    return (
+        _strict_recovery_name(name)
+        and qualifier not in UNRESOLVED_IP_OWNERS
+        and not COORDINATED_IP_OWNER.search(qualifier)
+    )
+
+
+def _add_unmarked_ip_owner(document: Document, clause: Clause, nominals: Nominals) -> None:
+    match = UNMARKED_IP_OWNER.match(clause.body)
+    if match and _named_ip_owner(match["owner"]):
+        start, end = match.span("owner")
+        span = document.span(clause.start + start, clause.start + end)
+        if span not in nominals.roles:
+            nominals.roles[span] = EntityType.INFORMATION_SYSTEM
+            nominals.lexical[span] = EntityType.INFORMATION_SYSTEM
 
 
 def _clauses(document: Document, context: SourceSpan) -> tuple[Clause, ...]:
@@ -495,15 +544,35 @@ def _attribute_candidates(
                 and NAME_HEADS.get(_nominal_head(owner)) is roles[subject]
                 and _strict_recovery_name(owner)
             )
-            baseline = (
+            standard_attribute = (
                 shared or subject not in nominals.lexical or compound or len(owner.split()) > 2
             )
-            if not (baseline or maintenance):
+            named_system_ip = (
+                explicit_recovery
+                and not compound
+                and not shared
+                and predicate is Predicate.IP_ADDRESS
+                and roles[subject] is EntityType.INFORMATION_SYSTEM
+                and _named_ip_owner(owner)
+            )
+            standard_attribute = standard_attribute or named_system_ip
+            if not (standard_attribute or maintenance):
                 continue
-            label = ATTRIBUTE_WORDS[predicate] if baseline else MAINTENANCE_SCHEDULE.pattern
-            if baseline and maintenance:
+            label = (
+                ATTRIBUTE_WORDS[predicate] if standard_attribute else MAINTENANCE_SCHEDULE.pattern
+            )
+            if standard_attribute and maintenance:
                 label = rf"(?:{label}|{MAINTENANCE_SCHEDULE.pattern})"
-            pattern = rf"{prefix}(?P<anchor>{label})(?:은|는|도){WS}(?P<target>{values})"
+            attribute_prefix = prefix
+            suffix_spacing = ""
+            if named_system_ip:
+                label = NAMED_SYSTEM_IP_LABEL
+                attribute_prefix = rf"{re.escape(owner)}의?{WS}"
+                suffix_spacing = r"[ \t]*"
+            pattern = (
+                rf"{attribute_prefix}(?P<anchor>{label})(?:은|는|도){WS}"
+                rf"(?P<target>{values}){suffix_spacing}"
+            )
             forms = _continued_forms(COPULA_CONTINUES) if clause.continues else COPULA_ENDS
             for ending, polarity, certainty, hypothetical in forms:
                 match = re.fullmatch(f"{pattern}(?:{ending})", clause.body)
@@ -698,6 +767,8 @@ def recoverable_claims(
         nominals = Nominals(roles)
         for clause in clauses:
             _nominals(document, clause, nominals)
+        if explicit_recovery and not compound:
+            _add_unmarked_ip_owner(document, clauses[0], nominals)
         for span in mention_types:
             if span in nominals.lexical:
                 # An explicit type conflict is handled by the original mention

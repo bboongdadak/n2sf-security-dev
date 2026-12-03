@@ -1,4 +1,5 @@
 from enum import StrEnum
+from ipaddress import IPv4Address
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -20,7 +21,10 @@ ProtectiveGrade = Literal[SecurityGrade.C, SecurityGrade.S]
 
 
 class RawDetector(StrEnum):
+    BEARER_AUTHORIZATION_HEADER = "bearer_authorization_header"
     PRIVATE_KEY_HEADER = "private_key_header"
+    REGISTERED_EMPLOYEE_SALARY = "registered_employee_salary"
+    REGISTERED_IPV4 = "registered_ipv4"
 
 
 class ClassificationReason(StrEnum):
@@ -42,12 +46,52 @@ class StatementRule(BaseSchema):
     grade: ProtectiveGrade
     predicate: NonBlankStr
     subject_type: NonBlankStr | None = None
+    subject_names: tuple[NonBlankStr, ...] = Field(
+        default=(), repr=False, exclude_if=lambda names: not names
+    )
+
+    @model_validator(mode="after")
+    def _validate_subject_names(self) -> Self:
+        if self.subject_names and self.subject_type is None:
+            raise ValueError("subject_names requires a subject_type")
+        if len(set(self.subject_names)) != len(self.subject_names):
+            raise ValueError("subject_names must be unique")
+        return self
 
 
 class RawPatternRule(BaseSchema):
     rule_id: PolicyIdentifier
     grade: ProtectiveGrade
     detector: RawDetector
+    registered_ipv4: tuple[NonBlankStr, ...] = Field(
+        default=(), repr=False, exclude_if=lambda values: not values
+    )
+    registered_employee_names: tuple[NonBlankStr, ...] = Field(
+        default=(), repr=False, exclude_if=lambda values: not values
+    )
+
+    @model_validator(mode="after")
+    def _validate_registered_ipv4(self) -> Self:
+        if (self.detector is RawDetector.REGISTERED_IPV4) != bool(self.registered_ipv4):
+            raise ValueError("registered IPv4 addresses are required only for registered_ipv4")
+        try:
+            addresses = {IPv4Address(value) for value in self.registered_ipv4}
+        except ValueError:
+            raise ValueError("registered_ipv4 must contain valid IPv4 addresses") from None
+        if len(addresses) != len(self.registered_ipv4):
+            raise ValueError("registered IPv4 addresses must be unique")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_registered_employee_names(self) -> Self:
+        names = self.registered_employee_names
+        if (self.detector is RawDetector.REGISTERED_EMPLOYEE_SALARY) != bool(names):
+            raise ValueError("registered employee names are required only for employee salary")
+        if any(not name.isprintable() or name != name.strip() for name in names):
+            raise ValueError("registered employee names must be printable and trimmed")
+        if len(set(names)) != len(names):
+            raise ValueError("registered employee names must be unique")
+        return self
 
 
 class PublicApproval(BaseSchema):

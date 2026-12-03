@@ -1,17 +1,147 @@
-"""Source-only recovery and admission boundaries for explicit maintenance statements."""
+"""Source-only recovery and admission boundaries for explicit Korean statements."""
+
+from pathlib import Path
 
 import pytest
 from test_extraction_analysis import EMPTY, analyze, entity, surfaces
 
-from security_engine.core.models import AnalysisIssueCode, StatementCertainty, StatementPolarity
+from security_engine.core.models import (
+    AnalysisIssueCode,
+    AnalysisStatus,
+    StatementCertainty,
+    StatementPolarity,
+)
+from security_engine.engines.classification import ClassificationPolicy, SecurityGrade, classify
 
 OWNER = "유리강 시스템"
 DATE = "2043년 11월 21일"
 SCHEDULE = f"{OWNER}의 정기 점검 일정은 {DATE}"
+IP = "192.0.2.46"
+IP_OWNER = "가상정보시스템"
+SYSTEM_IP = f"{IP_OWNER}의 IP 주소는 {IP}"
 
 
 def _surface(source, span):
     return source[span.start : span.end]
+
+
+@pytest.fixture
+def prototype_policy():
+    path = Path(__file__).resolve().parents[2] / "policies/classification/prototype.json"
+    policy = ClassificationPolicy.model_validate_json(path.read_bytes())
+    return policy.model_copy(update={"organization_id": "SYNTHETIC-ORG"})
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        f"{SYSTEM_IP}이다.",
+        f"{IP_OWNER}의 아이피 주소는 {IP}이다.",
+        f"{IP_OWNER}의 아이피주소는 {IP}이다.",
+        f"{SYSTEM_IP} 이다.",
+        f"{IP_OWNER} IP 주소는 {IP}이다.",
+        f"{IP_OWNER}\t아이피 주소는 {IP}\t입니다.",
+    ],
+)
+def test_named_system_ip_is_recovered_without_a_model_candidate(source, prototype_policy):
+    analysis, trace, _ = analyze(source, EMPTY)
+
+    (claim,) = analysis.statements
+    assert analysis.status is AnalysisStatus.SUCCESS
+    assert claim.predicate == "ip_address"
+    assert claim.object.value == IP
+    assert _surface(source, claim.source_spans[0]) == source
+    owner = next(item for item in analysis.entities if item.entity_id == claim.subject.entity_id)
+    (owner_mention,) = (m for m in analysis.mentions if m.mention_id in owner.mention_ids)
+    assert owner.entity_type == "information_system"
+    assert _surface(source, owner_mention.source_span) == IP_OWNER
+    assert trace.findings[0].reason == "llm_candidate_missing"
+
+    result = classify(analysis, prototype_policy)
+    assert result.recommended_grade is SecurityGrade.S
+    assert not result.review_required
+    (evidence,) = result.evidence
+    assert evidence.rule_id == "internal-system-ip"
+    assert evidence.source_spans == claim.source_spans
+
+
+@pytest.mark.parametrize(
+    "ending",
+    ["이 아니다.", "이라고 가정한다.", "일 가능성이 있다.", " 이 아니다."],
+)
+def test_nonasserted_system_ip_is_not_sensitive(ending, prototype_policy):
+    analysis, _, _ = analyze(f"{SYSTEM_IP}{ending}", EMPTY)
+
+    (claim,) = analysis.statements
+    assert claim.predicate == "ip_address"
+    result = classify(analysis, prototype_policy)
+    assert result.recommended_grade is None
+    assert result.review_required
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        f"IP 주소는 {IP}이다.",
+        f"두 시스템의 IP 주소는 {IP}이다.",
+        f"가상장치의 IP 주소는 {IP}이다.",
+        f"{SYSTEM_IP}이다?",
+        f"{IP_OWNER}의 IP 주소는 192.0.2.999이다.",
+    ],
+)
+def test_incomplete_or_ambiguous_system_ip_is_not_recovered(source):
+    analysis, _, _ = analyze(source, EMPTY)
+
+    assert not analysis.statements
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        f"아이피 주소는 {IP} 이다.",
+        f"내 아이피 주소는 {IP} 이다.",
+        f"가상대학교 아이피 주소는 {IP} 이다.",
+        f"두 시스템 아이피 주소는 {IP} 이다.",
+        f"{IP_OWNER} 및 다른 시스템 아이피 주소는 {IP} 이다.",
+        f"{IP_OWNER}\n아이피 주소는 {IP} 이다.",
+        f"{IP_OWNER} 아이피 주소는 192.0.2.999 이다.",
+    ],
+)
+def test_ip_language_variants_still_require_an_explicit_system(source, prototype_policy):
+    analysis, _, _ = analyze(source, EMPTY)
+
+    assert not analysis.statements
+    result = classify(analysis, prototype_policy)
+    assert result.recommended_grade is None
+    assert result.review_required
+
+
+def test_omitted_genitive_does_not_override_an_explicit_type_conflict(prototype_policy):
+    source = f"{IP_OWNER} 아이피 주소는 {IP} 이다."
+    response = {**EMPTY, "entities": [entity(IP_OWNER, "organization")]}
+
+    analysis, _, _ = analyze(source, response)
+
+    assert not analysis.statements
+    assert classify(analysis, prototype_policy).recommended_grade is None
+
+
+@pytest.mark.parametrize(
+    "owner",
+    [
+        "일부 시스템",
+        "다른시스템",
+        "어느시스템",
+        "임의시스템",
+        "내부 시스템",
+        "외부시스템",
+        "장미시스템-연꽃시스템",
+    ],
+)
+def test_recovery_does_not_treat_generic_or_combined_system_labels_as_names(owner):
+    analysis, _, _ = analyze(f"{owner}의 IP 주소는 {IP}이다.", EMPTY)
+
+    assert not analysis.statements
 
 
 def test_missing_operations_claim_is_recovered_from_named_roles_without_a_model_candidate():

@@ -4,6 +4,7 @@ from unittest import TestCase
 from uuid import uuid4
 
 from pydantic import ValidationError
+from test_extraction_analysis import EMPTY, analyze, entity
 
 from security_engine.core.models import (
     AnalysisIssueCode,
@@ -41,8 +42,10 @@ _ORGANIZATION_ID = "fictional-organization"
 _CONTEXT_TEXT = "가상시스템의 예산은 100원이다."
 _PUBLIC_TEXT = "가상기관의 안내 페이지입니다."
 _KEY_HEADER = "-----BEGIN PRIVATE KEY-----"
-_SYSTEM_IP = "192.0.2.44"
+_SYSTEM_IP = "192.0.2.46"
 _SYSTEM_IP_TEXT = f"가상정보시스템의 IP 주소는 {_SYSTEM_IP}이다."
+_REGISTERED_IP = "192.0.2.44"
+_SYNTHETIC_BEARER = "test-only-N2SF-placeholder.000"
 _PROTOTYPE_POLICY = Path(__file__).resolve().parents[2] / "policies/classification/prototype.json"
 
 
@@ -307,6 +310,362 @@ class ClassificationTest(TestCase):
 class PrototypeClassificationPolicyTest(TestCase):
     def setUp(self) -> None:
         self.policy = ClassificationPolicy.model_validate_json(_PROTOTYPE_POLICY.read_bytes())
+
+    def test_registered_employee_payroll_keeps_source_spans_without_disclosing_values(self):
+        cases = (
+            ("직원 가상모래의 월급은 3,200,000원이다.", "3,200,000원"),
+            ("직원 가상모래의 월 급여는 320 만 원입니다", "320 만 원"),
+            ("직원 가상모래의 급여는 3200000 원이다.", "3200000 원"),
+            ("직원 가상모래의 이번 달 월급은 320만 원입니다.", "320만 원"),
+            ("직원 가상모래의 기본급은 3,200,000원입니다.", "3,200,000원"),
+            ("직원 가상모래의 월급은 320만 원 입니다.", "320만 원"),
+        )
+        for clause, amount in cases:
+            with self.subTest(amount=amount):
+                text = f"합성 인사기록\r\n  {clause}\t\r\n기록 끝"
+                analysis = _analysis(
+                    text,
+                    status=AnalysisStatus.PARTIAL,
+                    organization_id=self.policy.organization_id,
+                    predicate="evaluation",
+                )
+                result = classify(analysis, self.policy)
+                self.assertEqual(result.recommended_grade, SecurityGrade.S)
+                self.assertTrue(result.review_required)
+                (evidence,) = result.evidence
+                self.assertEqual(evidence.kind, EvidenceKind.RAW_PATTERN)
+                self.assertEqual(evidence.rule_id, "registered-employee-salary")
+                (span,) = evidence.source_spans
+                self.assertEqual(text[span.start : span.end], clause)
+                payload = result.model_dump_json()
+                self.assertNotIn("가상모래", payload)
+                self.assertNotIn(amount, payload)
+
+    def test_payroll_requires_the_registered_employee_and_a_complete_claim(self):
+        for text in (
+            "직원 가상바다의 월급은 3,200,000원이다.",
+            "직원 가상모래빛의 월급은 3,200,000원이다.",
+            "가상모래의 월급은 3,200,000원이다.",
+            "부서 가상모래의 급여는 3,200,000원이다.",
+            "직원 가상모래의 급여는 3,200,000원이 아니다.",
+            "직원 가상모래의 급여는 3,200,000원이다?",
+            "직원 가상모래의 급여는 3,200,000원이라고 가정한다.",
+            "만약 직원 가상모래의 급여는 3,200,000원이다.",
+            "직원 가상모래의 월급은 3,20,000원이다.",
+            "직원 가상모래의 월급은 320만원이다. 라고 가정한다.",
+            "직원 가상모래의\n월급은 3,200,000원이다.",
+            "우리 조직의 평균 월급은 얼마인가요?",
+            "3,200,000원입니다.",
+            "직원 가상모래의 이번 달 월급은 320만 원이 아니다.",
+            "직원 가상모래의 기본급은 320만 원이라고 가정한다.",
+            "직원 가상바다의 이번 달 월급은 320만 원입니다.",
+        ):
+            with self.subTest(text=text):
+                analysis = _analysis(text, organization_id=self.policy.organization_id)
+                result = classify(analysis, self.policy)
+                self.assertIsNone(result.recommended_grade)
+                self.assertTrue(result.review_required)
+
+    def test_payroll_cannot_override_protection_priority_or_apply_across_organizations(self):
+        text = f"직원 가상모래의 월급은 3,200,000원이다.\n{_KEY_HEADER}"
+        policy = self.policy.model_copy(
+            update={"public_approvals": (PublicApproval(rule_id="notice", text=text),)}
+        )
+        protected = classify(_analysis(text, organization_id=policy.organization_id), policy)
+        self.assertEqual(protected.recommended_grade, SecurityGrade.C)
+        self.assertEqual(
+            {item.rule_id for item in protected.evidence},
+            {"private-key-header", "registered-employee-salary"},
+        )
+        self.assertIsNone(classify(_analysis(text), policy).recommended_grade)
+
+    def test_payroll_registration_requires_unique_single_line_employee_names(self):
+        for names in ((), (" 가상모래",), ("가상모래\n직원",), ("가상모래", "가상모래")):
+            with self.subTest(names=names), self.assertRaises(ValidationError):
+                RawPatternRule(
+                    rule_id="payroll",
+                    grade=SecurityGrade.S,
+                    detector=RawDetector.REGISTERED_EMPLOYEE_SALARY,
+                    registered_employee_names=names,
+                )
+        with self.assertRaises(ValidationError):
+            RawPatternRule(
+                rule_id="other-detector",
+                grade=SecurityGrade.C,
+                detector=RawDetector.PRIVATE_KEY_HEADER,
+                registered_employee_names=("가상모래",),
+            )
+
+    def test_person_evaluation_uses_validated_core_extraction_and_registered_subject(self):
+        for name, expected in (("가상모래", SecurityGrade.S), ("가상바다", None)):
+            with self.subTest(name=name):
+                text = f"{name}의 평가 결과는 A이다."
+                extraction = {
+                    **EMPTY,
+                    "entities": [entity(name, "person")],
+                    "attributes": [
+                        {
+                            "subject": name,
+                            "predicate": "evaluation",
+                            "value": "A",
+                            "evidence": text,
+                            "polarity": "positive",
+                            "certainty": "certain",
+                            "is_hypothetical": False,
+                        }
+                    ],
+                }
+                analysis, _, _ = analyze(text, extraction)
+                (statement,) = analysis.statements
+                self.assertEqual(statement.predicate, "evaluation")
+                policy = self.policy.model_copy(
+                    update={"organization_id": analysis.input.context.organization_id}
+                )
+                result = classify(analysis, policy)
+                self.assertEqual(result.recommended_grade, expected)
+                if expected is SecurityGrade.S:
+                    (evidence,) = result.evidence
+                    self.assertEqual(evidence.rule_id, "registered-person-evaluation")
+                    self.assertEqual(evidence.statement_id, statement.statement_id)
+                    self.assertNotIn(name, result.model_dump_json())
+                else:
+                    self.assertTrue(result.review_required)
+
+    def test_person_evaluation_uses_linked_type_and_claim_status(self):
+        cases = (
+            ("가상모래의 인사 평가 결과는 A입니다.", "person", {}, SecurityGrade.S),
+            ("가상모래의 평가 결과는 A이다.", "information_system", {}, None),
+            (
+                "가상모래의 평가 결과는 A가 아니다.",
+                "person",
+                {"polarity": StatementPolarity.NEGATIVE},
+                None,
+            ),
+            (
+                "가상모래의 평가 결과는 A일 수 있다.",
+                "person",
+                {"certainty": StatementCertainty.UNCERTAIN},
+                None,
+            ),
+            (
+                "가상모래의 평가 결과가 A라고 가정한다.",
+                "person",
+                {"is_hypothetical": True},
+                None,
+            ),
+        )
+        for text, subject_type, claim_status, expected in cases:
+            with self.subTest(text=text, subject_type=subject_type):
+                analysis = _analysis(
+                    text,
+                    organization_id=self.policy.organization_id,
+                    subject_type=subject_type,
+                    predicate="evaluation",
+                    object_value="A",
+                    **claim_status,
+                )
+                (subject,) = analysis.entities
+                mention = EntityMention(
+                    mention_id=uuid4(),
+                    entity_type=subject_type,
+                    source_span=SourceSpan(input_id=analysis.input.input_id, start=0, end=4),
+                )
+                linked = subject.model_copy(update={"mention_ids": (mention.mention_id,)})
+                analysis = AnalysisResult(
+                    input=analysis.input,
+                    metadata=analysis.metadata,
+                    status=analysis.status,
+                    entities=(linked,),
+                    mentions=(mention,),
+                    statements=analysis.statements,
+                )
+                result = classify(analysis, self.policy)
+                self.assertEqual(result.recommended_grade, expected)
+                self.assertEqual(result.review_required, expected is None)
+                if expected is SecurityGrade.S:
+                    self.assertEqual(result.evidence[0].rule_id, "registered-person-evaluation")
+
+    def test_system_schedule_uses_source_recovery_and_registered_subject(self):
+        for system, expected in (("유리강 시스템", SecurityGrade.S), ("별빛 시스템", None)):
+            with self.subTest(system=system):
+                text = f"{system}의 정기 점검 일정은 2043년 11월 21일이다."
+                analysis, _, _ = analyze(text, EMPTY)
+                (statement,) = analysis.statements
+                self.assertEqual(statement.predicate, "scheduled_for")
+                policy = self.policy.model_copy(
+                    update={"organization_id": analysis.input.context.organization_id}
+                )
+                result = classify(analysis, policy)
+                self.assertEqual(result.recommended_grade, expected)
+                if expected is SecurityGrade.S:
+                    (evidence,) = result.evidence
+                    self.assertEqual(evidence.rule_id, "registered-system-schedule")
+                    self.assertEqual(evidence.statement_id, statement.statement_id)
+                else:
+                    self.assertTrue(result.review_required)
+                    approved = policy.model_copy(
+                        update={"public_approvals": (PublicApproval(rule_id="notice", text=text),)}
+                    )
+                    self.assertEqual(
+                        classify(analysis, approved).recommended_grade, SecurityGrade.O
+                    )
+
+    def test_registered_name_must_be_linked_to_subject_within_claim_evidence(self):
+        text = "가상모래\n가상바다의 평가 결과는 A이다."
+        analysis = _analysis(
+            text,
+            organization_id=self.policy.organization_id,
+            predicate="evaluation",
+            subject_type="person",
+            object_value="A",
+        )
+        mention = EntityMention(
+            mention_id=uuid4(),
+            entity_type="person",
+            source_span=SourceSpan(input_id=analysis.input.input_id, start=0, end=len("가상모래")),
+        )
+        (subject,) = analysis.entities
+        (statement,) = analysis.statements
+        scoped = AnalysisResult(
+            input=analysis.input,
+            metadata=analysis.metadata,
+            status=analysis.status,
+            mentions=(mention,),
+            entities=(subject.model_copy(update={"mention_ids": (mention.mention_id,)}),),
+            statements=(
+                statement.model_copy(
+                    update={
+                        "source_spans": (
+                            SourceSpan(
+                                input_id=analysis.input.input_id,
+                                start=text.index("\n") + 1,
+                                end=len(text),
+                            ),
+                        ),
+                    }
+                ),
+            ),
+        )
+        self.assertIsNone(classify(scoped, self.policy).recommended_grade)
+
+    def test_bearer_header_is_protected_without_model_evidence(self):
+        text = f"요청 예시\r\n\tauthorization:\tBEARER {_SYNTHETIC_BEARER}\r\n다음 줄"
+        analysis = _analysis(
+            text, status=AnalysisStatus.FAILED, organization_id=self.policy.organization_id
+        )
+        result = classify(analysis, self.policy)
+        self.assertEqual(result.recommended_grade, SecurityGrade.C)
+        self.assertTrue(result.review_required)
+        (evidence,) = result.evidence
+        self.assertEqual(evidence.rule_id, "bearer-authorization-token")
+        (span,) = evidence.source_spans
+        self.assertEqual(text[span.start : span.end], _SYNTHETIC_BEARER)
+        self.assertNotIn(_SYNTHETIC_BEARER, result.model_dump_json())
+
+    def test_bearer_detector_requires_header_and_complete_token(self):
+        for text in (
+            _SYNTHETIC_BEARER,
+            f"X-Authorization: Bearer {_SYNTHETIC_BEARER}",
+            "Authorization: Bearer short",
+            f"Authorization: Bearer {_SYNTHETIC_BEARER}!",
+            f"Authorization: Bearer\n{_SYNTHETIC_BEARER}",
+        ):
+            with self.subTest(text=text):
+                analysis = _analysis(text, organization_id=self.policy.organization_id)
+                self.assertIsNone(classify(analysis, self.policy).recommended_grade)
+
+    def test_subject_name_selector_requires_an_entity_type_and_unique_names(self):
+        with self.assertRaises(ValidationError):
+            StatementRule(
+                rule_id="evaluation",
+                grade=SecurityGrade.S,
+                predicate="evaluation",
+                subject_names=("가상모래",),
+            )
+        with self.assertRaises(ValidationError):
+            StatementRule(
+                rule_id="evaluation",
+                grade=SecurityGrade.S,
+                predicate="evaluation",
+                subject_type="person",
+                subject_names=("가상모래", "가상모래"),
+            )
+
+    def test_registered_ipv4_has_same_grade_across_conversation_forms(self):
+        cases = (
+            f"청포도시스템의 IP 주소는 {_REGISTERED_IP}이다.",
+            f"청포도 IP가 {_REGISTERED_IP} 맞아?",
+            f"청포도 IP가 {_REGISTERED_IP}인데 접속해서 확인해봐.",
+            f"청포도 IP가 {_REGISTERED_IP}는 아니야.",
+            f"IP:{_REGISTERED_IP}로 확인해봐.",
+            f"IP는 {_REGISTERED_IP}.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                analysis = _analysis(text, organization_id=self.policy.organization_id)
+                result = classify(analysis, self.policy)
+
+                self.assertEqual(result.recommended_grade, SecurityGrade.S)
+                (evidence,) = result.evidence
+                self.assertEqual(evidence.kind, EvidenceKind.RAW_PATTERN)
+                self.assertEqual(evidence.rule_id, "registered-system-ip")
+                self.assertIsNone(evidence.statement_id)
+                (span,) = evidence.source_spans
+                self.assertEqual(text[span.start : span.end], _REGISTERED_IP)
+                self.assertNotIn(_REGISTERED_IP, result.model_dump_json())
+
+    def test_unregistered_or_embedded_ipv4_does_not_match_registered_rule(self):
+        cases = (
+            f"{_SYSTEM_IP}로 확인해봐.",
+            "청포도 IP가 192.0.2.45라고 가정해봐.",
+            f"자산 ID는 {_REGISTERED_IP}.5야.",
+            f"자산 ID는 X{_REGISTERED_IP}야.",
+            f"자산 ID는 {_REGISTERED_IP}0이야.",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                analysis = _analysis(text, organization_id=self.policy.organization_id)
+                result = classify(analysis, self.policy)
+
+                self.assertIsNone(result.recommended_grade)
+                self.assertTrue(result.review_required)
+                self.assertEqual(result.evidence, ())
+
+    def test_registered_ipv4_preserves_scope_review_and_protection_priority(self):
+        text = f"청포도 IP가 {_REGISTERED_IP} 맞아?"
+        base = _analysis(text, organization_id=self.policy.organization_id)
+        partial = AnalysisResult(
+            input=base.input,
+            metadata=base.metadata,
+            status=AnalysisStatus.PARTIAL,
+            issues=(AnalysisIssueCode.INCOMPLETE,),
+            entities=(Entity(entity_id=uuid4(), entity_type="ip_address"),),
+        )
+        result = classify(partial, self.policy)
+        self.assertEqual(result.recommended_grade, SecurityGrade.S)
+        self.assertTrue(result.review_required)
+        self.assertIsNone(classify(_analysis(text), self.policy).recommended_grade)
+
+        mixed = text + "\n" + _KEY_HEADER
+        policy = self.policy.model_copy(
+            update={"public_approvals": (PublicApproval(rule_id="approved", text=mixed),)}
+        )
+        result = classify(_analysis(mixed, organization_id=policy.organization_id), policy)
+        self.assertEqual(result.recommended_grade, SecurityGrade.C)
+        self.assertEqual(
+            {item.rule_id for item in result.evidence},
+            {"registered-system-ip", "private-key-header"},
+        )
+
+    def test_registered_ipv4_policy_rejects_missing_invalid_and_duplicate_addresses(self):
+        for addresses in ((), ("192.0.2.999",), (_REGISTERED_IP, _REGISTERED_IP)):
+            with self.subTest(addresses=addresses), self.assertRaises(ValidationError):
+                RawPatternRule(
+                    rule_id="registered",
+                    grade=SecurityGrade.S,
+                    detector=RawDetector.REGISTERED_IPV4,
+                    registered_ipv4=addresses,
+                )
 
     def test_protective_rules_match_synthetic_business_information(self):
         organization_id = self.policy.organization_id

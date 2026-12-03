@@ -32,11 +32,11 @@ _STATUS_LABELS = {
     AnalysisStatus.FAILED: "분석 실패",
 }
 _REASON_LABELS = {
-    ClassificationReason.PROTECTIVE_RULE_MATCH: "보호 규칙에 해당합니다.",
-    ClassificationReason.EXPLICIT_PUBLIC_APPROVAL: "공개 승인 문구와 일치합니다.",
-    ClassificationReason.ANALYSIS_INCOMPLETE: "분석이 불완전합니다.",
-    ClassificationReason.POLICY_SCOPE_MISMATCH: "입력의 기관이 정책 적용 범위와 다릅니다.",
-    ClassificationReason.NO_MATCH: "적용할 분류 규칙을 찾지 못했습니다.",
+    ClassificationReason.PROTECTIVE_RULE_MATCH: "보호 규칙에 해당합니다",
+    ClassificationReason.EXPLICIT_PUBLIC_APPROVAL: "공개 승인 문구와 일치합니다",
+    ClassificationReason.ANALYSIS_INCOMPLETE: "분석이 불완전합니다",
+    ClassificationReason.POLICY_SCOPE_MISMATCH: "입력의 기관이 정책 적용 범위와 다릅니다",
+    ClassificationReason.NO_MATCH: "적용할 분류 규칙을 찾지 못했습니다",
 }
 
 
@@ -113,7 +113,10 @@ def main(argv: list[str] | None = None) -> int:
         print("분류를 취소했습니다.", file=sys.stderr)
         return 130
 
-    print(_format_text(result) if args.format == "text" else result.model_dump_json(indent=2))
+    if args.format == "text":
+        print(_format_text(result), end="\n\n")
+    else:
+        print(result.model_dump_json(indent=2))
     return 0
 
 
