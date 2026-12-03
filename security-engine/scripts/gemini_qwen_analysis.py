@@ -120,24 +120,29 @@ class BrowserQwenAnalysis:
         self.client = client
         self.model = model
         self.policy = policy
-        self.policy_digest = text_digest(policy.model_dump_json())
         self.combined = combined
         self.warmup = warmup
         self.provider_name = combined.name if combined is not None else None
         self.tasks: dict[UUID, tuple[str, asyncio.Task[DecisionResponse]]] = {}
 
     async def analyze(
-        self, rid: UUID, prompt: str, destination_id: str = "gemini.google.com"
+        self,
+        rid: UUID,
+        prompt: str,
+        destination_id: str = "gemini.google.com",
+        *,
+        policy: ClassificationPolicy | None = None,
     ) -> tuple[AnalysisResult, ClassificationResult]:
         if not prompt.strip() or len(prompt) > 8192:
             raise ModelAnalysisFailure("unsupported_input")
+        policy = policy or self.policy
         observed = ObservedModelCall(self.client, self.model)
         source = InputData(
             input_id=uuid4(),
             context=InputContext(
                 request_id=rid,
                 direction=InputDirection.INPUT,
-                organization_id=self.policy.organization_id,
+                organization_id=policy.organization_id,
                 destination_id=destination_id,
                 received_at=datetime.now(UTC),
             ),
@@ -146,7 +151,7 @@ class BrowserQwenAnalysis:
         result = await InformationAnalyzer(observed).analyze(source)
         if observed.failure is not None or not observed.responded:
             raise ModelAnalysisFailure(observed.failure or "unsupported_input")
-        return result, classify(result, self.policy)
+        return result, classify(result, policy)
 
     async def decide(
         self, request: DecisionRequest, *, observation_grant: str | None = None
@@ -156,11 +161,27 @@ class BrowserQwenAnalysis:
             return DecisionResponse(action="BLOCK", reason_code="destination_denied")
         deadline = asyncio.get_running_loop().time() + ANALYSIS_TIMEOUT
         rid = admin_request_id(request.request_id)
+        configured, transfer = await asyncio.to_thread(
+            self.store.browser_policy_snapshot, self.policy.organization_id
+        )
+        policy = (
+            ClassificationPolicy.model_validate_json(json.dumps(configured))
+            if configured
+            else self.policy
+        )
+        transfer_mode = (
+            transfer["destinations"].get(provider, "team_policy") if transfer else "team_policy"
+        )
         fingerprint = text_digest(
             json.dumps(
                 {
                     "request": request.model_dump(mode="json"),
-                    "classifier_policy": self.policy_digest,
+                    "classifier_policy": text_digest(policy.model_dump_json()),
+                    **(
+                        {"transfer_policy": transfer["version"], "transfer_mode": transfer_mode}
+                        if transfer
+                        else {}
+                    ),
                     "combined": self.combined is not None,
                     "provider": self.provider_name,
                     "model": self.model,
@@ -208,7 +229,9 @@ class BrowserQwenAnalysis:
                 observation_grant=observation_grant,
             )
         task = asyncio.create_task(
-            self._evaluate(request, rid, fingerprint, deadline, observation_grant)
+            self._evaluate(
+                request, rid, fingerprint, deadline, observation_grant, policy, transfer_mode
+            )
         )
         self.tasks[rid] = (fingerprint, task)
         task.add_done_callback(lambda _: self.tasks.pop(rid, None))
@@ -238,19 +261,26 @@ class BrowserQwenAnalysis:
         fingerprint: str,
         deadline: float,
         observation_grant: str | None,
+        policy: ClassificationPolicy,
+        transfer_mode: str,
     ) -> DecisionResponse:
         started = perf_counter()
         evidence = {}
         try:
             async with asyncio.timeout_at(deadline):
                 provider = BROWSER_ORIGINS[request.destination]
-                analysis, grade = await self.analyze(rid, request.prompt, provider)
+                analysis, grade = await self.analyze(rid, request.prompt, provider, policy=policy)
                 evidence.update(analysis=analysis, classification=grade)
                 if grade.recommended_grade is SecurityGrade.C:
                     response = DecisionResponse(action="BLOCK", reason_code="qwen_confidential")
                 elif grade.recommended_grade is SecurityGrade.S:
                     response = DecisionResponse(
                         action="BLOCK", reason_code="qwen_sensitive_blocked"
+                    )
+                elif transfer_mode in ("block", "hold"):
+                    response = DecisionResponse(
+                        action="BLOCK" if transfer_mode == "block" else "HOLD",
+                        reason_code=f"organization_destination_{transfer_mode}",
                     )
                 elif not can_review_classification(grade):
                     response = DecisionResponse(
@@ -266,7 +296,10 @@ class BrowserQwenAnalysis:
                 else:
                     # A configured combined-information policy must confirm the exact body.
                     result = await self.combined.evaluate(
-                        request, analysis, grade, lambda body: self.analyze(rid, body, provider)
+                        request,
+                        analysis,
+                        grade,
+                        lambda body: self.analyze(rid, body, provider, policy=policy),
                     )
                     response = result.decision
                     evidence.update(

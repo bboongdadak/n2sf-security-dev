@@ -16,6 +16,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
+from security_engine.api.admin_clients import BROWSER_HEARTBEAT, mount_client_routes
+from security_engine.api.admin_identity import mount_identity_routes
+from security_engine.api.admin_management import mount_management
 from security_engine.api.admin_models import (
     AnalysisIngest,
     BrowserObservation,
@@ -38,6 +41,7 @@ def create_app(
     ingest_token: str,
     *,
     demo: bool = False,
+    local_manager_port: int | None = None,
     dashboard_dir: str | Path | None = None,
     classification_policy: ClassificationPolicy | None = None,
 ) -> FastAPI:
@@ -57,7 +61,7 @@ def create_app(
         if origin:
             expected = f"{request.url.scheme}://{request.headers.get('host', '')}"
             browser_post = (
-                request.url.path == BROWSER_EVENTS
+                request.url.path in (BROWSER_EVENTS, BROWSER_HEARTBEAT)
                 and request.method == "POST"
                 and re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
             )
@@ -135,13 +139,27 @@ def create_app(
             raise HTTPException(status_code=403, detail="dashboard_origin_required")
         return {"token": observer_key(extension_id)}
 
-    @app.post(BROWSER_EVENTS)
-    async def browser_observation(request: Request):
+    def authenticate_observer(request: Request) -> None:
         origin = re.fullmatch(r"chrome-extension://([a-p]{32})", request.headers.get("origin", ""))
         if not origin or not hmac.compare_digest(
             request.headers.get("X-N2SF-Observer", "").encode(), observer_key(origin[1]).encode()
         ):
             raise HTTPException(status_code=401, detail="browser_link_required")
+
+    reporting_org = os.environ.get("N2SF_ADMIN_ORGANIZATION") or (
+        classification_policy.organization_id if classification_policy else "local"
+    )
+    require_org = mount_management(
+        app, store, parse_body, authenticate, ingest_token, reporting_org, local_manager_port
+    )
+    mount_identity_routes(app, store, parse_body, require_org)
+    mount_client_routes(
+        app, store, authenticate, authenticate_observer, parse_body, require_org, reporting_org
+    )
+
+    @app.post(BROWSER_EVENTS)
+    async def browser_observation(request: Request):
+        authenticate_observer(request)
         record = await parse_body(request, BrowserObservation, 1024)
         result = store.ingest_browser_observation(record)
         return JSONResponse(result, status_code=201 if result["created"] else 200)

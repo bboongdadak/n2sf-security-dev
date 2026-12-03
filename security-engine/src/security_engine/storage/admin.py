@@ -37,7 +37,6 @@ from security_engine.engines.classification import (
     classify,
 )
 from security_engine.storage.admin_db import (
-    AdminBase,
     AnalysisRecord,
     BrowserDecisionLink,
     BrowserNoticeLink,
@@ -78,7 +77,7 @@ def text_digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-# Known synthetic request IDs in older databases, including their paired risk example.
+# Immutable legacy seed primary keys, including their risk pair.
 # Live browser observations can use the very same policy and prompt as a seeded example.
 SEED_REQUEST_IDS = frozenset(
     str(uuid5(NAMESPACE_URL, f"n2sf-admin-demo-v1/{name}"))
@@ -180,6 +179,7 @@ class AdminStore:
         self._grant_schema_ready = False
         self._notice_schema_ready = False
         self._web_proxy_schema_ready = False
+        self._policy_schema_ready = False
         self._not_forwarded_schema_ready = False
         self._risk_schema_ready = False
         self._gemini_schema_ready = False
@@ -189,7 +189,12 @@ class AdminStore:
             self.create_schema()
 
     def create_schema(self) -> None:
-        AdminBase.metadata.create_all(self.engine)
+        from security_engine.storage.admin_db import admin_metadata
+        from security_engine.storage.admin_identity_0014 import install
+
+        with self.engine.begin() as connection:
+            admin_metadata().create_all(connection)
+            install(connection)
         self._browser_schema_ready = True
         self._difc_schema_ready = True
         self._correlation_schema_ready = True
@@ -202,6 +207,26 @@ class AdminStore:
 
     def close(self) -> None:
         self.engine.dispose()
+
+    def _has_policy_schema(self, session: Session) -> bool:
+        if not self._policy_schema_ready:
+            self._policy_schema_ready = inspect(session.connection()).has_table(
+                "admin_policy_revisions"
+            )
+        return self._policy_schema_ready
+
+    def browser_policy_snapshot(self, organization: str) -> tuple[dict | None, dict | None]:
+        from security_engine.storage.admin_policies import latest
+
+        with self.sessions() as session:
+            if not self._has_policy_schema(session):
+                return None, None
+            classification = latest(session, organization, "classification")
+            transfer = latest(session, organization, "transfer")
+            return (
+                classification.document if classification else None,
+                transfer.document if transfer else None,
+            )
 
     def _lock(self, session: Session, namespace: str, identifier: str) -> None:
         if self.engine.dialect.name == "postgresql":
@@ -373,8 +398,20 @@ class AdminStore:
                 recorded_at=datetime.now(UTC),
             )
             session.add(record)
-        if self.classification_policy is not None:
-            self._save_classification(session, record, classify(result, self.classification_policy))
+        policy = self.classification_policy
+        if self._has_policy_schema(session):
+            from security_engine.storage.admin_policies import latest
+
+            managed = latest(session, incoming.scope.organization_id, "classification")
+            if managed:
+                # A retried ingestion keeps the original historical classification.
+                policy = (
+                    None
+                    if replay
+                    else ClassificationPolicy.model_validate_json(json.dumps(managed.document))
+                )
+        if policy is not None:
+            self._save_classification(session, record, classify(result, policy))
         return replay or {"id": analysis_id, "created": True}
 
     @staticmethod
@@ -1481,6 +1518,23 @@ class AdminStore:
         transmission = latest(TransmissionRecord, TransmissionRecord.recorded_at)
         difc = DifcDecisionRecord
         policy = difc.record
+        recorded_grade = (
+            select(ClassificationRecord.result["recommended_grade"].as_string())
+            .join(AnalysisRecord, AnalysisRecord.analysis_id == ClassificationRecord.analysis_id)
+            .where(
+                AnalysisRecord.request_id == RequestRecord.request_id,
+                AnalysisRecord.variant == "original",
+            )
+            .order_by(
+                ClassificationRecord.recorded_at.desc(),
+                ClassificationRecord.analysis_id.desc(),
+                ClassificationRecord.policy_id.desc(),
+                ClassificationRecord.policy_version.desc(),
+            )
+            .limit(1)
+            .correlate(RequestRecord)
+            .scalar_subquery()
+        )
         receipt_outcome = literal("PENDING")
         if has_receipt_events:
             observed = (
@@ -1506,7 +1560,7 @@ class AdminStore:
                 func.coalesce(transmission.c.outcome, "PENDING").label("transmission_status"),
                 case(
                     (difc.request_id.is_not(None), policy["original_grade"].as_string()),
-                    else_=decision.c.original_grade,
+                    else_=func.coalesce(decision.c.original_grade, recorded_grade),
                 ).label("original_grade"),
                 case(
                     (difc.request_id.is_not(None), policy["effective_grade"].as_string()),

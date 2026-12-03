@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "N2SF 정보흐름 보호",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "보호를 켜면 ChatGPT·Claude·Gemini의 연결을 이 PC의 N2SF 팀 프록시로 보냅니다.",
   "minimum_chrome_version": "106",
   "permissions": ["proxy", "storage", "alarms", "webRequest"],
@@ -10,8 +10,8 @@
   "background": {"service_worker": "src/worker.js", "type": "module"},
   "content_scripts": [
     {
-      "matches": ["http://127.0.0.1/*"],
-      "include_globs": ["http://127.0.0.1:8765/", "http://127.0.0.1:8765/?request=*", "http://127.0.0.1:8765/?q=*"],
+      "matches": ["http://127.0.0.1/", "http://127.0.0.1/?*"],
+      "include_globs": ["http://127.0.0.1:8765/*"],
       "js": ["src/dashboard-link.js"],
       "run_at": "document_idle"
     },

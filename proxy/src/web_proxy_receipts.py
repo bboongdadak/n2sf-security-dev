@@ -19,6 +19,7 @@ class ProxyReceipts:
         self.directory = directory
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.endpoint = f"http://127.0.0.1:{admin_port}/internal/web-proxy-events"
+        self.heartbeat_endpoint = f"http://127.0.0.1:{admin_port}/internal/proxy-heartbeat"
         self.changed = asyncio.Event()
 
     @staticmethod
@@ -65,6 +66,20 @@ class ProxyReceipts:
         self._write(target, record)
         target.with_suffix(".inflight").unlink(missing_ok=True)
         self.changed.set()
+
+    async def report_heartbeat(self) -> None:
+        token = os.environ.get("N2SF_ADMIN_INGEST_TOKEN")
+        if not token:
+            return
+        async with httpx.AsyncClient(trust_env=False, timeout=3.0) as client:
+            while True:
+                try:
+                    await client.post(
+                        self.heartbeat_endpoint, json={}, headers={"X-Ingest-Token": token}
+                    )
+                except httpx.HTTPError:
+                    pass  # A new heartbeat after recovery will report the current process.
+                await asyncio.sleep(60)
 
     async def run(self) -> None:
         token = os.environ.get("N2SF_ADMIN_INGEST_TOKEN")

@@ -110,7 +110,7 @@ class WebProxy:
 
     def running(self):
         self.receipts.recover()
-        self.sender = asyncio.create_task(self.receipts.run())
+        self.sender = asyncio.gather(self.receipts.run(), self.receipts.report_heartbeat())
 
     def done(self):
         if self.sender:

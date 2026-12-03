@@ -14,14 +14,15 @@ export function qwenPolicyLabel(source: string, provider?: string | null) {
   return (source === 'gemini_qwen' ? 'Gemini' : serviceName(provider)) + ' · Qwen 전송 정책';
 }
 
-export const actions: Record<Action, { label: string; tone: string; color: string }> = {
+type StatusTone = 'green' | 'blue' | 'red' | 'amber' | 'neutral';
+export const actions: Record<Action, { label: string; tone: StatusTone; color: string }> = {
   ALLOW: { label: '허용', tone: 'green', color: '#16856c' },
   MASK: { label: '마스킹', tone: 'blue', color: '#648ba7' },
   BLOCK: { label: '차단', tone: 'red', color: '#c56b62' },
   HOLD: { label: '보류', tone: 'amber', color: '#c79a4c' },
   PENDING: { label: '판정 대기', tone: 'neutral', color: '#b3bec1' },
 };
-export const outcomes: Record<Outcome, { label: string; tone: string; description: string }> = {
+export const outcomes: Record<Outcome, { label: string; tone: StatusTone; description: string }> = {
   BROWSER_ONLY: { label: '외부 수신 미확인', tone: 'neutral', description: '확장이 입력창에서 처리한 결과입니다. 외부 수신 여부는 관측하지 않았습니다.' },
   UPSTREAM_RESPONDED: { label: '응답 관측', tone: 'green', description: '상대 서버의 응답을 관측했습니다.' },
   UPSTREAM_UNCONFIRMED: { label: '전송 불확실', tone: 'amber', description: '상대 서버가 정보를 받았는지 확인되지 않았습니다.' },
@@ -47,6 +48,8 @@ export function policyReason(code: string) {
     case 'qwen_public_approved': return '원문의 O 등급 공개 승인과 팀 판정에서 결합 후 O 등급 및 전송 권한을 확인했습니다.';
     case 'qwen_unclassified_reviewed': return '최초 분류는 미결정이었습니다. 후속 검사에서 원문과 결합 후 등급이 O이고 결합 위험이 없으며 외부 AI 전송 권한이 있어 전송을 허용했습니다.';
     case 'qwen_confidential': return '팀 분류기가 원문에서 C 등급 근거를 확인해 전송을 차단했습니다.';
+    case 'organization_destination_block': return '기관의 목적지 정책이 이 서비스로의 전송을 차단했습니다.';
+    case 'organization_destination_hold': return '기관의 목적지 정책이 이 서비스로의 전송을 보류했습니다.';
     case 'qwen_sensitive_blocked': return '팀 분류기가 원문에서 S 등급 근거를 확인해 전송을 차단했습니다.';
     case 'qwen_combination_masked': return '정보 결합으로 S가 된 구간을 가렸습니다. 마스킹본의 O 등급을 재확인해 전송을 승인했습니다.';
     case 'qwen_combination_blocked': return '정보 결합 후 보안등급이 외부 AI 전송 기준을 초과합니다.';

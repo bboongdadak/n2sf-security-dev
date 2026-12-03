@@ -3,7 +3,8 @@ import { parseJsonDocument } from './json';
 
 export const LIVE_LOG_INTERVAL = 2000;
 
-export function useResource<T>(url: string | null, revision = 0, pollMs = 0) {
+export function useResource<T>(url: string | null, revision = 0, pollMs = 0,
+  fetchResource: (path: string, init?: RequestInit) => Promise<Response> = fetch) {
   const empty={data:null,raw:null,loading:!!url,error:null,updatedAt:null,url};
   const [state, setState] = useState<{ data: T | null; raw: string | null; loading: boolean; error: string | null; updatedAt: Date | null;url:string|null }>(empty);
   useEffect(() => {
@@ -28,7 +29,7 @@ export function useResource<T>(url: string | null, revision = 0, pollMs = 0) {
       inFlight = true;
       notified = false;
       try {
-        const response = await fetch(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const response = await fetchResource(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' }, cache: 'no-store' });
         if (!response.ok) throw new Error(response.status === 404 ? '요청한 기록을 찾을 수 없습니다.' : `데이터를 가져오지 못했습니다. (${response.status})`);
         if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('관리자 API 연결을 확인해 주세요.');
         const result = parseJsonDocument<T>(await response.text());
@@ -63,7 +64,7 @@ export function useResource<T>(url: string | null, revision = 0, pollMs = 0) {
       document.removeEventListener('n2sf-audit-committed', changed);
       document.removeEventListener('visibilitychange', changed);
     };
-  }, [url, revision, pollMs]);
+  }, [url, revision, pollMs, fetchResource]);
   return state.url===url?state:empty;
 }
 

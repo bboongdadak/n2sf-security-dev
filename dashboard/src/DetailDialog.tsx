@@ -188,9 +188,9 @@ export function FlowView({ detail, onSelectAnalysis, onOpenRequest }: {
   </div>;
 }
 
-export function DetailDialog({ requestId, onClose, revision, initialAnalysis, initialSpans=[], onRelated, onBack, onDay }: { requestId: string; onClose: () => void; revision: number; initialAnalysis:string|null; initialSpans?:SourceSpan[]; onRelated:RelatedRequest; onBack?:()=>void; onDay:(day:string)=>void }) {
+export function DetailDialog({ requestId, onClose, revision, initialAnalysis, initialSpans=[], focusSection, onRelated, onBack, onDay }: { requestId: string; onClose: () => void; revision: number; initialAnalysis:string|null; initialSpans?:SourceSpan[]; focusSection?: 'classification' | 'risk'; onRelated:RelatedRequest; onBack?:()=>void; onDay:(day:string)=>void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<'flow' | 'analysis' | 'json'>(initialAnalysis?'analysis':'flow');
+  const [tab, setTab] = useState<'flow' | 'analysis' | 'json'>(initialAnalysis || focusSection ? 'analysis' : 'flow');
   const [analysisId, setAnalysisId] = useState<string | null>(initialAnalysis);
   const [retry, setRetry] = useState(0);
   const detail = useResource<RequestDetail>(`/api/console/requests/${encodeURIComponent(requestId)}`, revision + retry, LIVE_LOG_INTERVAL);
@@ -203,8 +203,12 @@ export function DetailDialog({ requestId, onClose, revision, initialAnalysis, in
   }, []);
   const current = detail.data;
   const destination = current?.server_decision?.provider ?? current?.browser_observations?.[0]?.provider ?? current?.request.destination_id;
-  const selectedAnalysis = analysisId === null ? current?.analyses[0]
-    : current?.analyses.find(item => item.analysis_id === analysisId);
+  const selectedAnalysis = analysisId
+    ? current?.analyses.find(item => item.analysis_id === analysisId)
+    : current?.analyses.find(item => {
+      if (focusSection === 'risk') return assessmentsFor(item).some(a => a.risk === 'confirmed' || a.risk === 'potential');
+      return focusSection === 'classification' && item.variant === 'original' && classificationsFor(item).length > 0;
+    }) ?? current?.analyses[0];
   function openAnalysis(id: string) {
     setAnalysisId(id);
     setTab('analysis');
@@ -222,11 +226,20 @@ export function DetailDialog({ requestId, onClose, revision, initialAnalysis, in
   }
   return <dialog className="detail-dialog" ref={dialog} aria-labelledby="detail-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}><div className="detail-sheet"><header className="detail-header"><div><button className="text-button" onClick={onBack??onClose}>{onBack?'이전 요청으로':'목록'}</button><h2 id="detail-title">요청 상세</h2><p className="mono">{current?.request.request_id ?? requestId}</p></div><div className="detail-header-tools">{current&&<input type="date" aria-label="상세 화면에서 로그 날짜 변경" value={new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date(current.request.created_at))} onChange={e=>{if(e.target.value)onDay(e.target.value)}}/>}<button className="icon-button" disabled={detail.loading} onClick={() => setRetry(value => value + 1)} aria-label="요청 상세 새로고침"><Icon name="refresh" size={18} /></button><button className="icon-button close-detail" onClick={onClose} aria-label="요청 상세 닫기"><Icon name="close" size={22} /></button></div></header>
     {detail.loading && !current ? <div className="table-loading" role="status">요청의 처리 기록을 불러오는 중입니다.</div> : detail.error ? <div className="detail-padding"><ErrorPanel message={detail.error} retry={() => setRetry(value => value + 1)} /></div> : current && <>
-      <div className="detail-meta"><div><span>사용자</span><strong>{current.request.principal_id || '미확인'}</strong></div><div><span>목적지</span><strong>{destination || '미확인'}</strong></div><div><span>요청 시각</span><strong>{dateTime(current.request.created_at, true)}</strong></div><div><span>수신 범위</span><strong>{current.request.recipient_scope_id || '미확인'}</strong></div></div>
+      <div className="detail-meta">
+        <div><span>사용자</span><strong>{current.request.principal_id || '미확인'}</strong></div>
+        <div><span>LLM 세션</span><strong>{current.request.session_id || '미확인'}</strong></div>
+        <div><span>기관</span><strong>{current.request.organization_id || '미확인'}</strong></div>
+        <div><span>목적지</span><strong>{destination || '미확인'}</strong></div>
+        <div><span>요청 시각</span><strong>{dateTime(current.request.created_at, true)}</strong></div>
+        <div><span>수신 범위</span><strong>{current.request.recipient_scope_id || '미확인'}</strong></div>
+      </div>
       <div className="detail-tabs" role="tablist" aria-label="요청 상세 항목">{([{ key: 'flow', label: '처리 흐름' }, { key: 'analysis', label: '분석 결과' }, { key: 'json', label: '원본 JSON' }] as const).map(item => <button role="tab" aria-selected={tab === item.key} aria-controls={`panel-${item.key}`} id={`tab-${item.key}`} key={item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
       <div className="detail-content" role="tabpanel" aria-labelledby={`tab-${tab}`} id={`panel-${tab}`}>
         {tab === 'flow' && <FlowView detail={current} onSelectAnalysis={openAnalysis} onOpenRequest={id => onRelated(id, null, null, [])} />}
         {tab === 'analysis' && <QwenAnalysisSection detail={current} />}
+        {tab === 'analysis' && focusSection === 'risk' && !selectedAnalysis &&
+          <RiskSection records={[]} decisions={current.decisions} serverSource={current.server_decision?.source} />}
         {tab === 'analysis' && (selectedAnalysis ? <>
           <label className="analysis-selector" htmlFor="analysis-record"><span>분석 기록</span>
             <select id="analysis-record" aria-label="분석 기록" value={selectedAnalysis.analysis_id}

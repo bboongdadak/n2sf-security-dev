@@ -1,0 +1,22 @@
+@import "tailwindcss" source(none);
+@source "./popup.tsx";
+
+@theme {
+  --color-brand: #476155;
+  --color-muted: #45564d;
+  --color-on: #167047;
+  --color-off: #ad3434;
+  --color-pending: #58645e;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif;
+    color: #19352a;
+    background: white;
+  }
+  body { width: 300px; }
+  button:enabled { cursor: pointer; }
+  :focus-visible { outline: 3px solid #28699b; outline-offset: 3px; }
+}

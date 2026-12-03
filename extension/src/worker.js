@@ -1,10 +1,12 @@
 import { probeTeamProxy, proxyController } from "./routing.mjs";
 import { listenForProxyResults } from "./proxy-result.mjs";
+import { watchClientConnection } from "./client-heartbeat.mjs";
 // Allow observations queued by the previous version to finish syncing.
 import "./browser-audit.js";
 
 const controller = proxyController(chrome.proxy.settings, chrome.storage.local);
 const popup = chrome.runtime.getURL("src/popup.html");
+watchClientConnection(chrome);
 listenForProxyResults(chrome.webRequest, chrome.tabs, async () => (await controller.read()).kind === "active");
 
 async function refreshBadge() {

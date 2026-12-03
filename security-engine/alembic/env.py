@@ -4,13 +4,13 @@ import os
 
 from alembic import context
 
-from security_engine.storage.admin_db import AdminBase, create_admin_engine
+from security_engine.storage.admin_db import admin_metadata, create_admin_engine
 
 config = context.config
 url = os.getenv("N2SF_ADMIN_DATABASE_URL") or os.getenv("ADMIN_DATABASE_URL")
 if not url:
     raise RuntimeError("Set N2SF_ADMIN_DATABASE_URL before running migrations.")
-target_metadata = AdminBase.metadata
+target_metadata = admin_metadata()
 
 if context.is_offline_mode():
     context.configure(url=url, target_metadata=target_metadata, literal_binds=True)

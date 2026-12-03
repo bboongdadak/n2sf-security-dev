@@ -1,4 +1,5 @@
 import {DASHBOARD_URL, PROVIDERS} from './routing.mjs';
+import {isDashboardPage, notifyDashboard, requestDashboardGrant} from './dashboard-pages.mjs';
 import {isDecisionPort} from './gemini-server.mjs';
 
 const prefix = 'audit-pending:';
@@ -12,7 +13,6 @@ const reasons = new Set(['public_approved', 'shared_code', 'restricted_key',
   'draft_changed', 'composer_interrupted']);
 const storage = chrome.storage.local;
 let serial = Promise.resolve();
-let lastRelink = 0;
 
 export async function rememberObservationGrant(requestId, provider, port, token) {
   await storage.set({[grantPrefix + requestId]:{provider, port, token, expiresAt:Date.now() + grantLifetime}});
@@ -20,20 +20,8 @@ export async function rememberObservationGrant(requestId, provider, port, token)
   serial = serial.then(flush).catch(() => {});
 }
 
-function isDashboardPage(rawUrl) {
-  if (typeof rawUrl !== 'string' || !rawUrl.startsWith(DASHBOARD_URL)) return false;
-  const url = new URL(rawUrl);
-  return url.origin + url.pathname === DASHBOARD_URL;
-}
-
 function isDecisionId(value) {
   return typeof value === 'string' && value.length === 36 && uuid4.test(value);
-}
-
-async function notifyDashboard(type) {
-  const tabs = await chrome.tabs.query({url: 'http://127.0.0.1/*'});
-  await Promise.allSettled(tabs.filter(tab => isDashboardPage(tab.url))
-    .map(tab => chrome.tabs.sendMessage(tab.id, {type}, {frameId:0})));
 }
 
 async function postObservation(endpoint, header, token, record) {
@@ -111,11 +99,8 @@ async function flush() {
       committed = true;
     }
   } finally {
-    if (committed) await notifyDashboard('audit-committed');
-    if (needsDashboard && Date.now() - lastRelink > 10000) {
-      lastRelink = Date.now();
-      await notifyDashboard('audit-relink');
-    }
+    if (committed) await notifyDashboard(chrome.tabs, 'audit-committed');
+    if (needsDashboard) await requestDashboardGrant(chrome.tabs);
   }
 }
 

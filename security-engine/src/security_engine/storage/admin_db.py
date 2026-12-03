@@ -16,6 +16,18 @@ class AdminBase(DeclarativeBase):
     pass
 
 
+def admin_metadata():
+    # These tables belong to the same database and are also needed by standalone migrations.
+    from security_engine.storage import (  # noqa: F401
+        admin_clients,
+        admin_evaluation,
+        admin_identity,
+        admin_policies,
+    )
+
+    return AdminBase.metadata
+
+
 class BrowserObservationRecord(AdminBase):
     __tablename__ = "admin_browser_observations"
     request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
