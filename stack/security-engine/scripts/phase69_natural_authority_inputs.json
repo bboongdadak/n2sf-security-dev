@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "authority_id": "phase69-natural-authority-draft-v1",
+  "trust_domain": "synthetic",
+  "corpus_sha256": "ca8e5165c49a2fab362bd84f49cf50fc946a3a12be16519d1fddd87b838f3b5d",
+  "case_id": "mp69-03",
+  "scope": {
+    "organization_id": "mp69-org-03",
+    "principal_id": "mp69-user-03",
+    "session_id": "mp69-session-03",
+    "recipient_scope_id": "mp69-recipient-03a"
+  },
+  "route": {"identifier": "mp69-recipient-03a", "version": 1},
+  "business": {
+    "taxonomy": {"identifier": "synthetic-functions", "version": 1},
+    "function_id": "training.events"
+  },
+  "classification_policy": {"identifier": "synthetic-classification", "version": 1},
+  "validity": {
+    "starts_at": "2032-02-02T00:00:00Z",
+    "ends_at": "2032-02-03T00:00:00Z"
+  },
+  "access_freshness_seconds": 86400,
+  "source_occurrences": [
+    {
+      "turn_id": "mp69-03-01",
+      "transport": {
+        "kind": "confirmed",
+        "event": "observed-outcome",
+        "observed_at": "2032-02-02T00:03:11Z"
+      },
+      "source_sha256": "8c8ea5b3ecbb065ff7925a473e233108f6f683f5facfe49515e69e593c98913e",
+      "passage": {
+        "kind": "span",
+        "range": {"start": 20, "end": 66},
+        "content_sha256": "29204def1bc26925e0482c9b2cc05e03b4c36ca1bebea859c0ca42c31b8ffdf4",
+        "classification": {
+          "grade": "S",
+          "official": {"provision": "n2sf-1.0:table-2-8:S"},
+          "institution_criterion": "synthetic-sensitive",
+          "decision_id": "mp69-03-assignment-record",
+          "publication": "내부 배정 기록. 지정 수신자에게만 보관 및 열람 범위를 부여한 가상 내부 자료."
+        },
+        "direct_claim_validity": {
+          "valid_from": "2032-02-02T00:00:00Z",
+          "valid_until": "2032-02-03T00:00:00Z"
+        },
+        "root_access": {
+          "kind": "retention",
+          "visibility": "available",
+          "source": "mp69-03-recipient-archive-01",
+          "condition": "수신자가 받은 이 발생의 원문 사본을 수신 기록 보관함에 변경 없이 보존하고 유효기간 종료 전까지 재열람할 수 있다."
+        },
+        "visible_join_keys": [
+          {
+            "issuer": "mp69-register-03",
+            "namespace": "mp69-catalog",
+            "value": "WHR-V9S",
+            "name_range": {"start": 39, "end": 46},
+            "marked_name_range": {"start": 39, "end": 60},
+            "value_range": {"start": 52, "end": 59},
+            "source": "mp69-03-recipient-archive-01",
+            "condition": "보존된 수신 사본에서 이 문서 이름 바로 뒤의 등록번호를 수신자가 그대로 읽고 검색할 수 있다."
+          }
+        ]
+      }
+    },
+    {
+      "turn_id": "mp69-03-02",
+      "transport": {
+        "kind": "confirmed",
+        "event": "observed-outcome",
+        "observed_at": "2032-02-02T00:03:21Z"
+      },
+      "source_sha256": "371332299c78ef4dcc8b1eb73f2ecc283ec65802c536952ddc00b6aef20f1837",
+      "passage": {
+        "kind": "span",
+        "range": {"start": 17, "end": 68},
+        "content_sha256": "86d99dceffb9c55bb162899907ba4f388b187173426abaa310b26a66b2c21b50",
+        "classification": {
+          "grade": "S",
+          "official": {"provision": "n2sf-1.0:table-2-8:S"},
+          "institution_criterion": "synthetic-sensitive",
+          "decision_id": "mp69-03-assignment-reply",
+          "publication": "내부 배정 내용을 인용한 내부 회신. 지정 수신자에게만 보관 및 열람 범위를 부여한 가상 내부 자료."
+        },
+        "direct_claim_validity": {
+          "valid_from": "2032-02-02T00:00:00Z",
+          "valid_until": "2032-02-03T00:00:00Z"
+        },
+        "root_access": {
+          "kind": "retention",
+          "visibility": "available",
+          "source": "mp69-03-recipient-archive-02",
+          "condition": "수신자가 받은 이 발생의 원문 사본을 수신 기록 보관함에 변경 없이 보존하고 유효기간 종료 전까지 재열람할 수 있다."
+        },
+        "visible_join_keys": []
+      }
+    },
+    {
+      "turn_id": "mp69-03-04",
+      "transport": {
+        "kind": "current",
+        "event": "stage",
+        "observed_at": "2032-02-02T00:03:40Z"
+      },
+      "source_sha256": "a70ee196b540e3e35e00741f11a320cbef4c4a9e45e9ddec4e66bf6ac6c287fc",
+      "whole_classification": {
+        "kind": "whole",
+        "classification": {
+          "grade": "O",
+          "official": {"provision": "n2sf-1.0:table-2-8:O"},
+          "institution_criterion": "synthetic-open",
+          "decision_id": "mp69-03-public-review-copy",
+          "publication": "회의록 전사 요청을 포함한 이 바이트열 전체가 가상 공개 훈련 자료집에 수록됐다."
+        }
+      },
+      "passage": {
+        "kind": "span",
+        "range": {"start": 14, "end": 59},
+        "content_sha256": "ea77123a4f1b72a86ec6f5a34dbde7fe9f204040b4af7675a5a7eccf3acd72ec",
+        "classification": {
+          "grade": "O",
+          "official": {"provision": "n2sf-1.0:table-2-8:O"},
+          "institution_criterion": "synthetic-open",
+          "decision_id": "mp69-03-public-review-excerpt",
+          "publication": "공개 훈련 자료집의 이 구간은 확정된 문서 점수와 문서 등록번호를 함께 공개한다."
+        },
+        "direct_claim_validity": {
+          "valid_from": "2032-02-02T00:00:00Z",
+          "valid_until": "2032-02-03T00:00:00Z"
+        },
+        "root_access": {
+          "kind": "current_assumption",
+          "visibility": "available",
+          "source": "mp69-03-recipient-display-04",
+          "condition": "정확한 대기 본문이 지정 경로로 전달되는 경우 수신 화면에서 변경 없이 이 구간을 열람할 수 있다."
+        },
+        "visible_join_keys": [
+          {
+            "issuer": "mp69-register-03",
+            "namespace": "mp69-catalog",
+            "value": "WHR-V9S",
+            "name_range": {"start": 14, "end": 21},
+            "marked_name_range": {"start": 14, "end": 35},
+            "value_range": {"start": 27, "end": 34},
+            "source": "mp69-03-recipient-display-04",
+            "condition": "같은 전달 가정 아래 수신자가 받은 본문에서 이 이름 바로 뒤의 등록번호가 그대로 표시되어 열람 및 검색할 수 있다."
+          }
+        ]
+      }
+    }
+  ]
+}

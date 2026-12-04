@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "N2SF Browser Session",
+  "version": "0.4.1",
+  "description": "N2SF Track B integrated synthetic exercise; network enforcement remains fail-closed.",
+  "permissions": [
+    "proxy"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:28883/*",
+    "http://127.0.0.1:28882/*",
+    "https://chatgpt.com/*"
+  ],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "guard.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

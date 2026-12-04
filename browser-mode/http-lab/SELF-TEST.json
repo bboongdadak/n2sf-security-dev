@@ -1,0 +1,102 @@
+{
+  "test": "Node PAC + Python HTTP (NOT Chrome)",
+  "routes": {
+    "original": [
+      "DIRECT",
+      "DIRECT"
+    ],
+    "lab": [
+      "PROXY 127.0.0.1:28992",
+      "DIRECT"
+    ]
+  },
+  "before": [
+    {
+      "phase": "off-start",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-start",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "on",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 1
+    },
+    {
+      "phase": "on",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-end",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-end",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    }
+  ],
+  "after": [
+    {
+      "phase": "off-start",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-start",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "on",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 1,
+      "expected_proxy": 1
+    },
+    {
+      "phase": "on",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-end",
+      "kind": "protected",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    },
+    {
+      "phase": "off-end",
+      "kind": "general",
+      "origin": 1,
+      "proxy": 0,
+      "expected_proxy": 0
+    }
+  ],
+  "denied_out_of_scope": 2
+}

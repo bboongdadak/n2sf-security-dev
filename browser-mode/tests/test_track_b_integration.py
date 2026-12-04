@@ -1,0 +1,303 @@
+"""Actual Track B extraction + policy + ASGI + Track A final gate; model transport mocked."""
+import asyncio
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+from uuid import uuid4
+import httpx
+import pytest
+from fastapi import FastAPI
+
+BASE=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(BASE))
+sys.path.insert(0,str(BASE.parent/'stack/security-engine/tests'))
+from test_track_b_general import extractor, samples, mock_candidates
+from test_live_pilot import conv,prep,raw
+from test_proxy import addon,flow
+from live_pilot import Pilot,install_live_pilot
+from pilot_contract import (MARKER,INTEGRATION_MARKER,FOLLOWUP_MARKER,MOCK_MARKER,CONVERSATION,epoch)
+from track_b_bridge import TrackBBridge
+from ui_preflight import install_ui_preflight
+from integration_dashboard import install_dashboard,read_dashboard
+
+ROW=('샛별연구원','자료연계시스템',2041,3,17)
+OTHER=('솔빛연구원','기록조회시스템',2042,5,11)
+OP,SCHED=samples(ROW)
+OTHER_OP,OTHER_SCHED=samples(OTHER)
+IP='솔바람장치의 IP 주소는 192.0.2.99이다.'
+MIXED=OP+' '+IP
+CLIENT='1:'+('a'*32)
+CHAT=str(uuid4())
+NEW={'client':CLIENT,'chat_id':'new'}
+FOLLOW={'client':CLIENT,'chat_id':CHAT}
+HEADERS={'Origin':'chrome-extension://'+'a'*32,'X-N2SF-UI-Token':'a'*64}
+
+
+def mock_analyzer():
+    op=mock_candidates(OP,ROW,'operation')
+    attr={'subject':'솔바람장치','predicate':'ip_address','value':'192.0.2.99','evidence':IP,'polarity':'positive','certainty':'certain','is_hypothetical':False}
+    ip={'entities':[{'name':'솔바람장치','type':'device'}],'relations':[],'attributes':[attr]}
+    mixed={'entities':op['entities']+ip['entities'],'relations':op['relations'],'attributes':ip['attributes']}
+    return extractor({OP:op,SCHED:mock_candidates(SCHED,ROW,'schedule'),OTHER_OP:mock_candidates(OTHER_OP,OTHER,'operation'),OTHER_SCHED:mock_candidates(OTHER_SCHED,OTHER,'schedule'),IP:ip,MIXED:mixed})
+
+
+def setup(state, analyze=None):
+    (state/'ui-preflight.token').write_text('a'*64)
+    generation=hashlib.sha256(b'a'*64).hexdigest()+':'+('b'*32)
+    for name in (MARKER,INTEGRATION_MARKER,FOLLOWUP_MARKER): (state/name).write_text(generation)
+    return TrackBBridge(state,analyze or mock_analyzer()),generation
+
+
+def envelope(text,chat=None):
+    d=conv(text);d['messages'][0]['id']=str(uuid4())
+    if chat: d['conversation_id']=chat
+    else: d['parent_message_id']='client-created-root'
+    return raw(d)
+
+
+@pytest.mark.parametrize('reverse',[False,True])
+def test_novel_combination(tmp_path,reverse):
+    async def run():
+        b,g=setup(tmp_path)
+        first,last=(SCHED,OP) if reverse else (OP,SCHED)
+        a=await b.evaluate(first,g)
+        assert a.response.action=='ALLOW',a.evidence
+        b.release(a)
+        second=await b.evaluate(last,g)
+        assert second.response.action=='BLOCK',second.evidence
+        assert second.response.reason_code=='combination_grade_restricted'
+        assert second.evidence['graph']['rule_predicates']==['operating_schedule']
+        assert second.evidence['graph']['matched_history_count']==1
+        assert len(b.journal.history(b.policy_hash))==1
+    asyncio.run(run())
+
+
+def test_mask_reanalysis_and_history(tmp_path):
+    async def run():
+        b,g=setup(tmp_path)
+        r=await b.evaluate(MIXED,g)
+        assert r.response.action=='MASK',r.evidence
+        assert r.response.masked_prompt==OP
+        assert r.evidence['original_grade']=='S' and r.evidence['replacement_grade']=='O'
+        assert r.evidence['original']['analysis_id']!=r.evidence['replacement']['analysis_id']
+        b.release(r)
+        prior=b.journal.history(b.policy_hash)
+        assert len(prior)==1 and prior[0].analysis.input.text==OP
+        assert b'192.0.2.99' not in b.journal.path.read_bytes()
+        assert (await b.evaluate(SCHED,g)).response.action=='BLOCK'
+        assert (await b.evaluate(OTHER_OP,g)).response.action=='ALLOW'
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('text,action',[(IP,'BLOCK'),('새로운 의미 미확인 문장','HOLD'),('가상 박람회 안내 책자입니다.','HOLD')])
+def test_no_fixture_approval(tmp_path,text,action):
+    async def run():
+        b,g=setup(tmp_path)
+        r=await b.evaluate(text,g)
+        assert r.response.action==action
+        assert b.journal.history(b.policy_hash)==[]
+    asyncio.run(run())
+
+
+def test_durable_possible_history(tmp_path):
+    async def run():
+        b,g=setup(tmp_path)
+        r=await b.evaluate(OP,g); b.release(r)
+        b=TrackBBridge(tmp_path,mock_analyzer())
+        assert (await b.evaluate(SCHED,g)).response.action=='BLOCK'
+        assert len(b.journal.history(b.policy_hash))==1
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('attack',['tamper','original_mask','replay','wrong_chat','expired','disabled','wrong_scope','missing_scope','audit_failure'])
+def test_final_gate(tmp_path,attack):
+    async def run():
+        b,g=setup(tmp_path)
+        p=Pilot(tmp_path,bridge=b,explicit_modes=True)
+        r=await b.evaluate(MIXED,g)
+        if attack in ('wrong_scope','missing_scope'):
+            assert not p.issue_review(r,{'client':'bad','chat_id':'new'} if attack=='wrong_scope' else None)['may_submit']
+            assert b.journal.history(b.policy_hash)==[]; return
+        grant=p.issue_review(r,NEW)
+        assert grant['may_submit'] and grant['approved_prompt']==OP
+        if attack=='expired': p.grant['expires']=0
+        if attack=='disabled': (tmp_path/INTEGRATION_MARKER).unlink()
+        if attack=='audit_failure': b.release=lambda _: (_ for _ in ()).throw(OSError())
+        body=envelope('tampered' if attack=='tamper' else MIXED if attack=='original_mask' else OP,CHAT if attack=='wrong_chat' else None)
+        if attack=='replay':
+            assert p.authorize(body,'conversation')=='pilot_mask_authorized'
+            assert len(b.journal.history(b.policy_hash))==1
+            assert p.authorize(body,'conversation')=='pilot_no_grant'
+        else:
+            assert p.authorize(body,'conversation') not in ('pilot_mask_authorized','pilot_allow_authorized')
+            assert b.journal.history(b.policy_hash)==[]
+    asyncio.run(run())
+
+
+def test_concurrent_history_change(tmp_path):
+    async def run():
+        b,g=setup(tmp_path)
+        a=await b.evaluate(OP,g); c=await b.evaluate(SCHED,g)
+        assert a.response.action==c.response.action=='ALLOW'
+        b.release(a)
+        with pytest.raises(ValueError,match='history_changed'): b.release(c)
+        assert len(b.journal.history(b.policy_hash))==1
+    asyncio.run(run())
+
+
+def test_model_failure(tmp_path):
+    async def bad(_): raise TimeoutError()
+    async def run():
+        b,g=setup(tmp_path,bad)
+        r=await b.evaluate(OP,g)
+        assert r.response.action=='HOLD' and r.response.reason_code=='integration_analysis_timeout'
+        assert not Pilot(tmp_path,bridge=b,explicit_modes=True).issue_review(r,NEW)['may_submit']
+    asyncio.run(run())
+
+
+def test_integrated_api_proxy_flow(addon,monkeypatch):
+    async def run():
+        b,g=setup(addon.state)
+        from security_engine.storage.admin import AdminStore
+        from security_engine.api.admin import create_app
+        database=f'sqlite:///{addon.state/"browser.sqlite3"}'
+        AdminStore(database,create_schema=True).close()
+        admin=create_app(database,addon.token.ljust(32,'x'),dashboard_dir=BASE.parent/'dashboard/dist'); install_dashboard(admin,addon.state)
+        app=FastAPI(); install_live_pilot(app,addon.state,addon.token,bridge=b,explicit_modes=True);install_ui_preflight(app,'a'*64);install_dashboard(app,addon.state)
+        actual=httpx.AsyncClient
+        async with actual(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1:28882') as c:
+            async def preflight(text,scope):
+                r=await c.post('/ui-preflight',json={'prompt':text,'scope':scope},headers=HEADERS)
+                assert r.status_code==202,r.text
+                job=r.json()['job_id']
+                for _ in range(100):
+                    r=await c.post('/ui-preflight',json={'job_id':job},headers=HEADERS)
+                    if r.json()['state']=='done': return r.json()
+                    await asyncio.sleep(.01)
+                pytest.fail('preflight_not_done')
+            async def submit(r,chat=None):
+                f=flow();f.request.path=CONVERSATION;f.request.raw_content=envelope(r['approved_prompt'],chat)
+                addon.requestheaders(f)
+                with monkeypatch.context() as m:
+                    m.setattr(httpx,'AsyncClient',lambda **kw:actual(transport=httpx.ASGITransport(app=app),**kw))
+                    await addon.request(f)
+                assert f.response is None, f.response
+                assert f.metadata['n2sf_browser_event']['request_id']==r['request_id']
+                from types import SimpleNamespace
+                f.response=SimpleNamespace(status_code=200,headers={'content-type':'text/event-stream'},stream=False)
+                addon.responseheaders(f);assert f.response.stream
+                addon.response(f)
+            a=await preflight(OP,NEW); assert a['action']=='ALLOW' and a['may_submit']
+            assert (await c.post('/ui-preflight',json={'prompt':OTHER_OP,'scope':NEW},headers=HEADERS)).status_code==429
+            await submit(a)
+            assert (await c.post('/ui-preflight',json={'bind_scope':FOLLOW,'root_grant':a['grant_id']},headers=HEADERS)).json()=={'bound':True}
+            # Second turn references a distinct system so the redacted public remainder remains safe.
+            other_mix=OTHER_OP+' '+IP
+            # Use the actual analyzer for a second independently named input.
+            original=b.analyze; op=mock_candidates(OTHER_OP,OTHER,'operation')
+            attr={'subject':'솔바람장치','predicate':'ip_address','value':'192.0.2.99','evidence':IP,'polarity':'positive','certainty':'certain','is_hypothetical':False}
+            b.analyze=extractor({OTHER_OP:op,other_mix:{'entities':op['entities']+[{'name':'솔바람장치','type':'device'}],'relations':op['relations'],'attributes':[attr]}})
+            m=await preflight(other_mix,FOLLOW);assert m['action']=='MASK' and m['approved_prompt']==OTHER_OP,m
+            await submit(m,CHAT); b.analyze=original
+            blocked=await preflight(SCHED,FOLLOW); assert blocked['action']=='BLOCK' and not blocked['may_submit']
+            hold=await preflight('미확인 문장',FOLLOW);assert hold['action']=='HOLD' and not hold['may_submit']
+            assert len(b.journal.history(b.policy_hash))==2
+            items=(await c.get('/integration/api')).json()['items']; assert len(items)==4
+            byid={i['request_id']:i for i in items}
+            for r in (a,m): assert byid[r['request_id']]['network'][-1]['outcome']=='UPSTREAM_RESPONDED'
+            assert not byid[blocked['request_id']]['network']
+            async with actual(transport=httpx.ASGITransport(app=admin),base_url='http://127.0.0.1:28883') as admin_client:
+                rows=(await admin_client.get('/api/console/requests')).json()['items']
+                assert {r['request_id'] for r in rows}==set(byid)
+                assert (await admin_client.get('/api/overview')).json()['decisions']['BLOCK']==1
+                for result in (a,m,blocked,hold):
+                    d=(await admin_client.get('/api/console/requests/'+result['request_id'])).json()
+                    assert d['decisions'][0]['action']==result['action']
+                    assert d['exposure']['confirmed']==0
+                    assert '192.0.2.99' not in json.dumps(d,ensure_ascii=False)
+                    assert d['browser_audit']['history_basis']=='possible_exposures_hypothetical'
+                    if result['action']=='MASK': assert d['analyses'][0]['variant']=='masked'
+                    if result['action']=='BLOCK':
+                        assert not d['transmission_events'] and d['browser_audit']['transmission_status']=='NOT_FORWARDED'
+                        assert d['browser_audit']['graph']['status']=='block'
+                assert (await admin_client.get('/integration')).headers['location']=='/'
+                html=(await admin_client.get('/')).text
+                assert 'N2SF · 정보흐름 관제' in html and 'index-BdaPIyKq.js' in html
+    asyncio.run(run())
+
+
+def test_runtime_requires_explicit_mode(tmp_path):
+    b,g=setup(tmp_path)
+    p=Pilot(tmp_path,bridge=b,explicit_modes=True)
+    from pilot_contract import ALLOW
+    assert p.issue(ALLOW) is None
+    (tmp_path/INTEGRATION_MARKER).unlink()
+    assert p.issue(ALLOW) is None
+    assert p.authorize(envelope(OP),'conversation')=='pilot_no_grant'
+    (tmp_path/MOCK_MARKER).write_text(g)
+    assert p.issue(ALLOW)['may_submit']
+
+
+@pytest.mark.parametrize('mode',['match','failure'])
+def test_integrated_hybrid(tmp_path,mode):
+    from test_track_b_hybrid import semantic_factory
+    from pilot_contract import HYBRID_MARKER
+    async def run():
+        b,g=setup(tmp_path)
+        factory,calls=semantic_factory(mode)
+        b.semantic_client_factory=factory
+        (tmp_path/HYBRID_MARKER).write_text(g)
+        a=await b.evaluate(OP,g); assert a.response.action=='ALLOW',a.evidence
+        b.release(a)
+        c=await b.evaluate(SCHED,g); assert c.response.action=='BLOCK',c.evidence
+        assert len(calls)==1 and c.evidence['graph']['hybrid']['status']=='evaluated'
+        assert c.evidence['graph']['status']=='block'
+    asyncio.run(run())
+
+
+def test_integrated_switch_requires_attestation(tmp_path):
+    import subprocess
+    root=BASE.parent
+    state=tmp_path/'.local/state/n2sf-browser'/hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+    state.mkdir(parents=True); (state/'ui-preflight.token').write_text('a'*64)
+    cmd=[sys.executable,str(BASE/'pilot_switch.py')]; env={**os.environ,'HOME':str(tmp_path)}
+    def run(*args): return subprocess.run(cmd+list(args),env=env,capture_output=True,text=True)
+    assert run('enable','--synthetic-only','--track-b').returncode!=0
+    args=('enable','--synthetic-only','--track-b','--accept-synthetic-external-policy','--allow-followups')
+    assert run(*args).returncode==0
+    first=epoch(state); assert first
+    assert run(*args).returncode==0 and epoch(state)==first
+    assert run('enable','--synthetic-only','--mock-fixtures').returncode!=0
+    assert run('disable').returncode==0 and epoch(state) is None
+
+
+def test_legacy_browser_row_read_without_inventing_evidence(tmp_path):
+    from integration_dashboard import BrowserAuditView
+    from security_engine.storage.admin import AdminStore
+    from datetime import date, datetime
+    import sqlite3
+    async def run():
+        bridge,g=setup(tmp_path)
+        r=await bridge.evaluate(IP,g)
+        assert r.response.action=='BLOCK'
+        with sqlite3.connect(bridge.journal.path) as db:
+            data=json.loads(db.execute('SELECT details FROM decisions WHERE id=?',(r.request_id,)).fetchone()[0])
+            for key in ('classification','statement_predicates'): data['original'].pop(key,None)
+            db.execute('UPDATE decisions SET details=? WHERE id=?',(json.dumps(data),r.request_id))
+        store=AdminStore(f'sqlite:///{tmp_path/"base.sqlite3"}',create_schema=True)
+        view=BrowserAuditView(store,tmp_path)
+        assert view.list_requests(action='BLOCK')['total']==1
+        assert view.list_requests(action='ALLOW')['total']==0
+        from integration_dashboard import SEOUL
+        day=datetime.now(SEOUL).date()
+        assert len(view.console_rows(day,r.request_id))==1
+        assert not view.console_rows(date(2000,1,1),'')
+        detail=view.console_detail(r.request_id)
+        assert detail['qwen_analysis']['classification']['evidence']==[]
+        assert detail['analyses']==[] and detail['transmission_events']==[]
+        assert detail['exposure']['confirmed']==0
+        assert detail['browser_audit']['transmission_status']=='NOT_FORWARDED'
+        store.close()
+    asyncio.run(run())

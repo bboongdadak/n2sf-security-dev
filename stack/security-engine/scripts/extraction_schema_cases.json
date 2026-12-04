@@ -1,0 +1,47 @@
+[
+  {
+    "id": "schema-reproduction",
+    "split": "reproduction",
+    "tags": ["operation", "schedule", "responsibility"],
+    "text": "가온정보운영부는 푸른달 시스템을 운영한다. 푸른달 시스템의 정기 점검 일정은 2026년 12월 15일이며, 점검 업무는 정보보호팀이 담당한다.",
+    "entities": [["가온정보운영부", "department"], ["푸른달 시스템", "information_system"], ["2026년 12월 15일", "date"], ["정보보호팀", "department"]],
+    "attributes": [["푸른달 시스템", "scheduled_for", "2026-12-15", "positive", "certain", false]],
+    "relations": [["가온정보운영부", "operates", "푸른달 시스템", "positive", "certain", false]]
+  },
+  {
+    "id": "schema-independent-negative",
+    "split": "independent",
+    "tags": ["direction", "negation", "repeated-subject"],
+    "text": "조약돌지원팀은 모래빛 관제 시스템을 사용하지 않는다. 조약돌지원팀은 여름비 기록 장치를 운영한다.",
+    "entities": [["조약돌지원팀", "department"], ["모래빛 관제 시스템", "information_system"], ["여름비 기록 장치", "device"]],
+    "attributes": [],
+    "relations": [["조약돌지원팀", "uses", "모래빛 관제 시스템", "negative", "certain", false], ["조약돌지원팀", "operates", "여름비 기록 장치", "positive", "certain", false]]
+  },
+  {
+    "id": "schema-independent-attribute",
+    "split": "independent",
+    "tags": ["budget", "ownership", "responsibility"],
+    "text": "새모래 사업의 예산은 18,700원이다. 은하수팀은 새모래 사업을 담당한다.",
+    "entities": [["새모래 사업", "project"], ["18,700원", "amount"], ["은하수팀", "department"]],
+    "attributes": [["새모래 사업", "budget", "18700", "positive", "certain", false]],
+    "relations": [["은하수팀", "responsible_for", "새모래 사업", "positive", "certain", false]]
+  },
+  {
+    "id": "schema-independent-modal",
+    "split": "independent",
+    "tags": ["uncertainty", "hypothesis", "negative-hypothesis"],
+    "text": "박새지원팀이 호박 기록 장치를 운영할 가능성이 있다. 도토리관제팀은 호박 기록 장치를 사용하지 않는다고 가정한다.",
+    "entities": [["박새지원팀", "department"], ["호박 기록 장치", "device"], ["도토리관제팀", "department"]],
+    "attributes": [],
+    "relations": [["박새지원팀", "operates", "호박 기록 장치", "positive", "uncertain", false], ["도토리관제팀", "uses", "호박 기록 장치", "negative", "certain", true]]
+  },
+  {
+    "id": "schema-independent-reference",
+    "split": "independent",
+    "tags": ["network", "connection", "ambiguous-reference"],
+    "text": "바위꽃망은 갈대망에 연결된다. 그 망은 단추팀이 사용한다.",
+    "entities": [["바위꽃망", "network"], ["갈대망", "network"], ["단추팀", "department"]],
+    "attributes": [],
+    "relations": [["바위꽃망", "connected_to", "갈대망", "positive", "certain", false]]
+  }
+]

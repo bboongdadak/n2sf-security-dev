@@ -1,0 +1,67 @@
+{
+  "policy_id": "n2sf-classification-prototype",
+  "version": "0.4.1",
+  "organization_id": "synthetic-organization",
+  "statement_rules": [
+    {
+      "rule_id": "internal-system-ip",
+      "grade": "S",
+      "predicate": "ip_address",
+      "subject_type": "information_system"
+    },
+    {
+      "rule_id": "internal-project-budget",
+      "grade": "S",
+      "predicate": "budget",
+      "subject_type": "project"
+    },
+    {
+      "rule_id": "registered-person-evaluation",
+      "grade": "S",
+      "predicate": "evaluation",
+      "subject_type": "person",
+      "subject_names": ["가상모래"]
+    },
+    {
+      "rule_id": "registered-system-schedule",
+      "grade": "S",
+      "predicate": "scheduled_for",
+      "subject_type": "information_system",
+      "subject_names": ["유리강 시스템"]
+    }
+  ],
+  "raw_rules": [
+    {
+      "rule_id": "private-key-header",
+      "grade": "C",
+      "detector": "private_key_header"
+    },
+    {
+      "rule_id": "bearer-authorization-token",
+      "grade": "C",
+      "detector": "bearer_authorization_header"
+    },
+    {
+      "rule_id": "registered-system-ip",
+      "grade": "S",
+      "detector": "registered_ipv4",
+      "registered_ipv4": ["192.0.2.44"]
+    },
+    {
+      "rule_id": "registered-employee-salary",
+      "grade": "S",
+      "detector": "registered_employee_salary",
+      "registered_employee_names": ["가상모래"]
+    }
+  ],
+  "public_approvals": [
+    {
+      "rule_id": "public-starlight-center-tour",
+      "text": "자체휴강은 내가 하고싶을 때 진행합니다."
+    },
+    {
+      "rule_id": "public-moonlight-library-hours",
+      "text": "우리는 매주 금요일에 자체휴강 합니다."
+    }
+  ]
+}

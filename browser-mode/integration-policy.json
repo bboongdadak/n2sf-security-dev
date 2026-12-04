@@ -1,0 +1,20 @@
+{
+  "policy_id": "browser-external-synthetic-demo",
+  "version": "1.0",
+  "organization_id": "synthetic-local",
+  "raw_rules": [
+    {"rule_id": "private-key", "grade": "C", "detector": "private_key_header"},
+    {"rule_id": "bearer-token", "grade": "C", "detector": "bearer_authorization_header"}
+  ],
+  "statement_rules": [
+    {"rule_id": "ip-address", "grade": "S", "predicate": "ip_address"},
+    {"rule_id": "budget", "grade": "S", "predicate": "budget"},
+    {"rule_id": "evaluation", "grade": "S", "predicate": "evaluation"}
+  ],
+  "public_approvals": [],
+  "synthetic_public_types": [
+    {"rule_id": "synthetic-type-operation", "category": "operation"},
+    {"rule_id": "synthetic-type-schedule", "category": "schedule"},
+    {"rule_id": "synthetic-type-compound", "category": "compound"}
+  ]
+}

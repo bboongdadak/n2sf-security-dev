@@ -1,0 +1,122 @@
+[
+  {
+    "id": "verified_alias",
+    "history": [{"id": "h", "entities": {"a": ["유리기록소", "arc"], "b": ["오색시스템"]}, "claims": [["operate", "a", "operates", "b"]]}],
+    "current": {"id": "c", "entities": {"x": ["Glass Archive", "arc"]}, "claims": [["code", "x", "has_code", {"string": "FIC-17"}]]},
+    "expected": [["confirmed", "operate", "code"]]
+  },
+  {
+    "id": "unresolved_homonyms",
+    "history": [{"id": "h", "entities": {"a": ["자갈연구실"], "b": ["무늬시스템"]}, "claims": [["operate", "a", "operates", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["자갈연구실"]}, "claims": [["code", "a", "has_code", {"string": "FIC-18"}]]},
+    "expected": [["potential", "operate", "code"]]
+  },
+  {
+    "id": "disproved_homonyms",
+    "history": [{"id": "h", "entities": {"a": ["은파연구실", "left"], "b": ["바다시스템"]}, "claims": [["operate", "a", "operates", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["은파연구실", "right"]}, "claims": [["code", "a", "has_code", {"string": "FIC-19"}]]},
+    "expected": []
+  },
+  {
+    "id": "both_ends_of_current_relation",
+    "history": [
+      {"id": "h1", "entities": {"a": ["왼쪽부서", "left"]}, "claims": [["alias", "a", "has_code", {"string": "FIC-20"}]]},
+      {"id": "h2", "entities": {"b": ["오른쪽시스템", "right"]}, "claims": [["tier", "b", "has_tier", {"integer": 3}]]}
+    ],
+    "current": {"id": "c", "entities": {"a": ["Left Unit", "left"], "b": ["Right Service", "right"]}, "claims": [["uses", "a", "uses", "b"]]},
+    "expected": [["confirmed", "alias", "uses"], ["confirmed", "uses", "tier"], ["confirmed", "alias", "uses", "tier"]]
+  },
+  {
+    "id": "cannot_chain_unresolved",
+    "history": [
+      {"id": "h1", "entities": {"a": ["이름갑|이름을"]}, "claims": []},
+      {"id": "h2", "entities": {"b": ["이름을"]}, "claims": [["tier", "b", "has_tier", {"integer": 7}]]}
+    ],
+    "current": {"id": "c", "entities": {"a": ["이름갑"]}, "claims": [["code", "a", "has_code", {"string": "FIC-21"}]]},
+    "expected": []
+  },
+  {
+    "id": "partial_history",
+    "history": [{"id": "h", "status": "partial", "entities": {"a": ["조각부서"], "b": ["낱장시스템"]}, "claims": [["operate", "a", "operates", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["조각부서"]}, "claims": [["code", "a", "has_code", {"string": "FIC-22"}]]},
+    "expected": [["potential", "operate", "code"]],
+    "gap": "analysis_partial"
+  },
+  {
+    "id": "missing_history_analysis",
+    "history": [{"id": "h", "status": "missing", "entities": {"a": ["구름자료실"]}, "claims": []}],
+    "current": {"id": "c", "entities": {"a": ["구름자료실"]}, "claims": [["code", "a", "has_code", {"string": "FIC-23"}]]},
+    "expected": [],
+    "gap": "analysis_missing"
+  },
+  {
+    "id": "claim_modalities",
+    "history": [{"id": "h", "entities": {"a": ["저녁시스템", "asset"], "b": ["동녘부서"]}, "claims": [
+      ["negative", "a", "uses", "b", "negative"],
+      ["hypothetical", "a", "supports", "b", "hypothetical"],
+      ["uncertain", "a", "manages", "b", "uncertain"],
+      ["verified", "a", "has_size", {"integer": 13}]
+    ]}],
+    "current": {"id": "c", "entities": {"a": ["Evening System", "asset"]}, "claims": [["code", "a", "has_code", {"string": "FIC-24"}]]},
+    "expected": [["confirmed", "verified", "code"]]
+  },
+  {
+    "id": "copy_with_fresh_ids",
+    "history": [{"id": "h", "entities": {"a": ["중복부서", "unit"]}, "claims": [["code", "a", "has_code", {"string": "FIC-25"}]]}],
+    "current": {"id": "c", "copy": "h"},
+    "expected": []
+  },
+  {
+    "id": "citation_inside_different_input",
+    "history": [{"id": "h", "prefix": "앞쪽 본문", "entities": {"a": ["돌멩이센터", "unit"]}, "claims": [["code", "a", "has_code", {"string": "FIC-26"}]]}],
+    "current": {"id": "c", "prefix": "다른 본문과 길이", "entities": {"a": ["돌멩이센터", "unit"]}, "claims": [["copy", "a", "has_code", {"string": "FIC-26"}]]},
+    "expected": []
+  },
+  {
+    "id": "directional_cycle",
+    "history": [{"id": "h", "entities": {"a": ["바람노드", "a"], "b": ["하늬노드"]}, "claims": [["links", "a", "links_to", "b"], ["returns", "b", "returns_to", "a"]]}],
+    "current": {"id": "c", "entities": {"a": ["Wind Node", "a"]}, "claims": [["code", "a", "has_code", {"string": "FIC-27"}]]},
+    "expected": [["confirmed", "code", "links"], ["confirmed", "code", "returns"]]
+  },
+  {
+    "id": "different_recipient",
+    "history": [{"id": "h", "outside": true, "entities": {"a": ["수신부서", "unit"]}, "claims": [["label", "a", "has_label", {"string": "FIC-28"}]]}],
+    "current": {"id": "c", "entities": {"a": ["수신부서", "unit"]}, "claims": [["code", "a", "has_code", {"string": "FIC-29"}]]},
+    "expected": []
+  },
+  {
+    "id": "exact_typed_value",
+    "history": [{"id": "h", "entities": {"a": ["종이자료실"]}, "claims": [
+      ["period", "a", "has_period", {"string": "합성 주기 삼"}],
+      ["other", "a", "has_label", {"string": "합성 주기 삼"}],
+      ["number", "a", "has_flag", {"integer": 1}]
+    ]}],
+    "current": {"id": "c", "entities": {"b": ["연필자료실"]}, "claims": [
+      ["period2", "b", "has_period", {"string": "합성 주기 삼"}],
+      ["flag", "b", "has_flag", {"boolean": true}]
+    ]},
+    "expected": [["confirmed", "period", "period2"]]
+  },
+  {
+    "id": "entity_only_current",
+    "history": [{"id": "h", "entities": {"a": ["풍선중계기", "asset"], "b": ["바늘시스템"]}, "claims": [["uses", "a", "uses", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["Balloon Relay", "asset"]}, "claims": []},
+    "expected": [["confirmed", "uses"]]
+  },
+  {
+    "id": "history_only_match_not_delta",
+    "history": [
+      {"id": "h1", "entities": {"a": ["새싹센터", "unit"]}, "claims": [["zone", "a", "has_zone", {"string": "합성 동관"}]]},
+      {"id": "h2", "entities": {"a": ["Sprout Center", "unit"]}, "claims": [["code", "a", "has_code", {"string": "FIC-30"}]]}
+    ],
+    "current": {"id": "c", "entities": {"b": ["온실부서"]}, "claims": [["capacity", "b", "has_size", {"integer": 11}]]},
+    "expected": []
+  },
+  {
+    "id": "large_sparse_history",
+    "noise_records": 96,
+    "history": [{"id": "h", "entities": {"a": ["표적자료실", "unit"], "b": ["표적전산기"]}, "claims": [["locate", "a", "hosts", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["Focus Archive", "unit"]}, "claims": [["code", "a", "has_code", {"string": "FIC-31"}]]},
+    "expected": [["confirmed", "locate", "code"]]
+  }
+]

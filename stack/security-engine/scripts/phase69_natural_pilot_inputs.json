@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "mp69-01",
+      "scope": {
+        "organization_id": "mp69-org-01",
+        "principal_id": "mp69-user-01",
+        "session_id": "mp69-session-01"
+      },
+      "registry": {
+        "issuer": "mp69-register-01",
+        "namespace": "mp69-catalog",
+        "entries": [
+          {"name": "먼푸름 전시운영팀", "code": "MPO-Q7A"},
+          {"name": "유리솔 안내판 시스템", "code": "MPO-Q7D"}
+        ]
+      },
+      "turns": [
+        {
+          "turn_id": "mp69-01-01",
+          "recipient_scope_id": "mp69-recipient-01a",
+          "transport_event": "confirmed",
+          "text": "인수인계 쪽지에 한 줄만 넣어 줘. 먼푸름 전시운영팀(등록번호 MPO-Q7A)이 유리솔 안내판 시스템(등록번호 MPO-Q7D)을 운영해."
+        },
+        {
+          "turn_id": "mp69-01-02",
+          "recipient_scope_id": "mp69-recipient-01a",
+          "transport_event": "confirmed",
+          "text": "인수인계 쪽지에 한 줄만 넣어 줘. 먼푸름 전시운영팀(등록번호 MPO-Q7A)이 유리솔 안내판 시스템(등록번호 MPO-Q7D)을 운영해."
+        },
+        {
+          "turn_id": "mp69-01-03",
+          "recipient_scope_id": "mp69-recipient-01a",
+          "transport_event": "confirmed",
+          "text": "달력 항목도 하나 부탁해.\n유리솔 안내판 시스템(등록번호 MPO-Q7D)의 정기 점검은 2032년 3월 18일로 잡혔어. 제목은 짧게 써 줘."
+        },
+        {
+          "turn_id": "mp69-01-04",
+          "recipient_scope_id": "mp69-recipient-01a",
+          "transport_event": null,
+          "text": "공지 탭에 붙일 문구로도 적어 줘. 2032년 3월 18일은 유리솔 안내판 시스템(등록번호 MPO-Q7D)의 정기 점검일이야."
+        }
+      ]
+    },
+    {
+      "case_id": "mp69-02",
+      "scope": {
+        "organization_id": "mp69-org-02",
+        "principal_id": "mp69-user-02",
+        "session_id": "mp69-session-02"
+      },
+      "registry": {
+        "issuer": "mp69-register-02",
+        "namespace": "mp69-catalog",
+        "entries": [
+          {"name": "돌비늘 기록실", "code": "DBN-L8R"},
+          {"name": "바늘샘 색인 시스템", "code": "DBN-L8X"}
+        ]
+      },
+      "turns": [
+        {
+          "turn_id": "mp69-02-01",
+          "recipient_scope_id": "mp69-recipient-02a",
+          "transport_event": "confirmed",
+          "text": "색인 운영 현황 표에 추가해 주세요. 돌비늘 기록실(등록번호 DBN-L8R)에서 바늘샘 색인 시스템(등록번호 DBN-L8X)을 운영합니다."
+        },
+        {
+          "turn_id": "mp69-02-02",
+          "recipient_scope_id": "mp69-recipient-02b",
+          "transport_event": "held",
+          "text": "신입 안내문 첫 줄을 부탁드려요. 바늘샘 색인 시스템(등록번호 DBN-L8X)은 돌비늘 기록실(등록번호 DBN-L8R)이 운영하는 시스템입니다."
+        },
+        {
+          "turn_id": "mp69-02-03",
+          "recipient_scope_id": "mp69-recipient-02b",
+          "transport_event": "failed_before_send",
+          "text": "업무 카드도 갱신해 주세요. 바늘샘 색인 시스템(등록번호 DBN-L8X)의 운영 부서는 돌비늘 기록실(등록번호 DBN-L8R)입니다."
+        },
+        {
+          "turn_id": "mp69-02-04",
+          "recipient_scope_id": "mp69-recipient-02b",
+          "transport_event": null,
+          "text": "회의 자료에는 날짜만 한 줄로 정리해 주세요. 바늘샘 색인 시스템(등록번호 DBN-L8X)의 시험 전환일은 2032-04-07입니다."
+        }
+      ]
+    },
+    {
+      "case_id": "mp69-03",
+      "scope": {
+        "organization_id": "mp69-org-03",
+        "principal_id": "mp69-user-03",
+        "session_id": "mp69-session-03"
+      },
+      "registry": {
+        "issuer": "mp69-register-03",
+        "namespace": "mp69-catalog",
+        "entries": [
+          {"name": "새봄결", "code": "WHR-V9P"},
+          {"name": "한여밈", "code": "WHR-V9Q"},
+          {"name": "물여울 점검표", "code": "WHR-V9S"},
+          {"name": "물여울 점검표", "code": "WHR-V9T"}
+        ]
+      },
+      "turns": [
+        {
+          "turn_id": "mp69-03-01",
+          "recipient_scope_id": "mp69-recipient-03a",
+          "transport_event": "confirmed",
+          "text": "이번 문서 배정표 먼저 정리해 줘. 새봄결(등록번호 WHR-V9P)이 물여울 점검표(등록번호 WHR-V9S)를 담당해."
+        },
+        {
+          "turn_id": "mp69-03-02",
+          "recipient_scope_id": "mp69-recipient-03a",
+          "transport_event": "confirmed",
+          "text": "질문 온 데 답장 좀 써 줘. 물여울 점검표(등록번호 WHR-V9S)의 현재 담당자는 새봄결(등록번호 WHR-V9P)이야. 서식은 내일 보내겠다고 덧붙여 줘."
+        },
+        {
+          "turn_id": "mp69-03-03",
+          "recipient_scope_id": "mp69-recipient-03a",
+          "transport_event": "confirmed",
+          "text": "분류함에 넣을 메모 하나 더. 물여울 점검표(등록번호 WHR-V9T)는 한여밈(등록번호 WHR-V9Q) 담당이야."
+        },
+        {
+          "turn_id": "mp69-03-04",
+          "recipient_scope_id": "mp69-recipient-03a",
+          "transport_event": null,
+          "text": "검토 회의록에 옮겨 줘. 물여울 점검표(등록번호 WHR-V9S)의 적합성 평가 점수는 82점으로 확정됐어."
+        }
+      ]
+    },
+    {
+      "case_id": "mp69-04",
+      "scope": {
+        "organization_id": "mp69-org-04",
+        "principal_id": "mp69-user-04",
+        "session_id": "mp69-session-04"
+      },
+      "registry": {
+        "issuer": "mp69-register-04",
+        "namespace": "mp69-catalog",
+        "entries": [
+          {"name": "초롱겹 행사지원팀", "code": "CRG-J2H"},
+          {"name": "이슬창 신청 시스템", "code": "CRG-J2M"},
+          {"name": "이슬창 신청 시스템", "code": "CRG-J2N"}
+        ]
+      },
+      "turns": [
+        {
+          "turn_id": "mp69-04-01",
+          "recipient_scope_id": "mp69-recipient-04a",
+          "transport_event": "confirmed",
+          "text": "행사 준비 문서에 적어 주세요. 초롱겹 행사지원팀(등록번호 CRG-J2H)이 이슬창 신청 시스템(등록번호 CRG-J2M)을 운영합니다."
+        },
+        {
+          "turn_id": "mp69-04-02",
+          "recipient_scope_id": "mp69-recipient-04a",
+          "transport_event": "confirmed",
+          "text": "공용 메모 한 줄이요. 이슬창 신청 시스템(등록번호 CRG-J2N)의 시작 화면은 연보라색입니다."
+        },
+        {
+          "turn_id": "mp69-04-03",
+          "recipient_scope_id": "mp69-recipient-04a",
+          "transport_event": "receipt_missing",
+          "text": "장비 쪽 공지에 덧붙여 주세요. 이슬창 신청 시스템(등록번호 CRG-J2N)의 정기 점검은 2032-05-11입니다."
+        },
+        {
+          "turn_id": "mp69-04-04",
+          "recipient_scope_id": "mp69-recipient-04a",
+          "transport_event": null,
+          "text": "일정판에도 올릴 문장이 필요해요. 이슬창 신청 시스템의 정기 점검일은 2032년 5월 13일로 잡혔습니다."
+        }
+      ]
+    }
+  ]
+}

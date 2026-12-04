@@ -1,0 +1,67 @@
+{
+  "policy_id": "synthetic-delivery-general",
+  "version": "1.1",
+  "organization_id": "synthetic-local",
+  "raw_rules": [
+    {
+      "rule_id": "synthetic-protected-header",
+      "grade": "C",
+      "detector": "private_key_header"
+    },
+    {
+      "rule_id": "synthetic-protected-bearer",
+      "grade": "C",
+      "detector": "bearer_authorization_header"
+    }
+  ],
+  "public_approvals": [
+    {
+      "rule_id": "exhibit-map",
+      "text": "가상 박람회 안내 책자입니다."
+    },
+    {
+      "rule_id": "exhibit-hours",
+      "text": "가상 전시회 운영 시간입니다."
+    },
+    {
+      "rule_id": "documentation-address",
+      "text": "Public example 192.0.2.17."
+    },
+    {
+      "rule_id": "redacted-notice",
+      "text": "공지. [마스킹됨] 일반 안내."
+    }
+  ],
+  "statement_rules": [
+    {
+      "rule_id": "synthetic-device-address",
+      "grade": "S",
+      "predicate": "ip_address",
+      "subject_type": "device"
+    },
+    {
+      "rule_id": "synthetic-budget",
+      "grade": "S",
+      "predicate": "budget"
+    },
+    {
+      "rule_id": "synthetic-evaluation",
+      "grade": "S",
+      "predicate": "evaluation"
+    }
+  ],
+  "synthetic_public_types": [
+    {
+      "rule_id": "synthetic-type-operation",
+      "category": "operation"
+    },
+    {
+      "rule_id": "synthetic-type-schedule",
+      "category": "schedule"
+    },
+    {
+      "rule_id": "synthetic-type-compound",
+      "category": "compound"
+    }
+  ]
+}

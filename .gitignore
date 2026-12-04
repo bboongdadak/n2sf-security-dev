@@ -1,0 +1,24 @@
+# Local environment and generated state
+.venv/
+.proxy-venv/
+.n2sf-runtime.json
+.n2sf-runtime.tmp
+runs/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+.env
+.env.*
+*.token
+*.pem
+*.key
+*.cer
+*.pfx
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+*.jsonl
+ui-config.json

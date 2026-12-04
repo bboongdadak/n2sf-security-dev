@@ -1,0 +1,27 @@
+{
+  "policy_id": "synthetic-delivery-combinations",
+  "version": "1.0",
+  "organization_id": "synthetic-local",
+  "public_source_ids": ["exhibit-map", "exhibit-hours", "documentation-address"],
+  "denied_pairs": [["exhibit-map", "exhibit-hours"]],
+  "registrations": [
+    {
+      "name": "publisher",
+      "principal_id": "synthetic-publisher",
+      "session_prefix": "synthetic-publisher-session",
+      "recipient_scope_id": "synthetic-local-receiver",
+      "conversation_id": "synthetic-exhibit",
+      "destination": "http://127.0.0.1:38004/chat",
+      "grants": ["external_llm.send"]
+    },
+    {
+      "name": "observer",
+      "principal_id": "synthetic-observer",
+      "session_prefix": "synthetic-observer-session",
+      "recipient_scope_id": "synthetic-local-receiver",
+      "conversation_id": "synthetic-exhibit",
+      "destination": "http://127.0.0.1:38004/chat",
+      "grants": []
+    }
+  ]
+}

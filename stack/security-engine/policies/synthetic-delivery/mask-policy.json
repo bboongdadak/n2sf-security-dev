@@ -1,0 +1,89 @@
+{
+  "policy_id": "synthetic-delivery-combinations",
+  "version": "1.2",
+  "organization_id": "synthetic-local",
+  "public_source_ids": [
+    "exhibit-map",
+    "exhibit-hours",
+    "documentation-address",
+    "redacted-notice",
+    "graph-operator",
+    "graph-schedule",
+    "graph-university-operator",
+    "graph-university-schedule"
+  ],
+  "denied_pairs": [
+    [
+      "exhibit-map",
+      "exhibit-hours"
+    ]
+  ],
+  "registrations": [
+    {
+      "name": "publisher",
+      "principal_id": "synthetic-publisher",
+      "session_prefix": "synthetic-publisher-session",
+      "recipient_scope_id": "synthetic-local-receiver",
+      "conversation_id": "synthetic-exhibit",
+      "destination": "http://127.0.0.1:38004/chat",
+      "grants": [
+        "external_llm.send"
+      ]
+    },
+    {
+      "name": "observer",
+      "principal_id": "synthetic-observer",
+      "session_prefix": "synthetic-observer-session",
+      "recipient_scope_id": "synthetic-local-receiver",
+      "conversation_id": "synthetic-exhibit",
+      "destination": "http://127.0.0.1:38004/chat",
+      "grants": []
+    }
+  ],
+  "original_masks": [
+    {
+      "registration": "publisher",
+      "original_sha256": "44973da0c5fd4faa5bf6c0799007f458ca891a53dcd2981dba4c81297ca73ada",
+      "sensitive_rule": "synthetic-device-address",
+      "target": "솔잎장치의 IP 주소는 192.0.2.73이다.",
+      "replacement_source": "redacted-notice"
+    }
+  ],
+  "graph": {
+    "restricted_predicates": [
+      "operating_schedule"
+    ],
+    "required_claims": {
+      "graph-operator": "operates",
+      "graph-schedule": "scheduled_for",
+      "graph-university-operator": "operates",
+      "graph-university-schedule": "scheduled_for"
+    },
+    "identities": [
+      {
+        "source_id": "graph-operator",
+        "entity_type": "information_system",
+        "mention": "달무리정보시스템",
+        "registry_id": "synthetic-moon-system"
+      },
+      {
+        "source_id": "graph-schedule",
+        "entity_type": "information_system",
+        "mention": "달무리정보시스템",
+        "registry_id": "synthetic-moon-system"
+      },
+      {
+        "source_id": "graph-university-operator",
+        "entity_type": "information_system",
+        "mention": "보안정보시스템",
+        "registry_id": "synthetic-university-security-system"
+      },
+      {
+        "source_id": "graph-university-schedule",
+        "entity_type": "information_system",
+        "mention": "보안정보시스템",
+        "registry_id": "synthetic-university-security-system"
+      }
+    ]
+  }
+}

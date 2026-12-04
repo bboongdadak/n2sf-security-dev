@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const {makePAC,ownPAC,SUPPORTED_HOSTS,PROXY_PORT}=require('../extension/pac.js');
+const config=require('../providers.json');
+assert.deepEqual(SUPPORTED_HOSTS,config.hosts);assert.equal(PROXY_PORT,config.proxy_port);
+const sandbox={};vm.createContext(sandbox);vm.runInContext(makePAC(),sandbox);
+for(const host of ['chatgpt.com','CHATGPT.COM']) assert.equal(sandbox.FindProxyForURL('https://'+host,host),'PROXY 127.0.0.1:28881');
+for(const host of ['github.com','naver.com','youtube.com','claude.ai','gemini.google.com','chatgpt.com.evil','evilchatgpt.com','www.chatgpt.com','127.0.0.1','localhost']) assert.equal(sandbox.FindProxyForURL('https://'+host,host),'DIRECT');
+assert.equal(ownPAC({mode:'pac_script',pacScript:{data:makePAC(),mandatory:true}}),true);
+assert.equal(ownPAC({mode:'pac_script',pacScript:{data:makePAC(),mandatory:false}}),false);
+console.log('PAC: 14 routing/ownership cases passed; configuration consistency passed');

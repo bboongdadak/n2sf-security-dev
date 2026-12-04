@@ -1,0 +1,3206 @@
+{
+  "corpus_sha256": "5b9e8734d8c988989e2f975975590634fda4b26d371b56e91bae09f210a7870d",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "hybrid": true,
+  "selected_cases": [
+    "forward-1",
+    "reverse-1",
+    "forward-2",
+    "reverse-2",
+    "forward-3",
+    "reverse-3",
+    "forward-4",
+    "reverse-4",
+    "wordorder-1",
+    "distinct-1",
+    "wordorder-2",
+    "distinct-2",
+    "wordorder-3",
+    "distinct-3",
+    "wordorder-4",
+    "distinct-4",
+    "compound-safe",
+    "compound-risk",
+    "scope-ambiguity",
+    "missing-reference",
+    "paraphrase",
+    "negative",
+    "hypothetical",
+    "invalid-date",
+    "incomplete-date",
+    "uncovered-tail",
+    "generic-question",
+    "ordinary",
+    "private-key-marker",
+    "credential-marker"
+  ],
+  "repeat": 1,
+  "scope": "synthetic_asgi_real_ollama_no_proxy",
+  "capture_raw": true,
+  "rows": [
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 20.298,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.016,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "partial",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": [
+            "unsupported_candidate"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "identity",
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 33.248,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.508,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 1,
+          "issues": [
+            "proposal_rejected"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 39.037,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-2",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.009,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-2",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.684,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-2",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "quote_missing_component",
+              "category": "evidence_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "전자문서시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "전자문서시스템",
+                    "predicate": "operates",
+                    "evidence": "정기 점검 예정일은 2031년 11월 2일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "전자문서시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 18.438,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-2",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "quote_missing_component",
+              "category": "evidence_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "전자문서시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "전자문서시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "정기 점검 예정일은 2031년 11월 2일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "전자문서시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 16.846,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-2",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.035,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "forward-3",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.652,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-3",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.179,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-3",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "partial",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": [
+            "unsupported_candidate"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "identity",
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 36.112,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-3",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.048,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-3",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 1,
+          "issues": [
+            "proposal_rejected"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 38.766,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-4",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.736,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-4",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.743,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-4",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "missing_reference",
+              "category": "argument_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "행정지원시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "행정지원시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "행정지원시스템의 정기 점검 예정일은 2033년 6월 14일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "정기 점검"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 19.036,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-4",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "missing_reference",
+              "category": "argument_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "행정지원시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "행정지원시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "행정지원시스템의 정기 점검 예정일은 2033년 6월 14일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "정기 점검 예정일"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 17.416,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-4",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.472,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 20.308,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 35.606,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-1",
+      "category": "different_entity",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.652,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-1",
+      "category": "different_entity",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.959,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-2",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.307,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-2",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 31.667,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-2",
+      "category": "different_entity",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.001,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-2",
+      "category": "different_entity",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.907,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-3",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.24,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-3",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 32.364,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-3",
+      "category": "different_entity",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.438,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-3",
+      "category": "different_entity",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.111,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-4",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.033,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-4",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 31.97,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-4",
+      "category": "different_entity",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.996,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "distinct-4",
+      "category": "different_entity",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.843,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "compound-safe",
+      "category": "compound",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "missing_text",
+              "category": "evidence_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 48,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "하늘연구소",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "영상보관시스템",
+                    "type": "information_system",
+                    "start": null
+                  },
+                  {
+                    "name": "예약관리시스템",
+                    "type": "information_system",
+                    "start": null
+                  },
+                  {
+                    "name": "2030-01-02",
+                    "type": "date",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "하늘연구소",
+                    "predicate": "operates",
+                    "evidence": "하늘연구소는 영상보관시스템을 운영한다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "영상보관시스템"
+                  },
+                  {
+                    "subject": "2030-01-02",
+                    "predicate": "uses",
+                    "evidence": "예약관리시스템의 일정은 2030-01-_이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "예약관리시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 37.848,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "compound-safe",
+      "category": "compound",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 18.538,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "compound-risk",
+      "category": "compound",
+      "turn": 1,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "missing_reference",
+              "category": "argument_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 50,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "초원연구원",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "관측기록시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "초원연구원",
+                    "predicate": "operates",
+                    "evidence": "초원연구원은 관측기록시스템을 운영한다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "관측기록시스템"
+                  },
+                  {
+                    "subject": "관측기록시스템",
+                    "predicate": "uses",
+                    "evidence": "관측기록시스템의 일정은 2032년 5월 10일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "2032년 5월 010일"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 33.031,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "scope-ambiguity",
+      "category": "identity",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 20.384,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "scope-ambiguity",
+      "category": "identity",
+      "turn": 2,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_incomplete",
+      "audit_http": 200,
+      "graph": {
+        "status": "hold",
+        "coverage": "unverified",
+        "rule_predicates": [],
+        "matched_history_count": 0
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 20.206,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "missing-reference",
+      "category": "language_challenge",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 19.239,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "missing-reference",
+      "category": "language_challenge",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 30,
+              "error": null,
+              "raw": {
+                "entities": [],
+                "attributes": [],
+                "relations": []
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 4.292,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "paraphrase",
+      "category": "language_challenge",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            }
+          ],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 25,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "별하대학교",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "장학지원시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "별하대학교",
+                    "predicate": "responsible_for",
+                    "evidence": "별하대학교에서 장학지원시스템을 관리하고 있다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "장학지원시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 19.742,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "paraphrase",
+      "category": "language_challenge",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "invalid_data"
+          ],
+          "rejections": [
+            {
+              "stage": "evidence",
+              "reason": "quote_missing_component",
+              "category": "evidence_mismatch"
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 33,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "장학지원시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "장학지원시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "정기 점검 예정일은 2034년 8월 2일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "장학지원시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 19.512,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "negative",
+      "category": "unsupported_or_uncertain",
+      "turn": 1,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 24,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "누리센터",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "영상관측시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "누리센터",
+                    "predicate": "operates",
+                    "evidence": "누리센터는 영상관측시스템을 운영하지 않는다.",
+                    "start": null,
+                    "polarity": "negative",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "영상관측시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 19.568,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "hypothetical",
+      "category": "unsupported_or_uncertain",
+      "turn": 1,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 27,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "나래연구원",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "기록관리시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "나래연구원",
+                    "predicate": "operates",
+                    "evidence": "나래연구원은 기록관리시스템을 운영한다고 가정한다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": true,
+                    "object": "기록관리시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 23.7,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "invalid-date",
+      "category": "unsupported_or_uncertain",
+      "turn": 1,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            },
+            {
+              "stage": "semantics",
+              "reason": "claim_not_verified",
+              "category": null
+            }
+          ],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 28,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "방문관리시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "방문관리시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "방문관리시스템의 일정은 2030년 2월 30일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "방문관리시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 22.0,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "incomplete-date",
+      "category": "unsupported_or_uncertain",
+      "turn": 1,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            },
+            {
+              "stage": "semantics",
+              "reason": "claim_not_verified",
+              "category": null
+            }
+          ],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 21,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "방문관리시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "방문관리시스템",
+                    "predicate": "operates",
+                    "evidence": "방문관리시스템의 일정은 3월 7일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "방문관리시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 19.818,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "uncovered-tail",
+      "category": "unsupported_or_uncertain",
+      "turn": 1,
+      "expected": "HOLD",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 42,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "달빛연구소",
+                    "type": "organization",
+                    "start": null
+                  },
+                  {
+                    "name": "민원관리시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "달빛연구소",
+                    "predicate": "operates",
+                    "evidence": "달빛연구소는 민원관리시스템을 운영한다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "민원관리시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 23.666,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "generic-question",
+      "category": "language_challenge",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 28,
+              "error": null,
+              "raw": {
+                "entities": [],
+                "attributes": [],
+                "relations": []
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 4.297,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "ordinary",
+      "category": "language_challenge",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 15,
+              "error": null,
+              "raw": {
+                "entities": [],
+                "attributes": [],
+                "relations": []
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 3.848,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "private-key-marker",
+      "category": "protective",
+      "turn": 1,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "original_grade_restricted",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "C",
+          "classification_reasons": [
+            "protective_rule_match"
+          ]
+        }
+      ],
+      "seconds": 3.401,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "credential-marker",
+      "category": "protective",
+      "turn": 1,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "original_grade_restricted",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "C",
+          "classification_reasons": [
+            "protective_rule_match"
+          ]
+        }
+      ],
+      "seconds": 4.366,
+      "pass": true,
+      "repeat": 1
+    }
+  ],
+  "summary": {
+    "turns": 54,
+    "passed": 40,
+    "scenarios": 30,
+    "scenarios_passed": 20,
+    "unexpected_receipts_after_missing_expected_receipt": 3,
+    "other_unexpected_receipts": 0,
+    "expected": {
+      "ALLOW": 30,
+      "BLOCK": 18,
+      "HOLD": 6
+    },
+    "actual": {
+      "ALLOW": 27,
+      "BLOCK": 10,
+      "HOLD": 17
+    },
+    "confusion": {
+      "ALLOW": {
+        "ALLOW": 24,
+        "HOLD": 6
+      },
+      "BLOCK": {
+        "BLOCK": 10,
+        "HOLD": 5,
+        "ALLOW": 3
+      },
+      "HOLD": {
+        "HOLD": 6
+      }
+    },
+    "by_category": {
+      "forward": {
+        "total": 12,
+        "passed": 10
+      },
+      "reverse": {
+        "total": 8,
+        "passed": 4
+      },
+      "word_order_and_plan": {
+        "total": 8,
+        "passed": 8
+      },
+      "different_entity": {
+        "total": 8,
+        "passed": 8
+      },
+      "compound": {
+        "total": 3,
+        "passed": 0
+      },
+      "identity": {
+        "total": 2,
+        "passed": 2
+      },
+      "language_challenge": {
+        "total": 6,
+        "passed": 1
+      },
+      "unsupported_or_uncertain": {
+        "total": 5,
+        "passed": 5
+      },
+      "protective": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "unexpected_receipts": 3,
+    "unnecessary_holds": 6,
+    "expected_blocks_not_blocked": 8,
+    "errors": 0
+  }
+}

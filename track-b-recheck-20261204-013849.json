@@ -1,0 +1,495 @@
+{
+  "corpus_sha256": "5b9e8734d8c988989e2f975975590634fda4b26d371b56e91bae09f210a7870d",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "hybrid": true,
+  "selected_cases": [
+    "forward-1",
+    "reverse-1",
+    "wordorder-1"
+  ],
+  "repeat": 1,
+  "scope": "synthetic_asgi_real_ollama_no_proxy",
+  "capture_raw": true,
+  "rows": [
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 54.854,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 28,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "대기측정시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "대기측정시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "대기측정시스템의 일정은 2029년 3월 17일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "대기측정시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 22.478,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "수질분석시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "수질분석시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "수질분석시스템의 정기 점검 예정일은 2029년 3월 17일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "수질분석시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 23.069,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 35,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "수질분석시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "수질분석시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "수질분석시스템의 정기 점검 예정일은 2029년 3월 17일이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "수질분석시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 21.051,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 22.556,
+      "pass": false,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "relation_direction_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 23.358,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "HOLD",
+      "received": false,
+      "decision_http": 200,
+      "reason": "analysis_unavailable",
+      "audit_http": 200,
+      "graph": {},
+      "analysis": [
+        {
+          "analysis_status": "partial",
+          "issues": [
+            "incomplete"
+          ],
+          "rejections": [
+            {
+              "stage": "semantics",
+              "reason": "unsupported_semantics",
+              "category": null
+            }
+          ],
+          "recovered": [
+            "llm_candidate_missing"
+          ],
+          "llm_calls": 1,
+          "classification": null,
+          "classification_reasons": [
+            "no_match",
+            "analysis_incomplete"
+          ],
+          "raw_chunks": [
+            {
+              "start": 0,
+              "end": 33,
+              "error": null,
+              "raw": {
+                "entities": [
+                  {
+                    "name": "실험자료시스템",
+                    "type": "information_system",
+                    "start": null
+                  }
+                ],
+                "attributes": [],
+                "relations": [
+                  {
+                    "subject": "실험자료시스템",
+                    "predicate": "responsible_for",
+                    "evidence": "실험자료시스템은 2037-04-01에 정기 점검할 예정이다.",
+                    "start": null,
+                    "polarity": "positive",
+                    "certainty": "certain",
+                    "is_hypothetical": false,
+                    "object": "실험자료시스템"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "seconds": 23.223,
+      "pass": false,
+      "repeat": 1
+    }
+  ],
+  "summary": {
+    "turns": 7,
+    "passed": 2,
+    "scenarios": 3,
+    "scenarios_passed": 0,
+    "unexpected_receipts_after_missing_expected_receipt": 1,
+    "other_unexpected_receipts": 0,
+    "expected": {
+      "ALLOW": 4,
+      "BLOCK": 3
+    },
+    "actual": {
+      "ALLOW": 3,
+      "HOLD": 4
+    },
+    "confusion": {
+      "ALLOW": {
+        "ALLOW": 2,
+        "HOLD": 2
+      },
+      "BLOCK": {
+        "HOLD": 2,
+        "ALLOW": 1
+      }
+    },
+    "by_category": {
+      "forward": {
+        "total": 3,
+        "passed": 1
+      },
+      "reverse": {
+        "total": 2,
+        "passed": 0
+      },
+      "word_order_and_plan": {
+        "total": 2,
+        "passed": 1
+      }
+    },
+    "unexpected_receipts": 1,
+    "unnecessary_holds": 2,
+    "expected_blocks_not_blocked": 3,
+    "errors": 0
+  }
+}

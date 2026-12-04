@@ -1,0 +1,17 @@
+{
+  "policy_id": "synthetic-delivery-public",
+  "version": "1.0",
+  "organization_id": "synthetic-local",
+  "raw_rules": [
+    {
+      "rule_id": "synthetic-protected-header",
+      "grade": "C",
+      "detector": "private_key_header"
+    }
+  ],
+  "public_approvals": [
+    {"rule_id": "exhibit-map", "text": "Public exhibit map."},
+    {"rule_id": "exhibit-hours", "text": "Public exhibit hours."},
+    {"rule_id": "documentation-address", "text": "Public example 192.0.2.17."}
+  ]
+}

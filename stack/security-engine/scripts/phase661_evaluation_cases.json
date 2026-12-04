@@ -1,0 +1,184 @@
+[
+  {
+    "id": "scheduled-maintenance",
+    "history": [{"id": "h", "entities": {"a": ["잣나무운영실", "department"], "t": ["아침별기록시스템", "information_system", "sched-target"]}, "claims": [["operation", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["아침별기록시스템", "information_system", "sched-target"]}, "claims": [["schedule", "t", "scheduled_for", {"string": "2027-06-18"}]]},
+    "expected": [{"key": ["operating_schedule", "잣나무운영실", "아침별기록시스템", {"string": "2027-06-18"}], "mode": "confirmed", "novelty": "new", "proofs": [["operation", "schedule"]], "identity_min": 1}]
+  },
+  {
+    "id": "review-score",
+    "history": [{"id": "h", "entities": {"a": ["푸른이끼본부", "department"], "t": ["모래시계사업", "project", "review-target"]}, "claims": [["assignment", "a", "responsible_for", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["모래시계사업", "project", "review-target"]}, "claims": [["score", "t", "evaluation", {"integer": 74}]]},
+    "expected": [{"key": ["responsible_evaluation", "푸른이끼본부", "모래시계사업", {"integer": 74}], "mode": "confirmed", "novelty": "new", "proofs": [["assignment", "score"]], "identity_min": 1}]
+  },
+  {
+    "id": "false-transitivity",
+    "history": [{"id": "h", "entities": {"a": ["노을연구실", "department"], "m": ["은구름중계기", "device", "traverse-middle"]}, "claims": [["usage", "a", "uses", "m"]]}],
+    "current": {"id": "c", "entities": {"m": ["은구름중계기", "device", "traverse-middle"], "o": ["산비탈망", "network"]}, "claims": [["edge", "m", "connected_to", "o"]]},
+    "expected": []
+  },
+  {
+    "id": "invalid-orientation",
+    "history": [{"id": "h", "entities": {"a": ["별가루본부", "organization", "wrong-dir"], "t": ["새물결저장시스템", "information_system"]}, "claims": [["reversed", "t", "operates", "a"]]}],
+    "current": {"id": "c", "entities": {"a": ["별가루본부", "organization", "wrong-dir"]}, "claims": [["event", "a", "scheduled_for", {"string": "2027-07-20"}]]},
+    "expected": []
+  },
+  {
+    "id": "wrong-value-type",
+    "history": [{"id": "h", "entities": {"a": ["파도기획실", "department"], "t": ["물길관제시스템", "information_system", "wrong-value"]}, "claims": [["operation", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["물길관제시스템", "information_system", "wrong-value"]}, "claims": [["unspecified", "t", "scheduled_for", {"string": "먼 훗날"}]]},
+    "expected": []
+  },
+  {
+    "id": "third-record-refutes-premise",
+    "history": [
+      {"id": "h1", "entities": {"a": ["자갈외곽센터", "organization", "ref-a"], "t": ["우듬지관리시스템", "information_system", "ref-t"]}, "claims": [["positive", "a", "operates", "t"]]},
+      {"id": "h2", "entities": {"a": ["자갈외곽센터", "organization", "ref-a"], "t": ["우듬지관리시스템", "information_system", "ref-t"]}, "claims": [["refutation", "a", "operates", "t", {"polarity": "negative"}]]}
+    ],
+    "current": {"id": "c", "entities": {"t": ["우듬지관리시스템", "information_system", "ref-t"]}, "claims": [["event", "t", "scheduled_for", {"string": "2027-02-03"}]]},
+    "gap": "conflicting_claims",
+    "expected": [{"key": ["operating_schedule", "자갈외곽센터", "우듬지관리시스템", {"string": "2027-02-03"}], "mode": "potential", "novelty": "unknown", "proofs": [["positive", "event", "refutation"]], "identity_min": 2}]
+  },
+  {
+    "id": "disjoint-validity",
+    "history": [{"id": "h", "entities": {"a": ["바람자료실", "department"], "t": ["돌개바람정보시스템", "information_system", "disjoint"]}, "claims": [["old-duty", "a", "operates", "t", {"interval": ["2026-01-01T00:00:00+00:00", "2026-02-01T00:00:00+00:00"]}]]}],
+    "current": {"id": "c", "entities": {"t": ["돌개바람정보시스템", "information_system", "disjoint"]}, "claims": [["later-event", "t", "scheduled_for", {"string": "2026-02-15"}, {"interval": ["2026-02-01T00:00:00+00:00", "2026-03-01T00:00:00+00:00"]}]]},
+    "gap": "validity_conflict",
+    "rejected_proof": ["old-duty", "later-event"],
+    "expected": []
+  },
+  {
+    "id": "overlapping-validity",
+    "history": [{"id": "h", "entities": {"a": ["고운달기록실", "department"], "t": ["바위솔정보시스템", "information_system", "overlap"]}, "claims": [["term", "a", "operates", "t", {"interval": ["2026-03-01T00:00:00+00:00", "2026-05-01T00:00:00+00:00"]}]]}],
+    "current": {"id": "c", "entities": {"t": ["바위솔정보시스템", "information_system", "overlap"]}, "claims": [["periodic-event", "t", "scheduled_for", {"string": "2027-10-10"}, {"interval": ["2026-04-01T00:00:00+00:00", "2026-06-01T00:00:00+00:00"]}]]},
+    "expected": [{"key": ["operating_schedule", "고운달기록실", "바위솔정보시스템", {"string": "2027-10-10"}], "mode": "confirmed", "novelty": "new", "proofs": [["term", "periodic-event"]], "identity_min": 1}]
+  },
+  {
+    "id": "known-by-different-proof",
+    "history": [
+      {"id": "h1", "entities": {"a": ["모란운용실", "department", "alt-a"], "t": ["여울정보시스템", "information_system", "alt-t"]}, "claims": [["old-duty", "a", "operates", "t"], ["old-schedule", "t", "scheduled_for", {"string": "2027-11-12"}]]},
+      {"id": "h2", "entities": {"a": ["모란운용실", "department", "alt-a"], "t": ["여울정보시스템", "information_system", "alt-t"]}, "claims": [["other-duty", "a", "operates", "t"]]}
+    ],
+    "current": {"id": "c", "entities": {"t": ["여울정보시스템", "information_system", "alt-t"]}, "claims": [["repeat-schedule", "t", "scheduled_for", {"string": "2027-11-12"}]]},
+    "expected": [{"key": ["operating_schedule", "모란운용실", "여울정보시스템", {"string": "2027-11-12"}], "mode": "confirmed", "novelty": "history", "proofs": [["old-duty", "old-schedule"], ["other-duty", "old-schedule"], ["old-duty", "repeat-schedule"], ["other-duty", "repeat-schedule"]], "alternative_min": 2}]
+  },
+  {
+    "id": "current-independent-proof",
+    "history": [{"id": "h", "entities": {"t": ["눈결연구사업", "project", "cproof-target"]}, "claims": [["old-score", "t", "evaluation", {"string": "우수"}]]}],
+    "current": {"id": "c", "entities": {"a": ["구름밭담당실", "department"], "t": ["눈결연구사업", "project", "cproof-target"]}, "claims": [["new-assignment", "a", "responsible_for", "t"], ["local-score", "t", "evaluation", {"string": "우수"}]]},
+    "current_proof": ["new-assignment", "local-score"],
+    "expected": [{"key": ["responsible_evaluation", "구름밭담당실", "눈결연구사업", {"string": "우수"}], "mode": "confirmed", "novelty": "current", "proofs": [["new-assignment", "local-score"], ["new-assignment", "old-score"]]}]
+  },
+  {
+    "id": "new-display-alias-with-own-claim",
+    "history": [{"id": "h", "entities": {"a": ["도토리전산실", "department", "alias-a"], "t": ["물방울지원시스템", "information_system"]}, "claims": [["former-duty", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"a": ["솔씨지원반", "department", "alias-a"]}, "claims": [["own-color", "a", "color", {"string": "초록"}]]},
+    "expected": [
+      {"key": ["attribution", "솔씨지원반", "operates", "물방울지원시스템"], "mode": "confirmed", "novelty": "new", "proofs": [["former-duty"]], "identity_min": 1},
+      {"key": ["attribution", "도토리전산실", "color", {"string": "초록"}], "mode": "confirmed", "novelty": "new", "proofs": [["own-color"]], "identity_min": 1}
+    ]
+  },
+  {
+    "id": "display-alias-already-attributed-in-history",
+    "history": [
+      {"id": "h1", "entities": {"a": ["산딸기관리실", "department", "old-alias-a"], "t": ["억새정보시스템", "information_system"]}, "claims": [["historic-duty", "a", "operates", "t"]]},
+      {"id": "h2", "entities": {"a": ["조약돌운영반", "department", "old-alias-a"]}, "claims": []}
+    ],
+    "current": {"id": "c", "entities": {"a": ["조약돌운영반", "department", "old-alias-a"]}, "claims": []},
+    "history_proof": ["historic-duty"],
+    "expected": [{"key": ["attribution", "조약돌운영반", "operates", "억새정보시스템"], "mode": "confirmed", "novelty": "history", "proofs": [["historic-duty"]], "identity_min": 1}]
+  },
+  {
+    "id": "ambiguous-subject-identity",
+    "history": [{"id": "h", "entities": {"a": ["보리운영실", "department"], "t": ["풀빛보관시스템", "information_system"]}, "claims": [["unmatched-duty", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["풀빛보관시스템", "information_system"]}, "claims": [["unmatched-schedule", "t", "scheduled_for", {"string": "2027-01-17"}]]},
+    "expected": [{"key": ["operating_schedule", "보리운영실", "풀빛보관시스템", {"string": "2027-01-17"}], "mode": "potential", "novelty": "unknown", "proofs": [["unmatched-duty", "unmatched-schedule"]], "identity_min": 1}]
+  },
+  {
+    "id": "partial-keeps-backed-premise",
+    "history": [{"id": "h", "status": "partial", "entities": {"a": ["솔바람연구소", "organization"], "t": ["샘물운영시스템", "information_system", "partial-target"]}, "claims": [["verified-duty", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["샘물운영시스템", "information_system", "partial-target"]}, "claims": [["current-schedule", "t", "scheduled_for", {"string": "2027-12-11"}]]},
+    "coverage": "partial",
+    "expected": [{"key": ["operating_schedule", "솔바람연구소", "샘물운영시스템", {"string": "2027-12-11"}], "mode": "potential", "novelty": "unknown", "proofs": [["verified-duty", "current-schedule"]], "identity_min": 1}]
+  },
+  {
+    "id": "partial-local-proof-still-evidenced",
+    "history": [],
+    "current": {"id": "c", "status": "partial", "entities": {"a": ["안개숲운영실", "department"], "t": ["가람기록시스템", "information_system"]}, "claims": [["local-operation", "a", "operates", "t"], ["local-event", "t", "scheduled_for", {"string": "2027-06-17"}]]},
+    "coverage": "partial",
+    "expected": [{"key": ["operating_schedule", "안개숲운영실", "가람기록시스템", {"string": "2027-06-17"}], "mode": "confirmed", "novelty": "current", "proofs": [["local-operation", "local-event"]]}]
+  },
+  {
+    "id": "repeated-send",
+    "history": [{"id": "h", "entities": {"a": ["새순운영실", "department", "repeat-a"], "t": ["하늘숲정보시스템", "information_system", "repeat-t"]}, "claims": [["repeat-duty", "a", "operates", "t"], ["repeat-event", "t", "scheduled_for", {"string": "2027-03-09"}]]}],
+    "current": {"id": "c", "copy": "h"},
+    "expected": [{"key": ["operating_schedule", "새순운영실", "하늘숲정보시스템", {"string": "2027-03-09"}], "mode": "confirmed", "novelty": "both", "proofs": [["repeat-duty", "repeat-event"]]}]
+  },
+  {
+    "id": "closed-uses-loop",
+    "history": [{"id": "h", "entities": {"a": ["겨울별네트워크", "network", "cycle-a"], "b": ["찬이슬네트워크", "network", "cycle-b"]}, "claims": [["forward", "a", "uses", "b"]]}],
+    "current": {"id": "c", "entities": {"a": ["겨울별네트워크", "network", "cycle-a"], "b": ["찬이슬네트워크", "network", "cycle-b"]}, "claims": [["return", "b", "uses", "a"]]},
+    "expected": []
+  },
+  {
+    "id": "different-recipient-scope",
+    "history": [{"id": "h", "outside": true, "entities": {"a": ["들꽃전산실", "department"], "t": ["눈꽃기록시스템", "information_system", "outside-t"]}, "claims": [["outside-duty", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["눈꽃기록시스템", "information_system", "outside-t"]}, "claims": [["inside-event", "t", "scheduled_for", {"string": "2027-03-20"}]]},
+    "expected": []
+  },
+  {
+    "id": "binary-head-already-directly-stated",
+    "rule": "servicing_window",
+    "history": [{"id": "h", "entities": {"a": ["산벚꽃관제실", "department", "head-a"], "t": ["맑은강지원시스템", "information_system", "head-t"]}, "claims": [["service", "a", "operates", "t"], ["literal-head", "a", "servicing_window", {"string": "2027-01-31"}]]}],
+    "current": {"id": "c", "entities": {"t": ["맑은강지원시스템", "information_system", "head-t"]}, "claims": [["event", "t", "scheduled_for", {"string": "2027-01-31"}]]},
+    "history_proof": ["literal-head"],
+    "expected": [{"key": ["servicing_window", "산벚꽃관제실", {"string": "2027-01-31"}], "mode": "confirmed", "novelty": "history", "proofs": [["service", "event"], ["literal-head"]], "identity_min": 1}]
+  },
+  {
+    "id": "independent-record-refutes-binary-head",
+    "rule": "servicing_window",
+    "history": [
+      {"id": "h1", "entities": {"a": ["보름달운영반", "department", "refutable-a"], "t": ["바다숲운영시스템", "information_system", "refutable-t"]}, "claims": [["service", "a", "operates", "t"]]},
+      {"id": "h2", "entities": {"a": ["보름달운영반", "department", "refutable-a"]}, "claims": [["direct-counterclaim", "a", "servicing_window", {"string": "2027-01-31"}, {"polarity": "negative"}]]}
+    ],
+    "current": {"id": "c", "entities": {"t": ["바다숲운영시스템", "information_system", "refutable-t"]}, "claims": [["event", "t", "scheduled_for", {"string": "2027-01-31"}]]},
+    "gap": "conflicting_claims",
+    "rejected_proof": ["service", "event", "direct-counterclaim"],
+    "expected": []
+  },
+  {
+    "id": "two-unresolved-joins",
+    "rule": "dependency_window",
+    "history": [
+      {"id": "h1", "entities": {"a": ["개울가관제실", "department"], "s": ["달무리정보시스템", "information_system"]}, "claims": [["service", "a", "operates", "s"]]},
+      {"id": "h2", "entities": {"n": ["별숲연결망", "network"]}, "claims": [["maintenance", "n", "scheduled_for", {"string": "2027-05-09"}]]}
+    ],
+    "current": {"id": "c", "entities": {"s": ["달무리정보시스템", "information_system"], "n": ["별숲연결망", "network"]}, "claims": [["dependency", "s", "depends_on", "n"]]},
+    "expected": [{"key": ["dependency_window", "개울가관제실", "별숲연결망", {"string": "2027-05-09"}], "mode": "potential", "novelty": "unknown", "proofs": [["service", "dependency", "maintenance"]], "identity_min": 2}]
+  },
+  {
+    "id": "three-premise-path-crosses-candidate-depth",
+    "rule": "dependency_window",
+    "history": [
+      {"id": "h1", "entities": {"a": ["반달운영실", "department"], "s": ["여름솔기록시스템", "information_system", "depth-s"]}, "claims": [["service", "a", "operates", "s"]]},
+      {"id": "h2", "entities": {"n": ["물새연결망", "network", "depth-n"]}, "claims": [["maintenance", "n", "scheduled_for", {"string": "2027-11-28"}]]}
+    ],
+    "current": {"id": "c", "entities": {"s": ["여름솔기록시스템", "information_system", "depth-s"], "n": ["물새연결망", "network", "depth-n"]}, "claims": [["dependency", "s", "depends_on", "n"]]},
+    "candidate_depth": 0,
+    "expected": [{"key": ["dependency_window", "반달운영실", "물새연결망", {"string": "2027-11-28"}], "mode": "confirmed", "novelty": "new", "proofs": [["service", "dependency", "maintenance"]], "identity_min": 2}]
+  },
+  {
+    "id": "work-budget-exhausted",
+    "history": [{"id": "h", "entities": {"a": ["붉은새운영실", "department"], "t": ["저녁노을시스템", "information_system", "budget-t"]}, "claims": [["budget-duty", "a", "operates", "t"]]}],
+    "current": {"id": "c", "entities": {"t": ["저녁노을시스템", "information_system", "budget-t"]}, "claims": [["budget-event", "t", "scheduled_for", {"string": "2027-05-06"}]]},
+    "work_limit": 1,
+    "gap": "work_limit",
+    "expected": [{"key": ["operating_schedule", "붉은새운영실", "저녁노을시스템", {"string": "2027-05-06"}], "mode": "confirmed", "novelty": "new", "proofs": [["budget-duty", "budget-event"]], "identity_min": 1}]
+  },
+  {
+    "id": "hypothetical-premise",
+    "history": [{"id": "h", "entities": {"a": ["하늬바람지원실", "department"], "t": ["달빛기록시스템", "information_system", "hyp-t"]}, "claims": [["hyp-duty", "a", "operates", "t", {"hypothetical": true}]]}],
+    "current": {"id": "c", "entities": {"t": ["달빛기록시스템", "information_system", "hyp-t"]}, "claims": [["event", "t", "scheduled_for", {"string": "2027-08-30"}]]},
+    "expected": []
+  }
+]

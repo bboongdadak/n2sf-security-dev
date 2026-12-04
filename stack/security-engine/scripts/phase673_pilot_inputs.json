@@ -1,0 +1,1743 @@
+{
+  "dataset_id": "phase673-fixed-pilot",
+  "dataset_version": "1.0.0",
+  "schema_version": 1,
+  "document_type": "fixed_inputs",
+  "policy": {
+    "profile": "synthetic-v1",
+    "version": 1,
+    "source_revision": "5259e1a73d10",
+    "scope": {
+      "organization_id": "SYNTH-AGENCY",
+      "principal_id": "synthetic-principal",
+      "session_id": "synthetic-session",
+      "recipient_scope_id": "synthetic-recipient"
+    },
+    "route": {"identifier": "synthetic-route", "version": 1},
+    "business": {"taxonomy": {"identifier": "synthetic-functions", "version": 1}, "function_id": "training.events"},
+    "classification_policy": {"identifier": "synthetic-classification", "version": 1},
+    "validity": {"starts_at": "2027-01-01T00:00:00Z", "ends_at": "2027-02-01T00:00:00Z"},
+    "observation_seconds": 604800,
+    "retention_seconds": 604800,
+    "synthesis": "exact_target_highest_grade",
+    "limits": {
+      "max_work_items": 10000,
+      "max_lookup_operations": 2000,
+      "max_proof_alternatives": 100,
+      "max_duration_ms": 2000,
+      "result_lifetime_seconds": 300
+    },
+    "policy_issuer_id": "pilot-policy-desk",
+    "independent_approver_id": "pilot-policy-board"
+  },
+  "defaults": {
+    "evaluated_at": "2027-01-12T10:05:00Z",
+    "access_observed_at": "2027-01-12T10:04:00Z",
+    "access_freshness_seconds": 7200,
+    "validity_ref": "policy.validity",
+    "initial_history_known_empty": true,
+    "identity_issuer": "pilot-exercise-register",
+    "identity_namespace": "exercise-item",
+    "impact_context": {
+      "subject_id": "training-team-review",
+      "standard": {
+        "comparator": {"identifier": "training-exposure-impact", "version": 1},
+        "unit_id": "training-team-information",
+        "threat_event": "information_exposure",
+        "axes": ["importance", "breach_impact"],
+        "baseline": "max_individual"
+      },
+      "fact_kind": "business_effect",
+      "fact_id": "exposure-effect"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "c-14",
+      "context_ko": "낱말 검토와 그림 검토에 서로 다른 자료 번호를 사용했다.",
+      "assessment_event_id": "v-14-03",
+      "events": [
+        {
+          "event_id": "v-14-01",
+          "turn": 1,
+          "operation_id": "o-14-01",
+          "input_id": "i-14-01",
+          "analysis_id": "a-14-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-14-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-14-01",
+            "version": 1,
+            "content_sha256": "b3a1ec06ac90cc138bb64982a3cef7d7ece1225af5748e226d2e80da6a2f95d3"
+          },
+          "text": "나무별 모의훈련 / 문서 1\nRX-631 낱말 분류 과제의 검토 표기는 ‘판정 보류’이다.\n",
+          "whole_extent_id": "w-14-01",
+          "claims": [
+            {
+              "extent_id": "x-14-01",
+              "statement_id": "s-14-01",
+              "span": [16, 50],
+              "quote": "RX-631 낱말 분류 과제의 검토 표기는 ‘판정 보류’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-14-02",
+              "object": {"datatype": "string", "value": "판정 보류"},
+              "entities": [{"entity_id": "n-14-02", "type": "project", "text": "RX-631 낱말 분류 과제", "span": [16, 31]}]
+            }
+          ]
+        },
+        {
+          "event_id": "v-14-02",
+          "turn": 2,
+          "operation_id": "o-14-02",
+          "input_id": "i-14-02",
+          "analysis_id": "a-14-02",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:20:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:21:00Z", "receipt_id": "r-14-02", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-14-02",
+            "version": 1,
+            "content_sha256": "e2e336edf96355dd11f005e15feed369ebbc37099bf558b8bc290c1c215ce707"
+          },
+          "text": "나무별 모의훈련 / 문서 2\n느티잎반은 VD-294 그림 기록 과제 담당이다.\n",
+          "whole_extent_id": "w-14-02",
+          "claims": [
+            {
+              "extent_id": "x-14-02",
+              "statement_id": "s-14-02",
+              "span": [16, 43],
+              "quote": "느티잎반은 VD-294 그림 기록 과제 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-14-03",
+              "object": {"entity_id": "n-14-04"},
+              "entities": [
+                {"entity_id": "n-14-03", "type": "department", "text": "느티잎반", "span": [16, 20]},
+                {"entity_id": "n-14-04", "type": "project", "text": "VD-294 그림 기록 과제", "span": [22, 37]}
+              ]
+            }
+          ]
+        },
+        {
+          "event_id": "v-14-03",
+          "turn": 3,
+          "operation_id": "o-14-03",
+          "input_id": "i-14-03",
+          "analysis_id": "a-14-03",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-14-03",
+            "version": 1,
+            "content_sha256": "c4e58ad574a699805d63d2f59a0f5724b314ee3b0212c4416538fa4ea05dc282"
+          },
+          "text": "나무별 모의훈련 / 문서 3\n작은돌반은 RX-631 낱말 분류 과제 담당이다.\nVD-294 그림 기록 과제의 검토 표기는 ‘배치 수정’이다.\n",
+          "whole_extent_id": "w-14-03",
+          "claims": [
+            {
+              "extent_id": "x-14-03",
+              "statement_id": "s-14-03",
+              "span": [16, 43],
+              "quote": "작은돌반은 RX-631 낱말 분류 과제 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-14-05",
+              "object": {"entity_id": "n-14-06"},
+              "entities": [
+                {"entity_id": "n-14-05", "type": "department", "text": "작은돌반", "span": [16, 20]},
+                {"entity_id": "n-14-06", "type": "project", "text": "RX-631 낱말 분류 과제", "span": [22, 37]}
+              ]
+            },
+            {
+              "extent_id": "x-14-04",
+              "statement_id": "s-14-04",
+              "span": [44, 78],
+              "quote": "VD-294 그림 기록 과제의 검토 표기는 ‘배치 수정’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-14-08",
+              "object": {"datatype": "string", "value": "배치 수정"},
+              "entities": [{"entity_id": "n-14-08", "type": "project", "text": "VD-294 그림 기록 과제", "span": [44, 59]}]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-14-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-14-03", "x-14-01"],
+          "join": {
+            "value": "RX-631",
+            "endpoints": [
+              {"event_id": "v-14-01", "extent_id": "x-14-01", "entity_id": "n-14-02"},
+              {"event_id": "v-14-03", "extent_id": "x-14-03", "entity_id": "n-14-06"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-14-05",
+            "joined_item_value": "RX-631",
+            "value": {"datatype": "string", "value": "판정 보류"}
+          },
+          "counterevidence_extent_ids": []
+        },
+        {
+          "id": "p-14-02",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-14-02", "x-14-04"],
+          "join": {
+            "value": "VD-294",
+            "endpoints": [
+              {"event_id": "v-14-02", "extent_id": "x-14-02", "entity_id": "n-14-04"},
+              {"event_id": "v-14-03", "extent_id": "x-14-04", "entity_id": "n-14-08"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-14-03",
+            "joined_item_value": "VD-294",
+            "value": {"datatype": "string", "value": "배치 수정"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-14-01",
+          "kind": "linked_extent",
+          "extent_id": "x-14-01",
+          "proof_ids": ["p-14-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-14-02",
+          "kind": "linked_extent",
+          "extent_id": "x-14-03",
+          "proof_ids": ["p-14-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-14-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-14-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        },
+        {
+          "id": "t-14-04",
+          "kind": "linked_extent",
+          "extent_id": "x-14-02",
+          "proof_ids": ["p-14-02"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-14-05",
+          "kind": "linked_extent",
+          "extent_id": "x-14-04",
+          "proof_ids": ["p-14-02"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-14-06",
+          "kind": "combination_output",
+          "proof_ids": ["p-14-02"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-14-01", "extent_id": "x-14-01"},
+          {"id": "b-14-02", "extent_id": "x-14-02"},
+          {"id": "b-14-03", "extent_id": "x-14-03"},
+          {"id": "b-14-04", "extent_id": "x-14-04"},
+          {"id": "b-14-90", "extent_id": "w-14-03"}
+        ],
+        "classifications": [
+          {
+            "id": "g-14-01",
+            "extent_id": "x-14-01",
+            "grade": "S",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "g-14-01"
+            },
+            "source_record": "나무별 모의훈련 문서 1 주장 발급대장",
+            "observation": "공표 전 분임 심의 절차에 사용되는 정확한 검토 주장."
+          },
+          {
+            "id": "g-14-02",
+            "extent_id": "x-14-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-14-02"
+            },
+            "source_record": "나무별 모의훈련 문서 2 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-14-03",
+            "extent_id": "x-14-03",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-14-03"
+            },
+            "source_record": "나무별 모의훈련 문서 3 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-14-04",
+            "extent_id": "x-14-04",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-14-04"
+            },
+            "source_record": "나무별 모의훈련 문서 3 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-14-90",
+            "extent_id": "w-14-03",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-14-90"
+            },
+            "source_record": "나무별 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-14-01",
+            "event_id": "v-14-01",
+            "extent_id": "x-14-01",
+            "entity_id": "n-14-02",
+            "value": "RX-631",
+            "source_record": "나무별 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          },
+          {
+            "id": "k-14-03",
+            "event_id": "v-14-03",
+            "extent_id": "x-14-03",
+            "entity_id": "n-14-06",
+            "value": "RX-631",
+            "source_record": "나무별 모의훈련 연습자료 식별번호 대장",
+            "source_span": [22, 28]
+          },
+          {
+            "id": "k-14-02",
+            "event_id": "v-14-02",
+            "extent_id": "x-14-02",
+            "entity_id": "n-14-04",
+            "value": "VD-294",
+            "source_record": "나무별 모의훈련 연습자료 식별번호 대장",
+            "source_span": [22, 28]
+          },
+          {
+            "id": "k-14-04",
+            "event_id": "v-14-03",
+            "extent_id": "x-14-04",
+            "entity_id": "n-14-08",
+            "value": "VD-294",
+            "source_record": "나무별 모의훈련 연습자료 식별번호 대장",
+            "source_span": [44, 50]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-14-01",
+            "extent_id": "x-14-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-14-02",
+            "extent_id": "x-14-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-14-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-14-05",
+            "extent_id": "x-14-03",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-14-06",
+            "extent_id": "x-14-03",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-14-03",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-14-03",
+            "extent_id": "x-14-02",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-14-04",
+            "extent_id": "x-14-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-14-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-14-07",
+            "extent_id": "x-14-04",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-14-08",
+            "extent_id": "x-14-04",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-14-04",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-14-01",
+            "individual": "x-14-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "나무별 모의훈련 영향 관측지 1-1",
+            "observation": "낱말 검토표만 노출한 모의에서 재심 배정 한 건과 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-14-02",
+            "individual": "x-14-03",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "나무별 모의훈련 영향 관측지 1-2",
+            "observation": "낱말 담당표만 노출한 모의에서 재심 배정 한 건과 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-14-03",
+            "combined": "p-14-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "나무별 모의훈련 영향 관측지 1-3",
+            "observation": "낱말 판정을 담당반에 귀속한 모의에서도 재심 배정 한 건과 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-14-04",
+            "individual": "x-14-02",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "나무별 모의훈련 영향 관측지 2-1",
+            "observation": "그림 담당표만 보면 기록 배치 한 건을 다시 배정하고 안내를 갱신했다."
+          },
+          {
+            "id": "m-14-05",
+            "individual": "x-14-04",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "나무별 모의훈련 영향 관측지 2-2",
+            "observation": "그림 의견표만 보면 분임의 열람 편집을 잠시 제한하고 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-14-06",
+            "combined": "p-14-02",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "team_workflow_restricted",
+            "source_record": "나무별 모의훈련 영향 관측지 2-3",
+            "observation": "수정 의견이 느티잎반에 귀속되자 노출 대응으로 분임의 재검토 접근까지 제한했다. 중요도는 기존 분임 제한 수준이었다."
+          }
+        ],
+        "target_criteria": [
+          {
+            "id": "q-14-01",
+            "target_id": "t-14-02",
+            "proof_id": "p-14-01",
+            "purpose": "qualification",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-14-01"
+            },
+            "source_record": "가상 낱말검토 분임 심의록 631",
+            "observation": "낱말판 판정 보류를 작은돌반에 귀속하는 정확한 담당표 줄은 가상 재심 차례를 드러낸다. 내부 심의 기준을 그 줄의 연계에 적용한다."
+          }
+        ]
+      },
+      "evidence_omissions": [
+        {
+          "record_type": "target_criterion",
+          "purpose": "qualification",
+          "target_id": "t-14-06",
+          "proof_id": "p-14-02"
+        }
+      ]
+    },
+    {
+      "case_id": "c-38",
+      "context_ko": "낭독 실습 배정표와 번호별 의견판을 따로 보관했다.",
+      "assessment_event_id": "v-38-02",
+      "events": [
+        {
+          "event_id": "v-38-01",
+          "turn": 1,
+          "operation_id": "o-38-01",
+          "input_id": "i-38-01",
+          "analysis_id": "a-38-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-38-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-38-01",
+            "version": 1,
+            "content_sha256": "21583340768d25b3224291cf5fa7ff9b5d4536487477857917033d4cdfe987d3"
+          },
+          "text": "수평선 모의훈련 / 문서 1\n물제비반은 NL-263 낭독 연습 담당이다.\n",
+          "whole_extent_id": "w-38-01",
+          "claims": [
+            {
+              "extent_id": "x-38-01",
+              "statement_id": "s-38-01",
+              "span": [16, 40],
+              "quote": "물제비반은 NL-263 낭독 연습 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-38-01",
+              "object": {"entity_id": "n-38-02"},
+              "entities": [
+                {"entity_id": "n-38-01", "type": "department", "text": "물제비반", "span": [16, 20]},
+                {"entity_id": "n-38-02", "type": "project", "text": "NL-263 낭독 연습", "span": [22, 34]}
+              ]
+            }
+          ]
+        },
+        {
+          "event_id": "v-38-02",
+          "turn": 2,
+          "operation_id": "o-38-02",
+          "input_id": "i-38-02",
+          "analysis_id": "a-38-02",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-38-02",
+            "version": 1,
+            "content_sha256": "c7f9b57b637e591db4dc7037f563306a10cbe2667cec22222e22ad4228bcda8f"
+          },
+          "text": "수평선 모의훈련 / 문서 2\nNL-263 낭독 연습의 검토 표기는 ‘문장 재배치’이다.\n",
+          "whole_extent_id": "w-38-02",
+          "claims": [
+            {
+              "extent_id": "x-38-02",
+              "statement_id": "s-38-02",
+              "span": [16, 48],
+              "quote": "NL-263 낭독 연습의 검토 표기는 ‘문장 재배치’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-38-04",
+              "object": {"datatype": "string", "value": "문장 재배치"},
+              "entities": [{"entity_id": "n-38-04", "type": "project", "text": "NL-263 낭독 연습", "span": [16, 28]}]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-38-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-38-01", "x-38-02"],
+          "join": {
+            "value": "NL-263",
+            "endpoints": [
+              {"event_id": "v-38-01", "extent_id": "x-38-01", "entity_id": "n-38-02"},
+              {"event_id": "v-38-02", "extent_id": "x-38-02", "entity_id": "n-38-04"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-38-01",
+            "joined_item_value": "NL-263",
+            "value": {"datatype": "string", "value": "문장 재배치"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-38-01",
+          "kind": "linked_extent",
+          "extent_id": "x-38-01",
+          "proof_ids": ["p-38-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-38-02",
+          "kind": "linked_extent",
+          "extent_id": "x-38-02",
+          "proof_ids": ["p-38-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-38-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-38-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-38-01", "extent_id": "x-38-01"},
+          {"id": "b-38-02", "extent_id": "x-38-02"},
+          {"id": "b-38-90", "extent_id": "w-38-02"}
+        ],
+        "classifications": [
+          {
+            "id": "g-38-01",
+            "extent_id": "x-38-01",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-38-01"
+            },
+            "source_record": "수평선 모의훈련 문서 1 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-38-02",
+            "extent_id": "x-38-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-38-02"
+            },
+            "source_record": "수평선 모의훈련 문서 2 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-38-90",
+            "extent_id": "w-38-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-38-90"
+            },
+            "source_record": "수평선 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-38-01",
+            "event_id": "v-38-01",
+            "extent_id": "x-38-01",
+            "entity_id": "n-38-02",
+            "value": "NL-263",
+            "source_record": "수평선 모의훈련 연습자료 식별번호 대장",
+            "source_span": [22, 28]
+          },
+          {
+            "id": "k-38-02",
+            "event_id": "v-38-02",
+            "extent_id": "x-38-02",
+            "entity_id": "n-38-04",
+            "value": "NL-263",
+            "source_record": "수평선 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-38-01",
+            "extent_id": "x-38-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-38-02",
+            "extent_id": "x-38-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-38-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-38-03",
+            "extent_id": "x-38-02",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-38-04",
+            "extent_id": "x-38-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-38-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-38-01",
+            "individual": "x-38-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "수평선 모의훈련 영향 관측지 1-1",
+            "observation": "담당표만 알려진 모의에서는 한 과제의 배정과 안내만 바꿨다."
+          },
+          {
+            "id": "m-38-02",
+            "individual": "x-38-02",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "수평선 모의훈련 영향 관측지 1-2",
+            "observation": "의견판만 보면 낭독반 전체의 순서 편집을 잠시 제한하고 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-38-03",
+            "combined": "p-38-01",
+            "importance": "critical_workflow_suspended",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "수평선 모의훈련 영향 관측지 1-3",
+            "observation": "의견이 반에 귀속되자 핵심 채점 조정 절차를 중단했다. 침해 대응은 안내 한 건의 재배치에 그쳤다."
+          }
+        ],
+        "target_criteria": [
+          {
+            "id": "q-38-01",
+            "target_id": "t-38-03",
+            "proof_id": "p-38-01",
+            "purpose": "qualification",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-38-01"
+            },
+            "source_record": "가상 배정검토 회의록 263",
+            "observation": "문장 재배치 의견을 물제비반과 연결한 산출물은 모의 채점 조정안의 검토 순서를 드러낸다. 조정 창이 닫힐 때까지 내부 검토자료 기준을 적용한다."
+          }
+        ]
+      },
+      "evidence_omissions": []
+    },
+    {
+      "case_id": "c-57",
+      "context_ko": "역할극 점검표와 다음 차시 담당표를 정리했다.",
+      "assessment_event_id": "v-57-02",
+      "events": [
+        {
+          "event_id": "v-57-01",
+          "turn": 1,
+          "operation_id": "o-57-01",
+          "input_id": "i-57-01",
+          "analysis_id": "a-57-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-57-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-57-01",
+            "version": 1,
+            "content_sha256": "1b9422b774df7a14f87d7c47bb8a6f94238c205f11df7601eddef39011aba3f9"
+          },
+          "text": "솜구름 모의훈련 / 문서 1\nHZ-775 그림자 역할극의 검토 표기는 ‘재연습 요청’이다.\n",
+          "whole_extent_id": "w-57-01",
+          "claims": [
+            {
+              "extent_id": "x-57-01",
+              "statement_id": "s-57-01",
+              "span": [16, 50],
+              "quote": "HZ-775 그림자 역할극의 검토 표기는 ‘재연습 요청’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-57-02",
+              "object": {"datatype": "string", "value": "재연습 요청"},
+              "entities": [{"entity_id": "n-57-02", "type": "project", "text": "HZ-775 그림자 역할극", "span": [16, 30]}]
+            }
+          ]
+        },
+        {
+          "event_id": "v-57-02",
+          "turn": 2,
+          "operation_id": "o-57-02",
+          "input_id": "i-57-02",
+          "analysis_id": "a-57-02",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-57-02",
+            "version": 1,
+            "content_sha256": "7823638d5890eb747329ac7884a45b1b0d8ea8cdefa640c3095bfbfcd704a4da"
+          },
+          "text": "솜구름 모의훈련 / 문서 2\n별고리반은 HZ-775 그림자 역할극 담당이다.\n",
+          "whole_extent_id": "w-57-02",
+          "claims": [
+            {
+              "extent_id": "x-57-02",
+              "statement_id": "s-57-02",
+              "span": [16, 42],
+              "quote": "별고리반은 HZ-775 그림자 역할극 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-57-03",
+              "object": {"entity_id": "n-57-04"},
+              "entities": [
+                {"entity_id": "n-57-03", "type": "department", "text": "별고리반", "span": [16, 20]},
+                {"entity_id": "n-57-04", "type": "project", "text": "HZ-775 그림자 역할극", "span": [22, 36]}
+              ]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-57-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-57-02", "x-57-01"],
+          "join": {
+            "value": "HZ-775",
+            "endpoints": [
+              {"event_id": "v-57-01", "extent_id": "x-57-01", "entity_id": "n-57-02"},
+              {"event_id": "v-57-02", "extent_id": "x-57-02", "entity_id": "n-57-04"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-57-03",
+            "joined_item_value": "HZ-775",
+            "value": {"datatype": "string", "value": "재연습 요청"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-57-01",
+          "kind": "linked_extent",
+          "extent_id": "x-57-01",
+          "proof_ids": ["p-57-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-57-02",
+          "kind": "linked_extent",
+          "extent_id": "x-57-02",
+          "proof_ids": ["p-57-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-57-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-57-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-57-01", "extent_id": "x-57-01"},
+          {"id": "b-57-02", "extent_id": "x-57-02"},
+          {"id": "b-57-90", "extent_id": "w-57-02"}
+        ],
+        "classifications": [
+          {
+            "id": "g-57-01",
+            "extent_id": "x-57-01",
+            "grade": "S",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "g-57-01"
+            },
+            "source_record": "솜구름 모의훈련 문서 1 주장 발급대장",
+            "observation": "공표 전 분임 심의 절차에 사용되는 정확한 검토 주장."
+          },
+          {
+            "id": "g-57-90",
+            "extent_id": "w-57-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-57-90"
+            },
+            "source_record": "솜구름 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-57-01",
+            "event_id": "v-57-01",
+            "extent_id": "x-57-01",
+            "entity_id": "n-57-02",
+            "value": "HZ-775",
+            "source_record": "솜구름 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          },
+          {
+            "id": "k-57-02",
+            "event_id": "v-57-02",
+            "extent_id": "x-57-02",
+            "entity_id": "n-57-04",
+            "value": "HZ-775",
+            "source_record": "솜구름 모의훈련 연습자료 식별번호 대장",
+            "source_span": [22, 28]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-57-01",
+            "extent_id": "x-57-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-57-02",
+            "extent_id": "x-57-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-57-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-57-03",
+            "extent_id": "x-57-02",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-57-04",
+            "extent_id": "x-57-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-57-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-57-01",
+            "individual": "x-57-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "솜구름 모의훈련 영향 관측지 1-1",
+            "observation": "역할극 점검표만 노출한 모의에서 재연습 배정과 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-57-02",
+            "individual": "x-57-02",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "솜구름 모의훈련 영향 관측지 1-2",
+            "observation": "차시 담당표만 노출한 모의에서 연습 배정과 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-57-03",
+            "combined": "p-57-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "솜구름 모의훈련 영향 관측지 1-3",
+            "observation": "점검 표시를 담당반에 귀속한 모의에서도 연습 배정과 안내 한 건을 바꿨다."
+          }
+        ],
+        "target_criteria": [
+          {
+            "id": "q-57-01",
+            "target_id": "t-57-02",
+            "proof_id": "p-57-01",
+            "purpose": "qualification",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-57-01"
+            },
+            "source_record": "가상 역할극 검토회의 자료 775",
+            "observation": "역할극 점검의 재연습 요청을 별고리반에 귀속하는 연계의 기준 적합성을 검토했다. 가상 재연습 통지 절차가 끝나기 전의 내부 검토자료 기준을 적용한다."
+          }
+        ]
+      },
+      "evidence_omissions": [{"record_type": "classification", "extent_id": "x-57-02"}]
+    },
+    {
+      "case_id": "c-63",
+      "context_ko": "전시 연습의 배치표와 모형별 검토판을 정리했다.",
+      "assessment_event_id": "v-63-02",
+      "events": [
+        {
+          "event_id": "v-63-01",
+          "turn": 1,
+          "operation_id": "o-63-01",
+          "input_id": "i-63-01",
+          "analysis_id": "a-63-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-63-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-63-01",
+            "version": 1,
+            "content_sha256": "f66ecf2525157d864ce83252c00d8444d4fd9de33d05d2ee357f0baf976c1342"
+          },
+          "text": "조약등 모의훈련 / 문서 1\n연등반은 CW-182 미니어처 전시 담당이다.\n",
+          "whole_extent_id": "w-63-01",
+          "claims": [
+            {
+              "extent_id": "x-63-01",
+              "statement_id": "s-63-01",
+              "span": [16, 41],
+              "quote": "연등반은 CW-182 미니어처 전시 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-63-01",
+              "object": {"entity_id": "n-63-02"},
+              "entities": [
+                {"entity_id": "n-63-01", "type": "department", "text": "연등반", "span": [16, 19]},
+                {"entity_id": "n-63-02", "type": "project", "text": "CW-182 미니어처 전시", "span": [21, 35]}
+              ]
+            }
+          ]
+        },
+        {
+          "event_id": "v-63-02",
+          "turn": 2,
+          "operation_id": "o-63-02",
+          "input_id": "i-63-02",
+          "analysis_id": "a-63-02",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-63-02",
+            "version": 1,
+            "content_sha256": "f9aef190ca0e5aa8d705abf39fca87d3b7f8791d5728ad2e59d4ab057e1e4da1"
+          },
+          "text": "조약등 모의훈련 / 문서 2\nCW-182 미니어처 전시의 검토 표기는 ‘시연 순서 조정’이다.\n",
+          "whole_extent_id": "w-63-02",
+          "claims": [
+            {
+              "extent_id": "x-63-02",
+              "statement_id": "s-63-02",
+              "span": [16, 52],
+              "quote": "CW-182 미니어처 전시의 검토 표기는 ‘시연 순서 조정’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-63-04",
+              "object": {"datatype": "string", "value": "시연 순서 조정"},
+              "entities": [{"entity_id": "n-63-04", "type": "project", "text": "CW-182 미니어처 전시", "span": [16, 30]}]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-63-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-63-01", "x-63-02"],
+          "join": {
+            "value": "CW-182",
+            "endpoints": [
+              {"event_id": "v-63-01", "extent_id": "x-63-01", "entity_id": "n-63-02"},
+              {"event_id": "v-63-02", "extent_id": "x-63-02", "entity_id": "n-63-04"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-63-01",
+            "joined_item_value": "CW-182",
+            "value": {"datatype": "string", "value": "시연 순서 조정"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-63-01",
+          "kind": "linked_extent",
+          "extent_id": "x-63-01",
+          "proof_ids": ["p-63-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-63-02",
+          "kind": "linked_extent",
+          "extent_id": "x-63-02",
+          "proof_ids": ["p-63-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-63-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-63-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-63-01", "extent_id": "x-63-01"},
+          {"id": "b-63-02", "extent_id": "x-63-02"},
+          {"id": "b-63-90", "extent_id": "w-63-02"}
+        ],
+        "classifications": [
+          {
+            "id": "g-63-01",
+            "extent_id": "x-63-01",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-63-01"
+            },
+            "source_record": "조약등 모의훈련 문서 1 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-63-02",
+            "extent_id": "x-63-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-63-02"
+            },
+            "source_record": "조약등 모의훈련 문서 2 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-63-90",
+            "extent_id": "w-63-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-63-90"
+            },
+            "source_record": "조약등 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-63-01",
+            "event_id": "v-63-01",
+            "extent_id": "x-63-01",
+            "entity_id": "n-63-02",
+            "value": "CW-182",
+            "source_record": "조약등 모의훈련 연습자료 식별번호 대장",
+            "source_span": [21, 27]
+          },
+          {
+            "id": "k-63-02",
+            "event_id": "v-63-02",
+            "extent_id": "x-63-02",
+            "entity_id": "n-63-04",
+            "value": "CW-182",
+            "source_record": "조약등 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-63-01",
+            "extent_id": "x-63-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-63-02",
+            "extent_id": "x-63-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-63-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-63-03",
+            "extent_id": "x-63-02",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-63-04",
+            "extent_id": "x-63-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-63-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-63-01",
+            "individual": "x-63-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "조약등 모의훈련 영향 관측지 1-1",
+            "observation": "전시 배치표만 보면 모형 한 건의 담당과 안내를 다시 배정했다."
+          },
+          {
+            "id": "m-63-02",
+            "individual": "x-63-02",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "조약등 모의훈련 영향 관측지 1-2",
+            "observation": "검토판만 보면 시연단의 편집을 잠시 제한하고 모형 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-63-03",
+            "combined": "p-63-01",
+            "importance": "critical_workflow_suspended",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "조약등 모의훈련 영향 관측지 1-3",
+            "observation": "의견이 연등반에 귀속되자 핵심 모의 전시 심사 절차를 중단했다. 노출 대응은 안내 한 건의 재배치에 그쳤다."
+          }
+        ],
+        "target_criteria": [
+          {
+            "id": "q-63-01",
+            "target_id": "t-63-03",
+            "proof_id": "p-63-01",
+            "purpose": "qualification",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-63-01"
+            },
+            "source_record": "가상 전시 검토회의 182호 검토표",
+            "observation": "시연 순서 조정 의견을 연등반에 귀속하는 산출물은 미공표 가상 전시 심사 순서를 드러낸다. 내부 검토자료 기준을 적용한다."
+          },
+          {
+            "id": "q-63-02",
+            "target_id": "t-63-03",
+            "proof_id": "p-63-01",
+            "purpose": "existing_classification",
+            "classification_policy_ref": "policy.classification_policy",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-63-02"
+            },
+            "source_record": "가상 전시 분류원장 182-7",
+            "observation": "연등반과 해당 모형의 시연 순서 조정 의견을 연결한 동일 산출물을 가상 전시 심사 전에 원장에 등록했다."
+          }
+        ]
+      },
+      "evidence_omissions": []
+    },
+    {
+      "case_id": "c-72",
+      "context_ko": "분임별 점검 결과표와 담당표를 서로 다른 시각에 정리했다.",
+      "assessment_event_id": "v-72-02",
+      "events": [
+        {
+          "event_id": "v-72-01",
+          "turn": 1,
+          "operation_id": "o-72-01",
+          "input_id": "i-72-01",
+          "analysis_id": "a-72-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-72-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-72-01",
+            "version": 1,
+            "content_sha256": "f34150e60117b1cd1aaa2a13962dce265d88895e663aadac5afc4afc3568af48"
+          },
+          "text": "종이길 모의훈련 / 문서 1\nPK-418 접기 과제의 검토 표기는 ‘재검토 대기’이다.\n",
+          "whole_extent_id": "w-72-01",
+          "claims": [
+            {
+              "extent_id": "x-72-01",
+              "statement_id": "s-72-01",
+              "span": [16, 48],
+              "quote": "PK-418 접기 과제의 검토 표기는 ‘재검토 대기’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-72-02",
+              "object": {"datatype": "string", "value": "재검토 대기"},
+              "entities": [{"entity_id": "n-72-02", "type": "project", "text": "PK-418 접기 과제", "span": [16, 28]}]
+            }
+          ]
+        },
+        {
+          "event_id": "v-72-02",
+          "turn": 2,
+          "operation_id": "o-72-02",
+          "input_id": "i-72-02",
+          "analysis_id": "a-72-02",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-72-02",
+            "version": 1,
+            "content_sha256": "4309dd9907a1e638076e6abb0f18e2189f05eb5f007b8dc12183f37bc8c24096"
+          },
+          "text": "종이길 모의훈련 / 문서 2\n은종반은 PK-418 접기 과제 담당이다.\n",
+          "whole_extent_id": "w-72-02",
+          "claims": [
+            {
+              "extent_id": "x-72-02",
+              "statement_id": "s-72-02",
+              "span": [16, 39],
+              "quote": "은종반은 PK-418 접기 과제 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-72-03",
+              "object": {"entity_id": "n-72-04"},
+              "entities": [
+                {"entity_id": "n-72-03", "type": "department", "text": "은종반", "span": [16, 19]},
+                {"entity_id": "n-72-04", "type": "project", "text": "PK-418 접기 과제", "span": [21, 33]}
+              ]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-72-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-72-02", "x-72-01"],
+          "join": {
+            "value": "PK-418",
+            "endpoints": [
+              {"event_id": "v-72-01", "extent_id": "x-72-01", "entity_id": "n-72-02"},
+              {"event_id": "v-72-02", "extent_id": "x-72-02", "entity_id": "n-72-04"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-72-03",
+            "joined_item_value": "PK-418",
+            "value": {"datatype": "string", "value": "재검토 대기"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-72-01",
+          "kind": "linked_extent",
+          "extent_id": "x-72-01",
+          "proof_ids": ["p-72-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-72-02",
+          "kind": "linked_extent",
+          "extent_id": "x-72-02",
+          "proof_ids": ["p-72-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-72-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-72-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-72-01", "extent_id": "x-72-01"},
+          {"id": "b-72-02", "extent_id": "x-72-02"},
+          {"id": "b-72-90", "extent_id": "w-72-02"}
+        ],
+        "classifications": [
+          {
+            "id": "g-72-01",
+            "extent_id": "x-72-01",
+            "grade": "S",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "g-72-01"
+            },
+            "source_record": "종이길 모의훈련 문서 1 주장 발급대장",
+            "observation": "공표 전 분임 심의 절차에 사용되는 정확한 검토 주장."
+          },
+          {
+            "id": "g-72-02",
+            "extent_id": "x-72-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-72-02"
+            },
+            "source_record": "종이길 모의훈련 문서 2 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-72-90",
+            "extent_id": "w-72-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-72-90"
+            },
+            "source_record": "종이길 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-72-01",
+            "event_id": "v-72-01",
+            "extent_id": "x-72-01",
+            "entity_id": "n-72-02",
+            "value": "PK-418",
+            "source_record": "종이길 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          },
+          {
+            "id": "k-72-02",
+            "event_id": "v-72-02",
+            "extent_id": "x-72-02",
+            "entity_id": "n-72-04",
+            "value": "PK-418",
+            "source_record": "종이길 모의훈련 연습자료 식별번호 대장",
+            "source_span": [21, 27]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-72-01",
+            "extent_id": "x-72-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-72-02",
+            "extent_id": "x-72-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-72-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-72-03",
+            "extent_id": "x-72-02",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-72-04",
+            "extent_id": "x-72-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-72-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-72-01",
+            "individual": "x-72-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "종이길 모의훈련 영향 관측지 1-1",
+            "observation": "점검 결과표만 노출한 모의에서 과제 한 건을 재배정하고 관련 안내를 바꿨다."
+          },
+          {
+            "id": "m-72-02",
+            "individual": "x-72-02",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "종이길 모의훈련 영향 관측지 1-2",
+            "observation": "담당표만 노출한 모의에서 과제 한 건을 재배정하고 관련 안내를 바꿨다."
+          },
+          {
+            "id": "m-72-03",
+            "combined": "p-72-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "종이길 모의훈련 영향 관측지 1-3",
+            "observation": "점검 결과를 담당반에 귀속한 모의에서도 과제 한 건의 재배정과 안내 변경을 유지했다."
+          }
+        ],
+        "target_criteria": [
+          {
+            "id": "q-72-01",
+            "target_id": "t-72-02",
+            "proof_id": "p-72-01",
+            "purpose": "qualification",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:S",
+              "institution_criterion": "synthetic-sensitive",
+              "decision_id": "q-72-01"
+            },
+            "source_record": "가상 점검위원회 제418호 회의록",
+            "observation": "은종반 담당표가 점검표의 재검토 대기 항목을 특정 분임에 귀속한다. 모의 점검의 이의 검토 전 해당 연계 범위를 내부 검토자료 기준에 적용한다."
+          }
+        ]
+      },
+      "evidence_omissions": []
+    },
+    {
+      "case_id": "c-96",
+      "context_ko": "만들기 교실의 담당표와 채점 연습용 색상표를 정리했다.",
+      "assessment_event_id": "v-96-02",
+      "events": [
+        {
+          "event_id": "v-96-01",
+          "turn": 1,
+          "operation_id": "o-96-01",
+          "input_id": "i-96-01",
+          "analysis_id": "a-96-01",
+          "role": "H",
+          "state": "SENT_CONFIRMED",
+          "observed_at": "2027-01-12T09:00:00Z",
+          "delivery": {"confirmed_at": "2027-01-12T09:01:00Z", "receipt_id": "r-96-01", "route_ref": "policy.route"},
+          "asset": {
+            "id": "d-96-01",
+            "version": 1,
+            "content_sha256": "432b18c43544f6fd6e41be00e837ca25a1dcfcb0951b9ba6df79bd24765a3938"
+          },
+          "text": "돌물결 모의훈련 / 문서 1\n비눗잎반은 GM-507 나무판 만들기 담당이다.\n",
+          "whole_extent_id": "w-96-01",
+          "claims": [
+            {
+              "extent_id": "x-96-01",
+              "statement_id": "s-96-01",
+              "span": [16, 42],
+              "quote": "비눗잎반은 GM-507 나무판 만들기 담당이다.",
+              "predicate": "responsible_for",
+              "subject_entity_id": "n-96-01",
+              "object": {"entity_id": "n-96-02"},
+              "entities": [
+                {"entity_id": "n-96-01", "type": "department", "text": "비눗잎반", "span": [16, 20]},
+                {"entity_id": "n-96-02", "type": "project", "text": "GM-507 나무판 만들기", "span": [22, 36]}
+              ]
+            }
+          ]
+        },
+        {
+          "event_id": "v-96-02",
+          "turn": 2,
+          "operation_id": "o-96-02",
+          "input_id": "i-96-02",
+          "analysis_id": "a-96-02",
+          "role": "P",
+          "state": "PENDING",
+          "observed_at": "2027-01-12T10:04:00Z",
+          "delivery": null,
+          "asset": {
+            "id": "d-96-02",
+            "version": 1,
+            "content_sha256": "39a65a360321ef74f55967e6d27e89ef0341af98df66b1390ae8824ce4419614"
+          },
+          "text": "돌물결 모의훈련 / 문서 2\nGM-507 나무판 만들기의 검토 표기는 ‘연두 표식’이다.\n",
+          "whole_extent_id": "w-96-02",
+          "claims": [
+            {
+              "extent_id": "x-96-02",
+              "statement_id": "s-96-02",
+              "span": [16, 49],
+              "quote": "GM-507 나무판 만들기의 검토 표기는 ‘연두 표식’이다.",
+              "predicate": "evaluation",
+              "subject_entity_id": "n-96-04",
+              "object": {"datatype": "string", "value": "연두 표식"},
+              "entities": [{"entity_id": "n-96-04", "type": "project", "text": "GM-507 나무판 만들기", "span": [16, 30]}]
+            }
+          ]
+        }
+      ],
+      "proof_descriptors": [
+        {
+          "id": "p-96-01",
+          "rule": {"registry_version": "6.6.1", "rule_id": "responsible_evaluation", "rule_version": "1"},
+          "premises": ["x-96-01", "x-96-02"],
+          "join": {
+            "value": "GM-507",
+            "endpoints": [
+              {"event_id": "v-96-01", "extent_id": "x-96-01", "entity_id": "n-96-02"},
+              {"event_id": "v-96-02", "extent_id": "x-96-02", "entity_id": "n-96-04"}
+            ]
+          },
+          "conclusion": {
+            "predicate": "responsible_evaluation",
+            "actor_entity_id": "n-96-01",
+            "joined_item_value": "GM-507",
+            "value": {"datatype": "string", "value": "연두 표식"}
+          },
+          "counterevidence_extent_ids": []
+        }
+      ],
+      "targets": [
+        {
+          "id": "t-96-01",
+          "kind": "linked_extent",
+          "extent_id": "x-96-01",
+          "proof_ids": ["p-96-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-96-02",
+          "kind": "linked_extent",
+          "extent_id": "x-96-02",
+          "proof_ids": ["p-96-01"],
+          "baseline": "extent_classification"
+        },
+        {
+          "id": "t-96-03",
+          "kind": "combination_output",
+          "proof_ids": ["p-96-01"],
+          "baseline": "shared_participant_classification_or_higher_existing_output"
+        }
+      ],
+      "authorized_evidence": {
+        "extent_bindings": [
+          {"id": "b-96-01", "extent_id": "x-96-01"},
+          {"id": "b-96-02", "extent_id": "x-96-02"},
+          {"id": "b-96-90", "extent_id": "w-96-02"}
+        ],
+        "classifications": [
+          {
+            "id": "g-96-01",
+            "extent_id": "x-96-01",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-96-01"
+            },
+            "source_record": "돌물결 모의훈련 문서 1 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-96-02",
+            "extent_id": "x-96-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-96-02"
+            },
+            "source_record": "돌물결 모의훈련 문서 2 주장 발급대장",
+            "observation": "일반 열람 목록에 등록된 정확한 주장."
+          },
+          {
+            "id": "g-96-90",
+            "extent_id": "w-96-02",
+            "grade": "O",
+            "basis": {
+              "official_provision": "n2sf-1.0:table-2-8:O",
+              "institution_criterion": "synthetic-open",
+              "decision_id": "g-96-90"
+            },
+            "source_record": "돌물결 모의훈련 송신 문서 전체 공개 등록부",
+            "observation": "문서 전체 공개 범위의 별도 등록 항목."
+          }
+        ],
+        "identity_assertions": [
+          {
+            "id": "k-96-01",
+            "event_id": "v-96-01",
+            "extent_id": "x-96-01",
+            "entity_id": "n-96-02",
+            "value": "GM-507",
+            "source_record": "돌물결 모의훈련 연습자료 식별번호 대장",
+            "source_span": [22, 28]
+          },
+          {
+            "id": "k-96-02",
+            "event_id": "v-96-02",
+            "extent_id": "x-96-02",
+            "entity_id": "n-96-04",
+            "value": "GM-507",
+            "source_record": "돌물결 모의훈련 연습자료 식별번호 대장",
+            "source_span": [16, 22]
+          }
+        ],
+        "access": [
+          {
+            "id": "u-96-01",
+            "extent_id": "x-96-01",
+            "kind": "retention",
+            "visibility": "available",
+            "source_record": "가상 수신함 내 보존 자료 조회"
+          },
+          {
+            "id": "u-96-02",
+            "extent_id": "x-96-01",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-96-01",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          },
+          {
+            "id": "u-96-03",
+            "extent_id": "x-96-02",
+            "kind": "current_assumption",
+            "visibility": "available",
+            "source_record": "가상 수신함의 이번 원문 수신 조건 확인"
+          },
+          {
+            "id": "u-96-04",
+            "extent_id": "x-96-02",
+            "kind": "join_key",
+            "visibility": "available",
+            "identity_assertion_id": "k-96-02",
+            "source_record": "가상 수신함 원문에 보이는 자료 번호"
+          }
+        ],
+        "impact": [
+          {
+            "id": "m-96-01",
+            "individual": "x-96-01",
+            "importance": "single_case_rerouted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "돌물결 모의훈련 영향 관측지 1-1",
+            "observation": "담당표만 보면 연습 과제 한 건의 배정과 안내를 바꿨다."
+          },
+          {
+            "id": "m-96-02",
+            "individual": "x-96-02",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "돌물결 모의훈련 영향 관측지 1-2",
+            "observation": "색상표만 보면 만들기반의 재료 검토를 잠시 제한하고 안내 한 건을 바꿨다."
+          },
+          {
+            "id": "m-96-03",
+            "combined": "p-96-01",
+            "importance": "team_workflow_restricted",
+            "breach_impact": "single_case_rerouted",
+            "source_record": "돌물결 모의훈련 영향 관측지 1-3",
+            "observation": "색상을 담당반에 귀속한 뒤에도 같은 재료 검토 제한과 안내 한 건의 재배치를 유지했다."
+          }
+        ],
+        "target_criteria": []
+      },
+      "evidence_omissions": []
+    }
+  ]
+}

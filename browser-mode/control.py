@@ -1,0 +1,225 @@
+"""WSL-local browser-mode supervisor; no network settings are changed here."""
+import argparse
+import base64
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+from provider import CONFIG
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = Path.home() / '.local/state/n2sf-browser' / hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
+CA = STATE / 'ca'
+CERT = CA / 'mitmproxy-ca-cert.cer'
+PY = Path(os.environ.get('N2SF_BROWSER_PYTHON', os.environ.get('N2SF_DEMO_PYTHON', str(ROOT/'.venv/bin/python'))))
+MITM = Path(os.environ.get('N2SF_BROWSER_MITMDUMP', os.environ.get('N2SF_VERIFY_MITMDUMP', str(ROOT/'.proxy-venv/bin/mitmdump'))))
+PID = STATE / 'supervisor.json'
+TOKEN = STATE / 'engine.token'
+UI_TOKEN = STATE / 'ui-preflight.token'
+READY = STATE / 'ready.json'
+ENV = {**os.environ, 'N2SF_BROWSER_STATE':str(STATE), 'PYTHONDONTWRITEBYTECODE':'1','N2SF_BROWSER_INTEGRATED':'1'}
+
+
+def setup():
+    os.umask(0o077)
+    for path in (STATE, CA):
+        path.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if path.is_symlink() or path.stat().st_uid != os.getuid() or path.stat().st_mode & 0o077:
+            raise RuntimeError('unsafe_state_directory')
+    if not TOKEN.exists():
+        TOKEN.write_text(secrets.token_hex(32))
+    if TOKEN.is_symlink() or TOKEN.stat().st_uid != os.getuid() or TOKEN.stat().st_mode & 0o077:
+        raise RuntimeError('unsafe_token_file')
+
+
+def executable(path):
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise RuntimeError('missing_runtime: '+str(path))
+
+
+def prepare():
+    executable(MITM)
+    if not CERT.exists() or not (CA/'mitmproxy-ca.pem').exists():
+        if any(CA.iterdir()):
+            raise RuntimeError('incomplete_ca_directory_do_not_regenerate')
+        proxy_python = MITM.parent / 'python'
+        executable(proxy_python)
+        subprocess.run([str(proxy_python), '-c',
+            'from pathlib import Path; import sys; from mitmproxy.certs import CertStore; '
+            'CertStore.create_store(Path(sys.argv[1]), "mitmproxy", 2048, organization="N2SF", cn="N2SF Browser Mode CA")',
+            str(CA)], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=30)
+    for path in (CERT, CA/'mitmproxy-ca.pem'):
+        if path.is_symlink() or path.stat().st_uid != os.getuid():
+            raise RuntimeError('unsafe_ca_file')
+        path.chmod(0o600)
+    # mitmproxy .cer is PEM on some versions: export DER, public certificate only.
+    result = subprocess.run(['openssl','x509','-in',str(CERT),'-outform','DER'],capture_output=True)
+    if result.returncode:
+        result = subprocess.run(['openssl','x509','-inform','DER','-in',str(CERT),'-outform','DER'],capture_output=True,check=True)
+    public = result.stdout
+    if not public or b'PRIVATE KEY' in public:
+        raise RuntimeError('invalid_public_certificate')
+    subprocess.run(['openssl','x509','-inform','DER','-checkend','86400','-noout'],input=public,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
+    pub = subprocess.run(['openssl','x509','-inform','DER','-pubkey','-noout'],input=public,capture_output=True,check=True).stdout
+    key_pub = subprocess.run(['openssl','pkey','-in',str(CA/'mitmproxy-ca.pem'),'-pubout'],capture_output=True,check=True).stdout
+    if pub != key_pub: raise RuntimeError('ca_key_mismatch')
+    return {'certificate_der_base64':base64.b64encode(public).decode(), 'thumbprint':hashlib.sha1(public).hexdigest().upper()}
+
+
+def stamp(pid):
+    try:
+        args = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+        fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')',1)[1].split()
+        if fields[0] != 'Z' and os.fsencode(Path(__file__).resolve()) in args and b'serve' in args:
+            return fields[19]
+    except (OSError, IndexError): pass
+    return None
+
+
+def active():
+    try:
+        data = json.loads(PID.read_text())
+        pid = data['pid']
+        if type(pid) is int and pid > 1 and stamp(pid) == data['stamp'] and data['stamp'] is not None:
+            return pid
+    except (OSError, ValueError, KeyError, TypeError): pass
+    return None
+
+
+def port_open(port):
+    try:
+        with socket.create_connection(('127.0.0.1',port),timeout=.3): return True
+    except OSError: return False
+
+
+def health():
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(f"http://127.0.0.1:{CONFIG['decision_port']}/health",headers={'X-N2SF-Proxy-Token':TOKEN.read_text().strip()})
+    with opener.open(req,timeout=2) as response:
+        return json.load(response)
+
+
+def status():
+    pid = active()
+    ready = False
+    combination = False
+    decision_mode='inspection-only'
+    if pid and READY.exists():
+        try:
+            data = health()
+            ready = data['status']=='ready' and port_open(CONFIG['proxy_port']) and port_open(CONFIG['dashboard_port'])
+            combination = data['combination_configured'] is True
+            decision_mode=data.get('decision_mode','inspection-only')
+        except Exception: pass
+    return {'running':bool(pid), 'ready':bool(ready), 'combination_configured':combination,'decision_mode':decision_mode,'proxy_port':CONFIG['proxy_port'],'hosts':CONFIG['hosts']}
+
+
+def serve():
+    children=[]
+    def terminate(*_): raise SystemExit(0)
+    signal.signal(signal.SIGTERM,terminate)
+    signal.signal(signal.SIGINT,terminate)
+    try:
+        executable(PY); executable(MITM)
+        prepare()
+        if any(port_open(CONFIG[k]) for k in ('proxy_port','decision_port','dashboard_port')):
+            raise RuntimeError('port_in_use')
+        # Rotate the limited UI capability for every new supervisor run.
+        tmp = STATE / ('ui-token-' + secrets.token_hex(16))
+        with tmp.open('x', encoding='ascii') as out:
+            out.write(secrets.token_hex(32))
+        os.replace(tmp, UI_TOKEN)
+        engine = str(ROOT/'browser-mode/engine.py')
+        subprocess.run([str(PY),engine,'init'],env=ENV,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30)
+        for mode in ('decision','dashboard'):
+            children.append(subprocess.Popen([str(PY),engine,mode],env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
+        for _ in range(100):
+            if any(p.poll() is not None for p in children): raise RuntimeError('engine_start_failed')
+            try:
+                if health()['status']=='ready' and port_open(CONFIG['dashboard_port']): break
+            except Exception: pass
+            time.sleep(.3)
+        else: raise RuntimeError('engine_start_timeout')
+        # No flow archive, no console request logging, TLS validation stays enabled.
+        args=[str(MITM),'-q','--mode','regular','--listen-host','127.0.0.1','--listen-port',str(CONFIG['proxy_port']),'-s',str(ROOT/'browser-mode/proxy_addon.py')]
+        opts={'confdir':str(CA),'connection_strategy':'lazy','rawtcp':'false','http3':'false','websocket':'false','ssl_insecure':'false','upstream_cert':'false','block_private':'true','flow_detail':'0','body_size_limit':'8m','allow_hosts':r'^chatgpt\.com(?::443)?$'}
+        for k,v in opts.items(): args += ['--set',f'{k}={v}']
+        children.append(subprocess.Popen(args,env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
+        for _ in range(100):
+            if any(p.poll() is not None for p in children): raise RuntimeError('proxy_start_failed')
+            if port_open(CONFIG['proxy_port']): break
+            time.sleep(.1)
+        else: raise RuntimeError('proxy_start_timeout')
+        READY.write_text('{}')
+        while all(p.poll() is None for p in children): time.sleep(.5)
+        raise RuntimeError('child_exited')
+    except Exception as exc:
+        (STATE/'last-error').write_text(str(exc)[:300])
+        raise
+    finally:
+        READY.unlink(missing_ok=True)
+        UI_TOKEN.unlink(missing_ok=True)
+        for p in children:
+            if p.poll() is None: p.terminate()
+        for p in children:
+            try: p.wait(timeout=5)
+            except subprocess.TimeoutExpired: p.kill(); p.wait()
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('command', choices=['prepare','start','stop','status','serve','ui-config'])
+    cmd=parser.parse_args().command
+    setup()
+    if cmd=='serve': serve(); return
+    with (STATE/'control.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        if cmd=='prepare': result=prepare()
+        elif cmd=='status': result=status()
+        elif cmd=='ui-config':
+            if not status()['ready'] or not UI_TOKEN.is_file():
+                raise RuntimeError('ui_preflight_not_ready')
+            result={'token':UI_TOKEN.read_text().strip()}
+        elif cmd=='stop':
+            pid=active()
+            if pid:
+                os.kill(pid,signal.SIGTERM)
+                for _ in range(120):
+                    if not active(): break
+                    time.sleep(.15)
+            result=status()
+            if result['running']: raise RuntimeError('stop_timeout')
+        else:
+            if not active():
+                READY.unlink(missing_ok=True)
+                (STATE/'last-error').unlink(missing_ok=True)
+                if any(port_open(CONFIG[k]) for k in ('proxy_port','decision_port','dashboard_port')): raise RuntimeError('port_in_use')
+                proc=subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'serve'],env=ENV,start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                for _ in range(30):
+                    start=stamp(proc.pid)
+                    if start: break
+                    time.sleep(.05)
+                else: raise RuntimeError('supervisor_start_failed')
+                PID.write_text(json.dumps({'pid':proc.pid,'stamp':start}))
+            for _ in range(100):
+                result=status()
+                if result['ready'] or not result['running']: break
+                time.sleep(.5)
+            if not result['ready'] and (STATE/'last-error').is_file(): result['error']=(STATE/'last-error').read_text()
+    print(json.dumps(result))
+
+
+if __name__=='__main__':
+    try: main()
+    except Exception as exc:
+        print(json.dumps({'error':str(exc)[:300]}))
+        sys.exit(1)

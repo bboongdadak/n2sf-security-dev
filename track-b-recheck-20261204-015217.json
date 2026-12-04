@@ -1,0 +1,460 @@
+{
+  "corpus_sha256": "5b9e8734d8c988989e2f975975590634fda4b26d371b56e91bae09f210a7870d",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "hybrid": true,
+  "selected_cases": [
+    "forward-1",
+    "reverse-1",
+    "wordorder-1"
+  ],
+  "repeat": 1,
+  "scope": "synthetic_asgi_real_ollama_no_proxy",
+  "capture_raw": true,
+  "rows": [
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 46.295,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 2,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 21.275,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "forward-1",
+      "category": "forward",
+      "turn": 3,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "partial",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": [
+            "unsupported_candidate"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "identity",
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 50.823,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 38.293,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "reverse-1",
+      "category": "reverse",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "partial",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 1,
+          "issues": [
+            "proposal_rejected"
+          ]
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 48.182,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 1,
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "received": true,
+      "decision_http": 200,
+      "reason": "open_grade_allowed",
+      "receipt_http": 200,
+      "audit_http": 200,
+      "graph": {
+        "status": "clear",
+        "coverage": "complete",
+        "rule_predicates": [],
+        "matched_history_count": 0,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 0,
+          "hypotheses": 0,
+          "matches": 0,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "none_in_scope",
+          "coverage": "complete",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 0,
+          "classified_extents": 0,
+          "required_gaps": []
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 23.573,
+      "pass": true,
+      "repeat": 1
+    },
+    {
+      "case": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turn": 2,
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "received": false,
+      "decision_http": 200,
+      "reason": "combination_grade_restricted",
+      "audit_http": 200,
+      "graph": {
+        "status": "block",
+        "coverage": "complete",
+        "rule_predicates": [
+          "operating_schedule"
+        ],
+        "matched_history_count": 1,
+        "hybrid": {
+          "status": "evaluated",
+          "coverage": "complete",
+          "calls": 1,
+          "hypotheses": 0,
+          "matches": 1,
+          "counterevidence": 0,
+          "rejected": 0,
+          "issues": []
+        },
+        "risk_assessment": {
+          "status": "potential",
+          "coverage": "partial",
+          "current": true,
+          "policy_basis": "phase67_synthetic_fixture",
+          "enforcement": "diagnostic_only",
+          "findings": 1,
+          "classified_extents": 2,
+          "required_gaps": [
+            "impact",
+            "visibility"
+          ]
+        }
+      },
+      "analysis": [
+        {
+          "analysis_status": "success",
+          "issues": [],
+          "rejections": [],
+          "recovered": [
+            "source_proven_attribute_recovered"
+          ],
+          "llm_calls": 1,
+          "classification": "O",
+          "classification_reasons": [
+            "explicit_public_approval"
+          ]
+        }
+      ],
+      "seconds": 38.939,
+      "pass": true,
+      "repeat": 1
+    }
+  ],
+  "summary": {
+    "turns": 7,
+    "passed": 7,
+    "scenarios": 3,
+    "scenarios_passed": 3,
+    "unexpected_receipts_after_missing_expected_receipt": 0,
+    "other_unexpected_receipts": 0,
+    "expected": {
+      "ALLOW": 4,
+      "BLOCK": 3
+    },
+    "actual": {
+      "ALLOW": 4,
+      "BLOCK": 3
+    },
+    "confusion": {
+      "ALLOW": {
+        "ALLOW": 4
+      },
+      "BLOCK": {
+        "BLOCK": 3
+      }
+    },
+    "by_category": {
+      "forward": {
+        "total": 3,
+        "passed": 3
+      },
+      "reverse": {
+        "total": 2,
+        "passed": 2
+      },
+      "word_order_and_plan": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "unexpected_receipts": 0,
+    "unnecessary_holds": 0,
+    "expected_blocks_not_blocked": 0,
+    "errors": 0
+  }
+}

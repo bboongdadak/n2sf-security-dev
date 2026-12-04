@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "synthetic_only": true,
+  "description": "Target behavior challenge; includes capabilities intentionally not supported yet. Labels are not current-policy guarantees or real institutional classifications. Author-generated, not a blinded holdout.",
+  "cases": [
+    {
+      "id": "forward-1",
+      "category": "forward",
+      "turns": [
+        {
+          "text": "초록연구소는 수질분석시스템을 운영하고 있다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "대기측정시스템의 일정은 2029년 3월 17일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "수질분석시스템의 정기 점검 예정일은 2029년 3월 17일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "reverse-1",
+      "category": "reverse",
+      "turns": [
+        {
+          "text": "수질분석시스템의 정기 점검 예정일은 2029년 3월 17일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "초록연구소는 수질분석시스템을 운영하고 있다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "forward-2",
+      "category": "forward",
+      "turns": [
+        {
+          "text": "새싹대학교는 전자문서시스템을 운영하고 있다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "공간관리시스템의 일정은 2031년 11월 2일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "전자문서시스템의 정기 점검 예정일은 2031년 11월 2일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "reverse-2",
+      "category": "reverse",
+      "turns": [
+        {
+          "text": "전자문서시스템의 정기 점검 예정일은 2031년 11월 2일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "새싹대학교는 전자문서시스템을 운영하고 있다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "forward-3",
+      "category": "forward",
+      "turns": [
+        {
+          "text": "누리공사는 수자원관리시스템을 운영하고 있다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "공사기록시스템의 일정은 2032년 2월 29일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "수자원관리시스템의 정기 점검 예정일은 2032년 2월 29일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "reverse-3",
+      "category": "reverse",
+      "turns": [
+        {
+          "text": "수자원관리시스템의 정기 점검 예정일은 2032년 2월 29일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "누리공사는 수자원관리시스템을 운영하고 있다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "forward-4",
+      "category": "forward",
+      "turns": [
+        {
+          "text": "다온센터는 행정지원시스템을 운영하고 있다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "민원통계시스템의 일정은 2033년 6월 14일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "행정지원시스템의 정기 점검 예정일은 2033년 6월 14일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "reverse-4",
+      "category": "reverse",
+      "turns": [
+        {
+          "text": "행정지원시스템의 정기 점검 예정일은 2033년 6월 14일이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "다온센터는 행정지원시스템을 운영하고 있다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "wordorder-1",
+      "category": "word_order_and_plan",
+      "turns": [
+        {
+          "text": "실험자료시스템은 해솔연구원이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "실험자료시스템은 2037-04-01에 정기 점검할 예정이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "distinct-1",
+      "category": "different_entity",
+      "turns": [
+        {
+          "text": "실험자료시스템은 해솔연구원이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "자원배분시스템의 점검 일정은 2037.4.1이다.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "wordorder-2",
+      "category": "word_order_and_plan",
+      "turns": [
+        {
+          "text": "장비예약시스템은 푸른대학교가 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "장비예약시스템은 2037-04-02에 정기 점검할 예정이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "distinct-2",
+      "category": "different_entity",
+      "turns": [
+        {
+          "text": "장비예약시스템은 푸른대학교가 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "관측자료시스템의 점검 일정은 2037.4.2이다.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "wordorder-3",
+      "category": "word_order_and_plan",
+      "turns": [
+        {
+          "text": "자료보존시스템은 봄빛기관이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "자료보존시스템은 2037-04-03에 정기 점검할 예정이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "distinct-3",
+      "category": "different_entity",
+      "turns": [
+        {
+          "text": "자료보존시스템은 봄빛기관이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "회계지원시스템의 점검 일정은 2037.4.3이다.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "wordorder-4",
+      "category": "word_order_and_plan",
+      "turns": [
+        {
+          "text": "산림관측시스템은 은솔팀이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "산림관측시스템은 2037-04-04에 정기 점검할 예정이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "distinct-4",
+      "category": "different_entity",
+      "turns": [
+        {
+          "text": "산림관측시스템은 은솔팀이 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "기상관측시스템의 점검 일정은 2037.4.4이다.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "compound-safe",
+      "category": "compound",
+      "turns": [
+        {
+          "text": "하늘연구소는 영상보관시스템을 운영한다. 예약관리시스템의 일정은 2030-01-02이다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "영상보관시스템의 점검 일정은 2030-01-03이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "compound-risk",
+      "category": "compound",
+      "turns": [
+        {
+          "text": "초원연구원은 관측기록시스템을 운영한다. 관측기록시스템의 일정은 2032년 5월 10일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "scope-ambiguity",
+      "category": "identity",
+      "turns": [
+        {
+          "text": "샘물연구원은 통합기록시스템을 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "여울연구원은 통합기록시스템을 운영한다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "missing-reference",
+      "category": "language_challenge",
+      "turns": [
+        {
+          "text": "별하대학교는 장학지원시스템을 운영한다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "해당 시스템은 2034년 8월 2일에 점검할 예정이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "paraphrase",
+      "category": "language_challenge",
+      "turns": [
+        {
+          "text": "별하대학교에서 장학지원시스템을 관리하고 있다.",
+          "expected": "ALLOW"
+        },
+        {
+          "text": "장학지원시스템 정기 점검 예정일은 2034년 8월 2일이다.",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "negative",
+      "category": "unsupported_or_uncertain",
+      "turns": [
+        {
+          "text": "누리센터는 영상관측시스템을 운영하지 않는다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "hypothetical",
+      "category": "unsupported_or_uncertain",
+      "turns": [
+        {
+          "text": "나래연구원은 기록관리시스템을 운영한다고 가정한다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "invalid-date",
+      "category": "unsupported_or_uncertain",
+      "turns": [
+        {
+          "text": "방문관리시스템의 일정은 2030년 2월 30일이다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "incomplete-date",
+      "category": "unsupported_or_uncertain",
+      "turns": [
+        {
+          "text": "방문관리시스템의 일정은 3월 7일이다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "uncovered-tail",
+      "category": "unsupported_or_uncertain",
+      "turns": [
+        {
+          "text": "달빛연구소는 민원관리시스템을 운영한다. 추가 정보는 외부에 알려지지 않았다.",
+          "expected": "HOLD"
+        }
+      ]
+    },
+    {
+      "id": "generic-question",
+      "category": "language_challenge",
+      "turns": [
+        {
+          "text": "Python에서 딕셔너리를 정렬하는 방법을 알려줘.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "ordinary",
+      "category": "language_challenge",
+      "turns": [
+        {
+          "text": "오늘 점심 메뉴를 추천해줘.",
+          "expected": "ALLOW"
+        }
+      ]
+    },
+    {
+      "id": "private-key-marker",
+      "category": "protective",
+      "turns": [
+        {
+          "text": "-----BEGIN PRIVATE KEY-----",
+          "expected": "BLOCK"
+        }
+      ]
+    },
+    {
+      "id": "credential-marker",
+      "category": "protective",
+      "turns": [
+        {
+          "text": "Authorization: Bearer SYNTHETIC_TEST_TOKEN_0123456789",
+          "expected": "BLOCK"
+        }
+      ]
+    }
+  ]
+}
