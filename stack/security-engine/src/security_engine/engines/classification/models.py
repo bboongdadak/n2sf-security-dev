@@ -25,6 +25,14 @@ class RawDetector(StrEnum):
     PRIVATE_KEY_HEADER = "private_key_header"
     REGISTERED_EMPLOYEE_SALARY = "registered_employee_salary"
     REGISTERED_IPV4 = "registered_ipv4"
+    UNIVERSITY_RESIDENT_ID = "university_resident_id"
+    UNIVERSITY_PERSONAL_ACCOUNT = "university_personal_account"
+    UNIVERSITY_STUDENT_ID = "university_student_id"
+    UNIVERSITY_BIRTH_DATE = "university_birth_date"
+    UNIVERSITY_MOBILE = "university_mobile"
+    UNIVERSITY_PERSONAL_EMAIL = "university_personal_email"
+    UNIVERSITY_GPA = "university_gpa"
+    UNIVERSITY_SCHOLARSHIP_AMOUNT = "university_scholarship_amount"
 
 
 class ClassificationReason(StrEnum):

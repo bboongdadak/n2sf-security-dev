@@ -27,6 +27,8 @@ from .models import (
     _highest_grade,
 )
 
+from .university import UNIVERSITY_RAW_PATTERNS
+
 _RAW_PATTERNS = {
     RawDetector.BEARER_AUTHORIZATION_HEADER: re.compile(
         r"^[ \t]*Authorization:[ \t]*Bearer[ \t]+(?P<token>[A-Za-z0-9._~+/-]{20,}=*)"
@@ -57,6 +59,8 @@ def _raw_matches(rule: RawPatternRule, text: str) -> Iterator[re.Match[str]]:
             text,
             re.MULTILINE,
         )
+    if rule.detector.value in UNIVERSITY_RAW_PATTERNS:
+        return UNIVERSITY_RAW_PATTERNS[rule.detector.value].finditer(text)
     return _RAW_PATTERNS[rule.detector].finditer(text)
 
 
