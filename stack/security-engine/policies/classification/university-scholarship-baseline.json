@@ -1,0 +1,92 @@
+{
+  "policy_id": "university-scholarship-baseline",
+  "version": "0.1",
+  "organization_id": "synthetic-university",
+  "statement_rules": [],
+  "raw_rules": [
+    {
+      "rule_id": "university-private-key",
+      "grade": "C",
+      "detector": "private_key_header"
+    },
+    {
+      "rule_id": "university-bearer-token",
+      "grade": "C",
+      "detector": "bearer_authorization_header"
+    },
+    {
+      "rule_id": "university-resident-id",
+      "grade": "S",
+      "detector": "university_resident_id"
+    },
+    {
+      "rule_id": "university-personal-account",
+      "grade": "S",
+      "detector": "university_personal_account"
+    },
+    {
+      "rule_id": "university-student-id",
+      "grade": "S",
+      "detector": "university_student_id"
+    },
+    {
+      "rule_id": "university-birth-date",
+      "grade": "S",
+      "detector": "university_birth_date"
+    },
+    {
+      "rule_id": "university-mobile",
+      "grade": "S",
+      "detector": "university_mobile"
+    },
+    {
+      "rule_id": "university-personal-email",
+      "grade": "S",
+      "detector": "university_personal_email"
+    },
+    {
+      "rule_id": "university-gpa",
+      "grade": "S",
+      "detector": "university_gpa"
+    },
+    {
+      "rule_id": "university-scholarship-amount",
+      "grade": "S",
+      "detector": "university_scholarship_amount"
+    }
+  ],
+  "public_approvals": [
+    {
+      "rule_id": "university-public-notice",
+      "text": "가상대학교 장학복지팀의 공개 장학금 신청 안내입니다."
+    },
+    {
+      "rule_id": "university-public-application-period",
+      "text": "가상대학교 장학금 신청 기간은 2040년 1월 1일부터 1월 5일까지입니다."
+    },
+    {
+      "rule_id": "university-public-selection-criteria",
+      "text": "가상대학교 공개 장학 선발 기준은 재학 여부와 학업 성취도를 고려합니다."
+    },
+    {
+      "rule_id": "university-public-program-guide",
+      "text": "가상대학교의 공개 장학 제도 안내입니다."
+    },
+    {
+      "rule_id": "university-public-office-contact",
+      "text": "가상대학교 장학복지팀 대표 이메일은 scholarships@example.invalid입니다."
+    },
+    {
+      "rule_id": "university-public-anonymous-stats",
+      "text": "가상대학교의 공개 장학금 통계는 전체 수혜 인원 100명입니다."
+    },
+    {
+      "rule_id": "university-public-blank-form",
+      "text": "가상대학교 장학금 신청서 빈 양식입니다."
+    },
+    {
+      "rule_id": "university-public-loan-guide",
+      "text": "학자금 대출 제도에 관한 가상 공개 안내입니다."
+    }
+  ]
+}
