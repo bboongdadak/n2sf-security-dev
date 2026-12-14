@@ -15,6 +15,7 @@ from security_engine.engines.classification import (
     ClassificationPolicy,
     ClassificationReason,
     ClassificationResult,
+    ClassificationStatus,
     SecurityGrade,
     classify,
 )
@@ -37,6 +38,7 @@ _REASON_LABELS = {
     ClassificationReason.ANALYSIS_INCOMPLETE: "분석이 불완전합니다",
     ClassificationReason.POLICY_SCOPE_MISMATCH: "입력의 기관이 정책 적용 범위와 다릅니다",
     ClassificationReason.NO_MATCH: "적용할 분류 규칙을 찾지 못했습니다",
+    ClassificationReason.GENERAL_QUERY_CONFIRMED: "보호정보가 없는 일반 질의 전체 문구를 확인했습니다",
 }
 
 
@@ -64,10 +66,17 @@ async def _classify_text(text: str, policy: ClassificationPolicy) -> Classificat
 def _format_text(result: ClassificationResult) -> str:
     reasons = ", ".join(_REASON_LABELS[reason] for reason in result.reason_codes)
     rule_ids = ", ".join(dict.fromkeys(item.rule_id for item in result.evidence))
+    if result.general_evidence is not None:
+        rule_ids = result.general_evidence.rule_id
+    grade_label = (
+        "등급 부여 대상 아님" if result.classification_status is ClassificationStatus.GENERAL
+        else _GRADE_LABELS[result.recommended_grade]
+    )
     review = "필요" if result.review_required else "불필요"
     return "\n".join(
         (
-            f"분류 등급:  {_GRADE_LABELS[result.recommended_grade]}",
+            f"분류 등급:  {grade_label}",
+            f"분류 상태:  {result.classification_status.value}",
             f"분류 근거: {reasons}",
             f"적용 규칙: {rule_ids or '없음'}",
             f"분석 상태:  {_STATUS_LABELS[result.analysis_status]}",

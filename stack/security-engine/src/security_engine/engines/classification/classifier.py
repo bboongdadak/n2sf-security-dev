@@ -7,6 +7,7 @@ from security_engine.core.models import (
     AnalysisStatus,
     Entity,
     EntityMention,
+    InputDirection,
     SourceSpan,
     Statement,
     StatementCertainty,
@@ -19,7 +20,9 @@ from .models import (
     ClassificationPolicy,
     ClassificationReason,
     ClassificationResult,
+    ClassificationStatus,
     EvidenceKind,
+    GeneralQueryEvidence,
     RawDetector,
     RawPatternRule,
     SecurityGrade,
@@ -27,6 +30,7 @@ from .models import (
     _highest_grade,
 )
 
+from .general import matches_general_query
 from .university import UNIVERSITY_RAW_PATTERNS
 
 _RAW_PATTERNS = {
@@ -133,6 +137,7 @@ def _protective_evidence(
 def classify(analysis: AnalysisResult, policy: ClassificationPolicy) -> ClassificationResult:
     complete = analysis.status is AnalysisStatus.SUCCESS
     grade = None
+    general_evidence = None
     evidence: tuple[ClassificationEvidence, ...] = ()
 
     if analysis.input.context.organization_id != policy.organization_id:
@@ -155,6 +160,26 @@ def classify(analysis: AnalysisResult, policy: ClassificationPolicy) -> Classifi
                                  if rule.category == claim.category), None)
         if approval is None:
             reason = ClassificationReason.NO_MATCH
+            # Absence of a protective match is not proof. Require completed
+            # analysis, no factual artifacts, INPUT scope, and a full match
+            # to an explicitly enabled non-referential query grammar.
+            if (
+                complete and analysis.input.context.direction is InputDirection.INPUT
+                and not (analysis.mentions or analysis.entities or analysis.statements)
+            ):
+                rules = [rule for rule in policy.general_query_rules
+                         if matches_general_query(analysis.input.text, rule.category)]
+                if len(rules) == 1:
+                    rule = rules[0]
+                    reason = ClassificationReason.GENERAL_QUERY_CONFIRMED
+                    general_evidence = GeneralQueryEvidence(
+                        rule_id=rule.rule_id,
+                        category=rule.category,
+                        source_span=SourceSpan(
+                            input_id=analysis.input.input_id,
+                            start=0, end=len(analysis.input.text),
+                        ),
+                    )
         else:
             grade = SecurityGrade.O
             reason = ClassificationReason.EXPLICIT_PUBLIC_APPROVAL
@@ -181,7 +206,13 @@ def classify(analysis: AnalysisResult, policy: ClassificationPolicy) -> Classifi
         policy_version=policy.version,
         analysis_status=analysis.status,
         recommended_grade=grade,
-        review_required=not complete or grade is None,
+        classification_status=(
+            ClassificationStatus.GENERAL if general_evidence is not None
+            else ClassificationStatus.CLASSIFIED if grade is not None
+            else ClassificationStatus.UNRESOLVED
+        ),
+        review_required=not complete or (grade is None and general_evidence is None),
         reason_codes=reasons,
         evidence=evidence,
+        general_evidence=general_evidence,
     )
