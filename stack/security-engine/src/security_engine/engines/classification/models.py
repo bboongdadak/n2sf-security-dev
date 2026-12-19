@@ -41,6 +41,8 @@ class RawDetector(StrEnum):
     UNIVERSITY_PERSONAL_EMAIL = "university_personal_email"
     UNIVERSITY_GPA = "university_gpa"
     UNIVERSITY_SCHOLARSHIP_AMOUNT = "university_scholarship_amount"
+    UNIVERSITY_SCHOLARSHIP_STATUS = "university_scholarship_status"
+    UNIVERSITY_EXAM_SCORE = "university_exam_score"
 
 
 class ClassificationReason(StrEnum):

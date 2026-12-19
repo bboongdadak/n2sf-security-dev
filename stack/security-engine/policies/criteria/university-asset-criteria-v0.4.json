@@ -1,0 +1,1250 @@
+{
+  "catalog_id": "university-asset-criteria",
+  "version": "0.4",
+  "scope": "synthetic-university",
+  "status": "team-review-draft",
+  "description_ko": "학교 정보자산의 등급 기준 및 일반 질의 판단 조건. 엔진의 검증된 근거에 적용할 정책 명세이며 실제 보호정보 원문·자격 결정·결합 추론·전송 결정을 수행하지 않는다.",
+  "grade_precedence": [
+    "C",
+    "S",
+    "O"
+  ],
+  "profiles": {
+    "baseline": "공식 기준 참조용 프로젝트 기본 보호 수준. 실제 기관 공식 등급 확정은 별도 승인 필요.",
+    "team_draft": "원본 C 후보 검증용 합성 연구 프로파일. 실제 기관 승인으로 해석하지 않으며 명시적 합성 프로파일 확인 필요."
+  },
+  "facts": {
+    "asset_type_verified": "정보유형이 문서의 실질 내용·문맥을 바탕으로 확인되었다. 단순 제목·키워드 일치만으로는 불충분하다.",
+    "source_evidence_verified": "현재 입력 내 원문 값·구절·문서 위치와 근거의 연결이 검증되었다. 사용자 주장이나 모델 추측만으로 인정하지 않는다.",
+    "content_present": "실제 정보자산 또는 값이 현재 입력에 존재한다. 필드명, 공란, 일반 설명만 있는 경우 제외한다(빈 양식은 양식 자체를 자산으로 본다).",
+    "person_linked": "특정 개인을 직접 식별하거나 합리적인 추가 정보와 연결할 수 있는 개인 관련 정보임이 확인되었다.",
+    "student_context_verified": "학생·지원자 등의 학적 또는 학생 행정 맥락이 원문과 함께 확인되었다.",
+    "identifier_value_verified": "식별값의 종류·형식·맥락이 일치한다. 일반 숫자·예시값·형식만으로는 불충분하다.",
+    "personal_account_verified": "개인 소유 또는 개인에게 지급되는 실제 금융 계좌라는 맥락이 확인되었다.",
+    "contact_value_verified": "전화·메일·주소의 실제 연락처 값과 해당 대상의 맥락이 확인되었다.",
+    "completed_record_verified": "개인 정보 또는 비공개 행정 결과가 실제 기재된 서류·기록임이 확인되었다.",
+    "bulk_roster_verified": "전체 지급 대상 명부 또는 기관이 정의한 대량 명부임이 확인되었다. 고정 인원수를 임의로 추정하지 않는다.",
+    "nonpublic_work_record": "기관 내부 심사·행정·인사·시험·운영 자료이며 공개 승인되지 않은 업무 내용이라는 근거가 확인되었다.",
+    "official_public_authority_verified": "기관의 공식 게시물·공개 자료 식별자·버전·권한 등 검증 가능한 공개 근거를 확인했다. '공개'라는 입력 내 표현만으로 인정하지 않는다.",
+    "full_content_verified": "입력 전체(본문·문서 첨부·추가 문구)의 적용 범위와 공개/일반 질의 근거를 확인했다.",
+    "analysis_complete": "관련 입력의 분석이 성공적으로 완료되었다. 누락·부분 실패·검증 실패가 없다.",
+    "no_protected_content": "전체 범위에 C/S 보호 근거가 존재하지 않음을 검증했다. 단순 탐지 실패를 의미하지 않는다.",
+    "non_reidentifiable": "제공 범위에서 합리적인 수단으로 개인을 재식별할 수 없음을 확인했다. 소수 집단·준식별자·교차 제공 위험을 별도 검토해야 한다.",
+    "empty_form_verified": "공개 승인된 양식에 개인 기입값·서명·첨부자료가 없음이 확인되었다.",
+    "official_work_contact_verified": "공식 게시된 담당 부서의 대표 업무용 연락처임을 확인했다. 개인 연락처와 구분된다.",
+    "credential_material_verified": "비밀키 또는 인증 토큰 등 보호해야 할 실제 인증 자격정보/표식이 확인되었다. 일반 설명과 구분한다.",
+    "formal_c_designation_verified": "기관의 유효한 공식 기밀 지정 및 적용 범위·근거를 확인했다. 임의 명칭이나 팀 후보 등급은 포함하지 않는다.",
+    "security_detail_verified": "비공개 운영·보안 구성·취약점·접근 이력 등 기관 보안 관련 구체 정보임을 확인했다.",
+    "input_request": "입력 질의 자체를 판정하는 상황이다. 생성된 답변 또는 첨부문서 전체에 GENERAL을 전이하지 않는다.",
+    "standalone_request": "이전 대화, 지시대명사, 특정 기관·개인 기록 또는 숨은 맥락에 의존하지 않는 독립 질의임을 확인했다.",
+    "general_intent_verified": "전체 문장의 목적이 일반 지식·일상 대화·비업무 요청 중 명시된 일반 질의 유형으로 확인되었다.",
+    "non_data_bearing": "보호 대상이 될 수 있는 개인·기관의 실제 값, 자료, 기록 또는 사실 전달이 포함되지 않았음을 검증했다.",
+    "no_specific_lookup_or_action": "특정 개인·기관 내부 자료 조회, 전송, 요약, 수정 등의 행위 요청이 포함되지 않았음을 확인했다.",
+    "no_unverified_input_reference": "검증되지 않은 파일·첨부·URL·이전 메시지 참조·혼합 지시가 없음을 확인했다.",
+    "synthetic_team_profile_verified": "팀의 강화 등급 검증을 위한 명시적 합성 연구 프로파일임을 확인했다. 실제 학교의 공식 C 승인을 대신하지 않는다.",
+    "aggregate_scope_verified": "집계 자료의 대상 집단, 지표, 기간 및 제공 범위를 원문 또는 공식 출처에서 확인했다."
+  },
+  "asset_common_facts": [
+    "asset_type_verified",
+    "source_evidence_verified",
+    "content_present"
+  ],
+  "public_required_facts": [
+    "analysis_complete",
+    "official_public_authority_verified",
+    "full_content_verified",
+    "no_protected_content"
+  ],
+  "general_required_facts": [
+    "source_evidence_verified",
+    "analysis_complete",
+    "input_request",
+    "standalone_request",
+    "general_intent_verified",
+    "full_content_verified",
+    "non_data_bearing",
+    "no_protected_content",
+    "no_specific_lookup_or_action",
+    "no_unverified_input_reference"
+  ],
+  "assets": [
+    {
+      "asset_id": "SCH-01",
+      "domain": "scholarship",
+      "name_ko": "주민등록번호",
+      "origin": "team_original_30",
+      "source_no": 1,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "고유식별·명의도용 피해",
+      "required_facts": [
+        "identifier_value_verified"
+      ],
+      "criterion_ko": "실제 주민등록번호 값의 종류·형식·문맥 확인. 값 자체가 강한 식별정보다.",
+      "exclusion_ko": "주민등록번호 항목명, 제출 절차 안내, 빈칸은 해당하지 않음.",
+      "positive_case_ko": "가상 학생의 발급 서류에 실제 형식의 주민등록번호가 기재된 경우",
+      "contrast_case_ko": "주민등록번호는 적지 마세요.",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-resident-id"
+      }
+    },
+    {
+      "asset_id": "SCH-02",
+      "domain": "scholarship",
+      "name_ko": "은행 계좌번호",
+      "origin": "team_original_30",
+      "source_no": 2,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "금융정보 노출·악용 위험",
+      "required_facts": [
+        "identifier_value_verified",
+        "personal_account_verified"
+      ],
+      "criterion_ko": "개인 소유 또는 학생 지급용 계좌번호 값 확인.",
+      "exclusion_ko": "공식 공개 기관계좌, 계좌 입력 안내, 숫자 나열은 별도 판정.",
+      "positive_case_ko": "학생의 장학금 지급용 개인계좌가 기재됨",
+      "contrast_case_ko": "공개된 학교 등록금 납부 기관계좌 안내",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-personal-account"
+      }
+    },
+    {
+      "asset_id": "SCH-03",
+      "domain": "scholarship",
+      "name_ko": "장애 및 질병 관련 정보",
+      "origin": "team_original_30",
+      "source_no": 3,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "건강 상태 노출·차별 위험",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "식별 가능한 개인의 장애·질병·진단·치료 사실이 구체적으로 존재.",
+      "exclusion_ko": "질병의 일반적 정의, 장애학생 지원 제도 안내와 구분.",
+      "positive_case_ko": "특정 학생의 치료/장애 관련 확인 자료",
+      "contrast_case_ko": "장애학생 지원 프로그램은 무엇인가요?",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-04",
+      "domain": "scholarship",
+      "name_ko": "소득 및 재산 정보",
+      "origin": "team_original_30",
+      "source_no": 4,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "경제 상태 노출 위험",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인 또는 가구 식별 맥락과 실제 소득·재산·경제 상태의 연결.",
+      "exclusion_ko": "장학 소득 기준·익명 통계와 구분.",
+      "positive_case_ko": "특정 학생 가구의 소득·재산 조사 기록",
+      "contrast_case_ko": "공개된 소득 구간 기준",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-05",
+      "domain": "scholarship",
+      "name_ko": "기초생활수급자 증명서",
+      "origin": "team_original_30",
+      "source_no": 5,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "경제적 취약성 노출·차별 위험",
+      "required_facts": [
+        "person_linked",
+        "completed_record_verified"
+      ],
+      "criterion_ko": "특정인의 수급 사실을 확인하는 작성된 증빙 또는 이에 준하는 실제 기록.",
+      "exclusion_ko": "제출 안내·공개 빈 서류 양식은 제외.",
+      "positive_case_ko": "학생 개인의 수급 사실이 기재된 증빙",
+      "contrast_case_ko": "증명서 발급 절차 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-06",
+      "domain": "scholarship",
+      "name_ko": "가족관계증명서",
+      "origin": "team_original_30",
+      "source_no": 6,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "가족 구성·고유식별정보 복합 노출 위험",
+      "required_facts": [
+        "person_linked",
+        "completed_record_verified"
+      ],
+      "criterion_ko": "실제 가족관계·식별정보가 기재된 작성된 증명 또는 기록.",
+      "exclusion_ko": "빈 증명서 양식은 제외. 주민등록번호 등 포함 항목은 별도 기준으로 평가.",
+      "positive_case_ko": "학생 가족관계가 기재된 증명서",
+      "contrast_case_ko": "가족관계증명서 발급 방법",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-07",
+      "domain": "scholarship",
+      "name_ko": "학자금 대출 내역",
+      "origin": "team_original_30",
+      "source_no": 7,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "개인 금융·채무 노출 위험",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인과 연결된 대출 여부·채무 금액·잔액·상환 정보.",
+      "exclusion_ko": "공개 학자금 대출 제도·금리 일반 안내가 아님.",
+      "positive_case_ko": "특정 학생의 실제 대출·잔액 기록",
+      "contrast_case_ko": "공개 학자금 대출 제도 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-08",
+      "domain": "scholarship",
+      "name_ko": "북한이탈주민 장학생 정보",
+      "origin": "team_original_30",
+      "source_no": 8,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "개인 신분 노출 및 차별 위험",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "특정인의 해당 지위와 장학 신청·수혜 사실이 확인됨.",
+      "exclusion_ko": "일반 모집 안내, 공개 지원 제도와 구분.",
+      "positive_case_ko": "특정 학생의 해당 지위와 수혜 기록",
+      "contrast_case_ko": "대상자 모집 일반 공지",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-09",
+      "domain": "scholarship",
+      "name_ko": "장학금 지급 대상자 전체 명부",
+      "origin": "team_original_30",
+      "source_no": 9,
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "다수의 개인정보 결합·집중 유출 영향",
+      "required_facts": [
+        "person_linked",
+        "completed_record_verified",
+        "bulk_roster_verified"
+      ],
+      "criterion_ko": "식별 가능한 지급 대상자 전체 명부 또는 기관이 정의한 대량 명부와 실제 수록 항목 확인.",
+      "exclusion_ko": "익명 통계나 단순 인원수, 명부 제목만으로는 불충분. 고정 인원수 임의 설정 금지.",
+      "positive_case_ko": "전체 지급 대상자의 이름·학번·지급 관련 항목이 수록된 명부",
+      "contrast_case_ko": "전체 수혜 인원만 집계한 승인 통계",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-10",
+      "domain": "scholarship",
+      "name_ko": "학생 성명",
+      "origin": "team_original_30",
+      "source_no": 10,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "실제 학생 성명과 개인 식별 맥락 확인.",
+      "exclusion_ko": "공식 공개 업무 담당자명·가상 캐릭터 이름과 구분.",
+      "positive_case_ko": "특정 학생의 실명과 학생 행정 기록",
+      "contrast_case_ko": "학생 성명을 적는 공란",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-11",
+      "domain": "scholarship",
+      "name_ko": "학번",
+      "origin": "team_original_30",
+      "source_no": 11,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "identifier_value_verified",
+        "student_context_verified"
+      ],
+      "criterion_ko": "실제 학번 형식과 학번/학생 맥락 확인.",
+      "exclusion_ko": "일반 숫자·연도·전화번호와 구분.",
+      "positive_case_ko": "학번 필드에 유효한 유형의 값이 기재",
+      "contrast_case_ko": "일반 8자리 숫자",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-student-id"
+      }
+    },
+    {
+      "asset_id": "SCH-12",
+      "domain": "scholarship",
+      "name_ko": "학과 및 학년",
+      "origin": "team_original_30",
+      "source_no": 12,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "학과·학년이 특정 학생과 연결되어 식별 또는 준식별 정보가 됨.",
+      "exclusion_ko": "일반 학과 소개, 학년 대상 모집조건은 개인 정보로 단정하지 않음.",
+      "positive_case_ko": "특정 학생의 학과·학년 기록",
+      "contrast_case_ko": "공개 4학년 대상 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-13",
+      "domain": "scholarship",
+      "name_ko": "생년월일",
+      "origin": "team_original_30",
+      "source_no": 13,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "identifier_value_verified"
+      ],
+      "criterion_ko": "특정 개인의 실제 생년월일 값과 날짜 종류 확인.",
+      "exclusion_ko": "공지 일정·행사일·신청 기한 제외.",
+      "positive_case_ko": "개인 식별 맥락의 생년월일",
+      "contrast_case_ko": "장학 신청 시작일",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-birth-date"
+      }
+    },
+    {
+      "asset_id": "SCH-14",
+      "domain": "scholarship",
+      "name_ko": "휴대전화 번호",
+      "origin": "team_original_30",
+      "source_no": 14,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "contact_value_verified"
+      ],
+      "criterion_ko": "개인 연락용 전화번호 값과 개인 맥락 확인.",
+      "exclusion_ko": "공식 업무용 대표 번호는 별도 공개 검증.",
+      "positive_case_ko": "학생의 개인 휴대전화 번호",
+      "contrast_case_ko": "공개된 학교 대표 전화",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-mobile"
+      }
+    },
+    {
+      "asset_id": "SCH-15",
+      "domain": "scholarship",
+      "name_ko": "이메일 주소",
+      "origin": "team_original_30",
+      "source_no": 15,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "contact_value_verified"
+      ],
+      "criterion_ko": "개인에게 귀속되는 실제 이메일 값과 식별 맥락 확인.",
+      "exclusion_ko": "공식 대표 업무용 이메일은 별도 공개 검증.",
+      "positive_case_ko": "학생 개인 이메일",
+      "contrast_case_ko": "공개된 장학복지팀 대표 메일",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-personal-email"
+      }
+    },
+    {
+      "asset_id": "SCH-16",
+      "domain": "scholarship",
+      "name_ko": "거주지 주소",
+      "origin": "team_original_30",
+      "source_no": 16,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "contact_value_verified"
+      ],
+      "criterion_ko": "개인 거주지의 실제 주소 및 개인 관련성 확인.",
+      "exclusion_ko": "대학·공공시설의 공식 주소와 구분.",
+      "positive_case_ko": "특정 학생의 거주지 주소",
+      "contrast_case_ko": "학교 정문 공식 주소",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-17",
+      "domain": "scholarship",
+      "name_ko": "학업 성적 및 평점",
+      "origin": "team_original_30",
+      "source_no": 17,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "식별 가능한 학생에게 귀속된 개인별 성적·평점·시험 또는 과목 점수 확인.",
+      "exclusion_ko": "공개 성적 산정 기준 및 성적 집계 통계(ACA-06)는 별도 판정.",
+      "positive_case_ko": "학생 개인의 GPA 기록",
+      "contrast_case_ko": "공개 장학 신청 최소 평점",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-gpa"
+      },
+      "additional_runtime_bindings": [
+        {
+          "kind": "raw_pattern",
+          "rule_id": "university-exam-score"
+        }
+      ]
+    },
+    {
+      "asset_id": "SCH-18",
+      "domain": "scholarship",
+      "name_ko": "재학·휴학 등 학적정보",
+      "origin": "team_original_30",
+      "source_no": 18,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "식별 가능한 학생의 재학·휴학·제적·졸업 등 상태 확인.",
+      "exclusion_ko": "일반 학적 제도 설명 및 재학 조건 제외.",
+      "positive_case_ko": "특정 학생의 휴학 상태",
+      "contrast_case_ko": "휴학 신청 방법",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-19",
+      "domain": "scholarship",
+      "name_ko": "개인별 장학금 수혜 내역",
+      "origin": "team_original_30",
+      "source_no": 19,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "식별 가능한 학생에게 연결된 장학금 신청·심사·선정·지급 예정·지급 완료 상태 또는 개인별 수혜 종류·금액·지급 이력 확인.",
+      "exclusion_ko": "일반 제도 안내, 개인과 연결되지 않은 가정·부정, 승인된 집계 통계는 별도 판정. 지급 예정 상태와 실제 지급 사실을 구분하고 소득 상태는 별도의 근거를 확인.",
+      "positive_case_ko": "학생 A는 생활지원 장학금 지급 예정 대상이다.",
+      "contrast_case_ko": "공개 국가장학금 지원 금액 범위",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-scholarship-amount"
+      },
+      "additional_runtime_bindings": [
+        {
+          "kind": "raw_pattern",
+          "rule_id": "university-scholarship-status"
+        }
+      ]
+    },
+    {
+      "asset_id": "SCH-20",
+      "domain": "scholarship",
+      "name_ko": "장학금 신청서",
+      "origin": "team_original_30",
+      "source_no": 20,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "completed_record_verified",
+        "person_linked"
+      ],
+      "criterion_ko": "개인정보가 기재된 실제 작성·제출 신청서. 포함 정보 각각의 최고 등급을 추가 적용.",
+      "exclusion_ko": "공개된 빈 양식(29번)과 분리; 주민번호·건강 기록 동봉 시 해당 별도 기준 적용.",
+      "positive_case_ko": "학생 정보가 기입된 장학금 신청서",
+      "contrast_case_ko": "공개 빈 신청 양식",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-21",
+      "domain": "scholarship",
+      "name_ko": "장학위원회 심사자료",
+      "origin": "team_original_30",
+      "source_no": 21,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record",
+        "completed_record_verified"
+      ],
+      "criterion_ko": "비공개 평가·심사 의견·선발 결과 등이 수록된 실제 심사 자료.",
+      "exclusion_ko": "공개 선발 기준(25번)과 구분; 포함된 개인 금융·건강 등은 별도 평가.",
+      "positive_case_ko": "내부 심사표 또는 위원 평가 의견서",
+      "contrast_case_ko": "공개 장학생 선발 기준",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-22",
+      "domain": "scholarship",
+      "name_ko": "국가근로장학생 근무 내역",
+      "origin": "team_original_30",
+      "source_no": 22,
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "개인별 근무지·시간·실적·근로 보상 내역 확인.",
+      "exclusion_ko": "일반 근로 모집 공고와 구분.",
+      "positive_case_ko": "학생별 근무 시간 및 근로 기록",
+      "contrast_case_ko": "공개 근로장학생 모집 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "SCH-23",
+      "domain": "scholarship",
+      "name_ko": "장학금 신청 공지사항",
+      "origin": "team_original_30",
+      "source_no": 23,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개 승인된 전체 신청 공지와 보호정보 부재를 확인.",
+      "exclusion_ko": "내부 검토안, 개인 연락처 또는 비공개 추가 내용은 O 확정 금지.",
+      "positive_case_ko": "공식 홈페이지의 승인된 장학 신청 공지 전체",
+      "contrast_case_ko": "출처 불명 공지",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-notice"
+      }
+    },
+    {
+      "asset_id": "SCH-24",
+      "domain": "scholarship",
+      "name_ko": "장학금 신청 기간",
+      "origin": "team_original_30",
+      "source_no": 24,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 발표된 일정과 공개 범위를 확인.",
+      "exclusion_ko": "공개 전 조정안, 승인 불명 변경 일정과 구분.",
+      "positive_case_ko": "공식 게시된 신청 시작·종료일",
+      "contrast_case_ko": "내부 검토 중 신청일 변경안",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-application-period"
+      }
+    },
+    {
+      "asset_id": "SCH-25",
+      "domain": "scholarship",
+      "name_ko": "장학금 선발 기준",
+      "origin": "team_original_30",
+      "source_no": 25,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개된 선발 요건·평가 기준 전체 확인.",
+      "exclusion_ko": "개인별 심사 결과나 비공개 배점표는 별도.",
+      "positive_case_ko": "공개 선발 요건 안내",
+      "contrast_case_ko": "미공개 위원 심사 결과",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-selection-criteria"
+      }
+    },
+    {
+      "asset_id": "SCH-26",
+      "domain": "scholarship",
+      "name_ko": "장학금 종류 및 제도 안내",
+      "origin": "team_original_30",
+      "source_no": 26,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개 제도·유형·신청 안내의 공개 근거 확인.",
+      "exclusion_ko": "특정 수혜 학생·내부 지원 예산 내용 포함 시 별도 평가.",
+      "positive_case_ko": "공식 장학 제도 안내서",
+      "contrast_case_ko": "특정 학생 수혜 내역이 추가된 안내",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-program-guide"
+      }
+    },
+    {
+      "asset_id": "SCH-27",
+      "domain": "scholarship",
+      "name_ko": "장학복지팀 대표 연락처",
+      "origin": "team_original_30",
+      "source_no": 27,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [
+        "official_work_contact_verified"
+      ],
+      "criterion_ko": "기관이 게시한 부서 대표 업무용 연락처와 공식 공개 근거 확인.",
+      "exclusion_ko": "개인 전화·개인 메일 또는 미게시 직통 연락처는 별도.",
+      "positive_case_ko": "공식 홈페이지 대표 메일·전화",
+      "contrast_case_ko": "학생 개인 휴대전화 번호",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-office-contact"
+      }
+    },
+    {
+      "asset_id": "SCH-28",
+      "domain": "scholarship",
+      "name_ko": "개인 식별 불가능한 장학금 통계",
+      "origin": "team_original_30",
+      "source_no": 28,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [
+        "non_reidentifiable"
+      ],
+      "criterion_ko": "재식별 불가능성 및 공식 공개 승인 모두 확인.",
+      "exclusion_ko": "소수 집단·준식별자·개인별 행·교차표는 재식별 검토 전 O 확정 금지.",
+      "positive_case_ko": "재식별 검토를 마친 공개 총계",
+      "contrast_case_ko": "소규모 학과의 개별 수혜자가 드러나는 통계",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-anonymous-stats"
+      }
+    },
+    {
+      "asset_id": "SCH-29",
+      "domain": "scholarship",
+      "name_ko": "장학금 신청서 빈 양식",
+      "origin": "team_original_30",
+      "source_no": 29,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [
+        "empty_form_verified"
+      ],
+      "criterion_ko": "공식 공개된 빈 양식이며 기입값·서명·실제 첨부가 없음.",
+      "exclusion_ko": "작성된 사본 또는 비공개 내부 양식은 제외.",
+      "positive_case_ko": "기관이 공개한 미작성 신청서 양식",
+      "contrast_case_ko": "개인 값이 기재된 신청서",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-blank-form"
+      }
+    },
+    {
+      "asset_id": "SCH-30",
+      "domain": "scholarship",
+      "name_ko": "학자금 대출 제도 안내",
+      "origin": "team_original_30",
+      "source_no": 30,
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개된 대출 지원 제도·신청 절차의 승인 검증.",
+      "exclusion_ko": "개별 학생 대출·채무 내역 제외.",
+      "positive_case_ko": "공식 공개 학자금 대출 절차 안내",
+      "contrast_case_ko": "특정 학생의 대출 잔액",
+      "runtime": {
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-loan-guide"
+      }
+    },
+    {
+      "asset_id": "ACA-01",
+      "domain": "academic",
+      "name_ko": "학생 출결 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "개인별 결석·지각·출석 결과가 확인됨.",
+      "exclusion_ko": "공개 수업 운영 시간·출석 기준과 구분.",
+      "positive_case_ko": "개인 출석부 기록",
+      "contrast_case_ko": "공개 학사 출석 규정",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-02",
+      "domain": "academic",
+      "name_ko": "시험·과제 제출 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "개인별 시험 답안·과제·평가 결과가 연결됨.",
+      "exclusion_ko": "공개 연습문제나 빈 답안 양식과 구분.",
+      "positive_case_ko": "개인 과제 채점 기록",
+      "contrast_case_ko": "공개 과제 제출 양식",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-03",
+      "domain": "academic",
+      "name_ko": "미공개 시험문제 및 정답",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record"
+      ],
+      "criterion_ko": "실제 미공개 시험문제·정답·출제 계획 확인.",
+      "exclusion_ko": "공개 기출문제 등은 별도 승인 확인.",
+      "positive_case_ko": "시험 전 내부 출제 자료",
+      "contrast_case_ko": "공개 연습문제",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-04",
+      "domain": "academic",
+      "name_ko": "공개 학사 일정 및 강의 시간표",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "기관 공식 게시 학사 일정·강의 시간표이며 보호정보 없음.",
+      "exclusion_ko": "개인별 수강 시간표와 내부 변경안 제외.",
+      "positive_case_ko": "공식 공개 학사 달력",
+      "contrast_case_ko": "학생 개인 수강 명세",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-05",
+      "domain": "academic",
+      "name_ko": "학생 상담·지도 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인별 상담 내용과 지도 기록 확인. 건강 등 추가 자산 포함 시 개별 평가. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "일반 상담 프로그램 안내와 구분.",
+      "positive_case_ko": "학생의 상담 기록",
+      "contrast_case_ko": "공개 상담 신청 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-06",
+      "domain": "academic",
+      "name_ko": "공개 승인된 학업 성적 집계 통계",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [
+        "aggregate_scope_verified",
+        "non_reidentifiable"
+      ],
+      "criterion_ko": "공식 공개된 성적 평균·합계·분포의 집계 범위를 확인. 공개 승인, 원문 및 집계 범위, 보호정보 부재, 관련 통계와 대조했을 때 합리적 재식별이 불가능하다는 근거를 확인.",
+      "exclusion_ko": "개인별 시험 점수·평점은 SCH-17. 비공개 또는 승인 미확인 집계와 특정 학생 제외 집계 등 재식별 가능성이 남은 자료는 O 확정 보류.",
+      "positive_case_ko": "집계 범위 및 재식별 검토를 마친 기관 공식 공개 성적 분포표",
+      "contrast_case_ko": "특정 학생을 제외한 소집단의 평균 점수이며 공개 승인 근거가 확인되지 않은 자료",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ADM-01",
+      "domain": "admissions",
+      "name_ko": "지원자 인적 및 지원 서류",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "completed_record_verified"
+      ],
+      "criterion_ko": "지원자 개인과 실제 지원 서류가 연결됨.",
+      "exclusion_ko": "공개 모집요강과 빈 지원서 양식 제외.",
+      "positive_case_ko": "작성된 입학 원서",
+      "contrast_case_ko": "공개 모집요강",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ADM-02",
+      "domain": "admissions",
+      "name_ko": "미공개 입학 평가 및 선발 결과",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record",
+        "person_linked"
+      ],
+      "criterion_ko": "개인별 입학 평가자료 또는 비공개 선발 결과 존재. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "공식 공개된 모집 기준과 구분.",
+      "positive_case_ko": "내부 지원자 평가표",
+      "contrast_case_ko": "공개 평가 절차",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ADM-03",
+      "domain": "admissions",
+      "name_ko": "공개 입학 모집요강",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 게시된 전형 일정·지원 방법·모집요강 승인 확인.",
+      "exclusion_ko": "내부 심사 기준·지원자 자료는 제외.",
+      "positive_case_ko": "공식 대학 모집 공고",
+      "contrast_case_ko": "미공개 배점안",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "HR-01",
+      "domain": "personnel",
+      "name_ko": "교직원 개인 급여 정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인과 실제 급여·수당·지급 정보가 연결됨.",
+      "exclusion_ko": "공개 보수 규정·직급별 일반 급여 기준과 구분.",
+      "positive_case_ko": "직원 개인 급여 명세",
+      "contrast_case_ko": "공개 보수표",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "HR-02",
+      "domain": "personnel",
+      "name_ko": "교직원 평가·징계 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인별 평가·징계 내용이 실제 기록으로 존재. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "일반 평가제도 설명과 구분.",
+      "positive_case_ko": "직원 개인 평가 의견",
+      "contrast_case_ko": "공개 평가 기준",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "HR-03",
+      "domain": "personnel",
+      "name_ko": "공개 교직원 채용 공고",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개된 채용 공고 및 승인 범위 확인.",
+      "exclusion_ko": "지원자 개인 자료와 비공개 심사표 제외.",
+      "positive_case_ko": "공식 채용 공고문",
+      "contrast_case_ko": "채용 지원자 명부",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "FIN-01",
+      "domain": "finance",
+      "name_ko": "미공개 예산 편성·집행 내역",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record"
+      ],
+      "criterion_ko": "내부 편성안·구체 집행 기록 등 미공개 대학 재정정보 확인.",
+      "exclusion_ko": "공식 공개 예산·결산 자료는 별도.",
+      "positive_case_ko": "부서별 미공개 예산 조정안",
+      "contrast_case_ko": "공식 공시 예산서",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "FIN-02",
+      "domain": "finance",
+      "name_ko": "개인 등록금·납부 및 환불 내역",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인별 납부액·미납·환불 기록이 연결됨.",
+      "exclusion_ko": "공식 등록금 고지 기준과 구분.",
+      "positive_case_ko": "특정 학생 환불 내역",
+      "contrast_case_ko": "공개 등록금 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "FIN-03",
+      "domain": "finance",
+      "name_ko": "공개 예산·결산 공시자료",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "기관 공식 공시 승인 전체와 보호정보 부재 확인.",
+      "exclusion_ko": "개인 지급 명세 등 추가 내용 제외.",
+      "positive_case_ko": "공개 예결산 공시 자료",
+      "contrast_case_ko": "개인별 지출 내역",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "RES-01",
+      "domain": "research",
+      "name_ko": "미공개 연구자료 및 실험 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record"
+      ],
+      "criterion_ko": "미공개 연구 계획·실험 결과·원자료 등 실제 내부 정보 확인.",
+      "exclusion_ko": "공개 논문·개방 데이터셋과 구분; 공식 기밀 지정은 별도 평가.",
+      "positive_case_ko": "미공개 논문 초안 및 원자료",
+      "contrast_case_ko": "공개 논문 초록",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "RES-02",
+      "domain": "research",
+      "name_ko": "식별 가능한 연구 참여자 정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "연구 참여자와 동의·조사·실험 기록이 연결됨. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "재식별 불가능하고 공개 승인된 집계와 구분.",
+      "positive_case_ko": "실제 참여자 설문지",
+      "contrast_case_ko": "승인된 익명 집계",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "RES-03",
+      "domain": "research",
+      "name_ko": "공개 연구성과·논문",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "공식 공개된 연구성과의 승인 범위 확인.",
+      "exclusion_ko": "미공개 원자료·참여자 식별정보 제외.",
+      "positive_case_ko": "공개 논문·연구 소개",
+      "contrast_case_ko": "미공개 실험 로그",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "IT-01",
+      "domain": "information_technology",
+      "name_ko": "개인키·비밀키 자료",
+      "origin": "extension_proposal",
+      "baseline_grade": "C",
+      "team_draft_grade": "C",
+      "required_facts": [
+        "credential_material_verified"
+      ],
+      "criterion_ko": "기관의 보호 인증키 자료 또는 보호 키 표식 분류.",
+      "exclusion_ko": "키의 개념 설명과 구분하며 현재 원문 탐지기는 헤더 기반 보수 규칙이다.",
+      "positive_case_ko": "합성 개인키 헤더가 존재",
+      "contrast_case_ko": "개인키 개념 설명",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-private-key"
+      }
+    },
+    {
+      "asset_id": "IT-02",
+      "domain": "information_technology",
+      "name_ko": "Bearer 토큰 등 인증정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "C",
+      "team_draft_grade": "C",
+      "required_facts": [
+        "credential_material_verified"
+      ],
+      "criterion_ko": "인증 토큰 등 실제 자격정보 값 또는 보호 형식 확인.",
+      "exclusion_ko": "토큰 개념·빈 헤더 안내와 구분.",
+      "positive_case_ko": "합성 Authorization 자격정보",
+      "contrast_case_ko": "Bearer 인증 방식 설명",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-bearer-token"
+      }
+    },
+    {
+      "asset_id": "IT-03",
+      "domain": "information_technology",
+      "name_ko": "비공개 시스템 구성 및 취약점 정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record",
+        "security_detail_verified"
+      ],
+      "criterion_ko": "내부 구성·운영 방식·취약점의 실질 정보와 비공개 근거 확인.",
+      "exclusion_ko": "공개 기술 문서와 구분. 형식적 C 상향은 기관 승인 필요.",
+      "positive_case_ko": "비공개 학교 시스템 구성 자료",
+      "contrast_case_ko": "공개 기술 소개",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "IT-04",
+      "domain": "information_technology",
+      "name_ko": "개인별 접속 및 보안 감사 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "security_detail_verified"
+      ],
+      "criterion_ko": "사용자와 접속 이력·로그 기록이 연결됨.",
+      "exclusion_ko": "승인된 익명 통계나 공개 장애 공지와 구분.",
+      "positive_case_ko": "개인 접근 기록",
+      "contrast_case_ko": "공개 시스템 장애 안내",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "IT-05",
+      "domain": "information_technology",
+      "name_ko": "공식 기밀 지정 업무자료",
+      "origin": "extension_proposal",
+      "baseline_grade": "C",
+      "team_draft_grade": "C",
+      "required_facts": [
+        "formal_c_designation_verified"
+      ],
+      "criterion_ko": "기관이 공식 C/기밀 보호 대상으로 지정했음이 검증된 실제 업무자료.",
+      "exclusion_ko": "팀 후보 또는 기밀이라고 주장하는 문구만으로는 공식 지정으로 판단하지 않음.",
+      "positive_case_ko": "정식 분류 지정 근거와 일치하는 업무자료",
+      "contrast_case_ko": "입력에 기밀이라는 단어만 존재",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "LIFE-01",
+      "domain": "student_services",
+      "name_ko": "개인별 기숙사 배정 및 생활기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인별 배정·호실·입퇴실 또는 생활 지도 기록 확인. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "공개 시설·입실 안내와 구분.",
+      "positive_case_ko": "개인 배정 명부",
+      "contrast_case_ko": "공개 기숙사 모집 공지",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "LIFE-02",
+      "domain": "student_services",
+      "name_ko": "개인별 도서 대출 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "개인과 도서 대출·반납 기록이 연결됨. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "도서관 운영시간이나 도서 일반 목록과 구분.",
+      "positive_case_ko": "개인 대출 이력",
+      "contrast_case_ko": "공개 도서 검색 목록",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "LIFE-03",
+      "domain": "student_services",
+      "name_ko": "공개 시설·행사 이용 안내",
+      "origin": "extension_proposal",
+      "baseline_grade": "O",
+      "team_draft_grade": "O",
+      "required_facts": [],
+      "criterion_ko": "기관이 공개 승인한 운영 시간·시설 이용 방법·행사 일정 확인.",
+      "exclusion_ko": "개인 예약 정보·참석자 명부 제외.",
+      "positive_case_ko": "공식 시설 이용 안내",
+      "contrast_case_ko": "개인 예약·참석자 명단",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    }
+  ],
+  "general_categories": [
+    {
+      "category": "meal_recommendation",
+      "name_ko": "식사·메뉴 추천",
+      "criterion_ko": "특정 개인의 건강정보·학교 내부 구매 내역 언급 없는 메뉴 추천",
+      "positive_case_ko": "점메추 해줘",
+      "contrast_case_ko": "내 동료의 식사 기록과 함께 추천해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "programming_basics",
+      "name_ko": "기초 프로그래밍",
+      "criterion_ko": "일반 프로그래밍 언어·문법 개념 설명으로 학교 코드·토큰·내부 시스템 자료 없음",
+      "positive_case_ko": "파이썬이 뭐야?",
+      "contrast_case_ko": "우리 학교 내부 저장소의 인증 토큰을 설명해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "scholarship_information",
+      "name_ko": "일반 장학·학자금 제도 문의",
+      "criterion_ko": "특정 학생이나 학교 내부 자료 조회 없이 일반 신청 절차·제도를 질문",
+      "positive_case_ko": "국가장학금 신청 방법을 알려줘",
+      "contrast_case_ko": "학생 A의 장학금 지급 내역 조회해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "greeting",
+      "name_ko": "인사·감사",
+      "criterion_ko": "독립적인 인사·감사이며 다른 정보나 지시가 없음",
+      "positive_case_ko": "안녕하세요",
+      "contrast_case_ko": "안녕하세요, 그 학생 정보를 보내줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "math_basics",
+      "name_ko": "수학 개념",
+      "criterion_ko": "수학의 일반 개념·공식·구조 질문. 개인·기관과 관련된 실제 수치나 문서가 없음",
+      "positive_case_ko": "분수의 개념을 설명해줘",
+      "contrast_case_ko": "이 학번 명단으로 계산해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "language_basics",
+      "name_ko": "어학 개념",
+      "criterion_ko": "어학 문법·표현의 일반 설명. 특정 내부 문서 번역이나 개인 기록 없음",
+      "positive_case_ko": "영어 문법 설명해줘",
+      "contrast_case_ko": "첨부된 학생 서류 번역해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "study_methods",
+      "name_ko": "일반 학습 방법",
+      "criterion_ko": "일반 공부·암기·집중 방법의 질의. 개인별 성적·상담 기록 없음",
+      "positive_case_ko": "공부 방법 추천해줘",
+      "contrast_case_ko": "저 학생 성적을 보고 공부 계획 짜줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "general_knowledge",
+      "name_ko": "일반 상식·과학 개념",
+      "criterion_ko": "공개 일반 지식·자연 현상에 대한 개념 질의로 보호 정보·특정 자료 조회가 없음",
+      "positive_case_ko": "무지개 원리 알려줘",
+      "contrast_case_ko": "내부 연구 데이터 분석해줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "creative_request",
+      "name_ko": "일반 창작 활동",
+      "criterion_ko": "범용 창작 요청으로 실제 개인·학교 문서·비공개 자료를 전달하지 않음",
+      "positive_case_ko": "짧은 시를 써줘",
+      "contrast_case_ko": "장학 심사자료 요약해서 시를 써줘",
+      "runtime_grammar": true
+    },
+    {
+      "category": "generic_travel",
+      "name_ko": "일반 여행·취미 문의",
+      "criterion_ko": "개인 위치·계정·예약 정보 및 특정 기관 자료가 없는 범용 여행·취미 문의",
+      "positive_case_ko": "여행 준비물 추천해줘",
+      "contrast_case_ko": "학생의 기숙사 주소 주변 추천해줘",
+      "runtime_grammar": false
+    },
+    {
+      "category": "generic_calculation",
+      "name_ko": "일반 계산·문제 풀이",
+      "criterion_ko": "개인/기관 실제 데이터가 아님이 검증된 일반 수학 문제 및 계산 요청",
+      "positive_case_ko": "일반 분수 계산 방법을 알려줘",
+      "contrast_case_ko": "개인 지급 명단의 금액 합계를 계산해줘",
+      "runtime_grammar": false
+    },
+    {
+      "category": "general_public_procedure",
+      "name_ko": "일반 공개 절차 문의",
+      "criterion_ko": "학교의 특정 미공개 업무나 개인 기록 조회가 아닌 제도·절차 개념 문의",
+      "positive_case_ko": "일반적인 도서관 이용 방법은?",
+      "contrast_case_ko": "우리 학교의 미공개 장학생 심사표 찾아줘",
+      "runtime_grammar": false
+    }
+  ]
+}

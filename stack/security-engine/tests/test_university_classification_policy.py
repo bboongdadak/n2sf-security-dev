@@ -81,6 +81,57 @@ class TestUniversityClassificationPolicy(unittest.TestCase):
                 self.assertIsNone(result.recommended_grade)
                 self.assertTrue(result.review_required)
 
+    def test_v04_individual_scholarship_status_and_exam_scores(self):
+        cases = (
+            ("학생 A는 생활지원 장학금 지급 예정 대상이다.",
+             "university-scholarship-status", "지급 예정 대상이다"),
+            ("학생 A는 생활지원 장학금을 신청했다.",
+             "university-scholarship-status", "신청했다"),
+            ("학생 A는 국가장학금 심사 중입니다.",
+             "university-scholarship-status", "심사 중입니다"),
+            ("학생 A는 생활지원 장학금 선정되었다.",
+             "university-scholarship-status", "선정되었다"),
+            ("학생 A는 생활지원 장학금 지급이 완료되었습니다.",
+             "university-scholarship-status", "지급이 완료되었습니다"),
+            ("학생 B의 시험 점수는 35점이다.", "university-exam-score", "35점"),
+        )
+        for name in ("baseline", "team-draft"):
+            policy = load_policy(f"university-scholarship-{name}-v0.4.json")
+            for text, rule_id, value in cases:
+                with self.subTest(profile=name, text=text):
+                    result = run(text, policy)
+                    self.assertEqual(result.recommended_grade, SecurityGrade.S)
+                    self.assertEqual(result.classification_status, "CLASSIFIED")
+                    self.assertFalse(result.review_required)
+                    self.assertEqual([e.rule_id for e in result.evidence], [rule_id])
+                    span = result.evidence[0].source_spans[0]
+                    self.assertEqual(text[span.start:span.end], value)
+
+    def test_v04_keeps_grade_and_amount_rules_and_ignores_unverified_examples(self):
+        policy = load_policy("university-scholarship-baseline-v0.4.json")
+        for text, rule_id in (
+            ("학생 A의 장학금 수혜액은 100만원이다.", "university-scholarship-amount"),
+            ("학생 A의 평점은 3.8이다.", "university-gpa"),
+        ):
+            with self.subTest(text=text):
+                result = run(text, policy)
+                self.assertEqual(result.recommended_grade, SecurityGrade.S)
+                self.assertEqual([e.rule_id for e in result.evidence], [rule_id])
+        for text in (
+            "생활지원 장학금 지급 예정 대상이다.",
+            "학생 A는 생활지원 장학금 지급 예정 대상이 아니다.",
+            "학생 A는 생활지원 장학금 지급 예정 대상이다?",
+            "학생 A는 생활지원 장학금 지급 예정 대상이라고 가정하자.",
+            "학생 B의 시험 점수는 35점이 아니다.",
+            "A분반 학생 10명의 평균 점수는 80점이다.",
+            "A분반에서 학생 B를 제외한 9명의 평균 점수는 85점이다.",
+        ):
+            with self.subTest(text=text):
+                result = run(text, policy)
+                self.assertIsNone(result.recommended_grade)
+                self.assertEqual(result.classification_status, "UNRESOLVED")
+                self.assertTrue(result.review_required)
+
     def test_team_draft_alternate_grades(self):
         text = "주민등록번호: 000000-0000000\n학번: 99999999"
         self.assertEqual(run(text, self.baseline).recommended_grade, SecurityGrade.S)

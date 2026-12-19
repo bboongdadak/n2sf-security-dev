@@ -40,6 +40,64 @@ class TestUniversityCriteria(unittest.TestCase):
             )
             c.validate_pilot_policy(policy, profile)
 
+    def test_v04_rule_bindings_and_public_grade_aggregate(self):
+        catalog = load_criteria_catalog(
+            ENGINE / "policies/criteria/university-asset-criteria-v0.4.json"
+        )
+        for profile, name in (("baseline", "baseline"), ("team_draft", "team-draft")):
+            policy = ClassificationPolicy.model_validate_json(
+                (ENGINE / f"policies/classification/university-scholarship-{name}-v0.4.json")
+                .read_bytes()
+            )
+            catalog.validate_pilot_policy(policy, profile)
+        for asset_id, primary, additional in (
+            ("SCH-17", "university-gpa", "university-exam-score"),
+            ("SCH-19", "university-scholarship-amount", "university-scholarship-status"),
+        ):
+            with self.subTest(asset_id=asset_id):
+                criterion = catalog.asset(asset_id)
+                self.assertEqual(
+                    [binding.rule_id for binding in criterion.runtime_bindings],
+                    [primary, additional],
+                )
+
+        criterion = catalog.asset("ACA-06")
+        self.assertEqual(criterion.runtime.kind, "policy_only")
+        self.assertEqual(criterion.baseline_grade, SecurityGrade.O)
+        required = frozenset(catalog.required_for_asset(criterion, "baseline"))
+        result = assess_verified_asset(catalog, "ACA-06", required)
+        self.assertEqual(result.recommended_grade, SecurityGrade.O)
+        self.assertFalse(result.review_required)
+        for fact in ("aggregate_scope_verified", "non_reidentifiable",
+                     "official_public_authority_verified"):
+            with self.subTest(missing=fact):
+                self.assertIn(fact, required)
+                result = assess_verified_asset(catalog, "ACA-06", required - {fact})
+                self.assertEqual(result.classification_status, ClassificationStatus.UNRESOLVED)
+                self.assertIsNone(result.recommended_grade)
+                self.assertTrue(result.review_required)
+
+    def test_v04_stated_personal_facts_do_not_require_a_record(self):
+        catalog = load_criteria_catalog(
+            ENGINE / "policies/criteria/university-asset-criteria-v0.4.json"
+        )
+        for asset_id in ("ACA-05", "ADM-02", "HR-02", "RES-02", "LIFE-01", "LIFE-02"):
+            with self.subTest(asset_id=asset_id):
+                criterion = catalog.asset(asset_id)
+                self.assertNotIn("completed_record_verified", criterion.required_facts)
+                self.assertIn("person_linked", criterion.required_facts)
+                required = frozenset(catalog.required_for_asset(criterion, "baseline"))
+                result = assess_verified_asset(catalog, asset_id, required)
+                self.assertEqual(result.recommended_grade, SecurityGrade.S)
+                result = assess_verified_asset(catalog, asset_id, required - {"person_linked"})
+                self.assertIsNone(result.recommended_grade)
+                self.assertIn("person_linked", result.missing_facts)
+        for asset_id in ("SCH-05", "SCH-06", "SCH-09", "SCH-20", "SCH-21", "ADM-01"):
+            with self.subTest(document_asset=asset_id):
+                self.assertIn(
+                    "completed_record_verified", catalog.asset(asset_id).required_facts
+                )
+
     def test_each_asset_requires_each_positive_fact(self):
         c = self.catalog
         for asset in c.assets:

@@ -10,22 +10,22 @@ from security_engine.engines.classification.university_criteria import (
 )
 
 ENGINE = Path(__file__).resolve().parents[1]
-CATALOG = ENGINE / "policies/criteria/university-asset-criteria-v0.3.json"
 POLICIES = ENGINE / "policies/classification"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Inspect university classification criteria")
+    parser.add_argument("--version", choices=("0.3", "0.4"), default="0.4")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--asset", help="Asset criterion ID, e.g. SCH-03")
     group.add_argument("--general-category", help="General query category ID")
     group.add_argument("--list", action="store_true", help="List all criterion IDs and names")
     args = parser.parse_args()
-    catalog = load_criteria_catalog(CATALOG)
-    for profile, filename in (
-        ("baseline", "university-scholarship-baseline.json"),
-        ("team_draft", "university-scholarship-team-draft.json"),
-    ):
+    catalog_path = ENGINE / f"policies/criteria/university-asset-criteria-v{args.version}.json"
+    catalog = load_criteria_catalog(catalog_path)
+    suffix = "" if args.version == "0.3" else f"-v{args.version}"
+    for profile, name in (("baseline", "baseline"), ("team_draft", "team-draft")):
+        filename = f"university-scholarship-{name}{suffix}.json"
         catalog.validate_pilot_policy(
             ClassificationPolicy.model_validate_json((POLICIES / filename).read_bytes()),
             profile,
@@ -69,6 +69,11 @@ def main() -> int:
             "general_categories": len(catalog.general_categories),
             "bounded_runtime_grammars": sum(c.runtime_grammar for c in catalog.general_categories),
             "pilot_policy_bindings": sum(a.runtime.rule_id is not None for a in catalog.assets),
+            "pilot_policy_rule_count": sum(
+                binding.rule_id is not None
+                for asset in catalog.assets
+                for binding in asset.runtime_bindings
+            ),
             "verified": "catalog structure and pilot policy mapping only",
         }
     print(json.dumps(output, ensure_ascii=False, indent=2))

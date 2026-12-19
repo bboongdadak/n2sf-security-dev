@@ -45,6 +45,13 @@ class AssetCriterion(BaseSchema):
     positive_case_ko: NonBlankStr
     contrast_case_ko: NonBlankStr
     runtime: RuntimeBinding
+    additional_runtime_bindings: tuple[RuntimeBinding, ...] = Field(
+        default=(), exclude_if=lambda bindings: not bindings
+    )
+
+    @property
+    def runtime_bindings(self) -> tuple[RuntimeBinding, ...]:
+        return (self.runtime, *self.additional_runtime_bindings)
 
     @model_validator(mode="after")
     def _validate_asset(self) -> Self:
@@ -58,10 +65,16 @@ class AssetCriterion(BaseSchema):
             raise ValueError("only explicit S-to-C synthetic candidates may differ")
         if elevated != (self.candidate_reason is not None):
             raise ValueError("an elevation must have a documented candidate reason")
-        if self.runtime.kind == "exact_public_approval" and self.baseline_grade != SecurityGrade.O:
-            raise ValueError("public approval binding requires grade O")
-        if self.runtime.kind == "raw_pattern" and self.baseline_grade == SecurityGrade.O:
-            raise ValueError("raw protective rule cannot imply grade O")
+        if self.additional_runtime_bindings and (
+            self.runtime.kind == "policy_only"
+            or any(binding.kind == "policy_only" for binding in self.additional_runtime_bindings)
+        ):
+            raise ValueError("additional bindings require implemented rules")
+        for binding in self.runtime_bindings:
+            if binding.kind == "exact_public_approval" and self.baseline_grade != SecurityGrade.O:
+                raise ValueError("public approval binding requires grade O")
+            if binding.kind == "raw_pattern" and self.baseline_grade == SecurityGrade.O:
+                raise ValueError("raw protective rule cannot imply grade O")
         return self
 
 
@@ -76,7 +89,7 @@ class GeneralCriterion(BaseSchema):
 
 class CriteriaCatalog(BaseSchema):
     catalog_id: Literal["university-asset-criteria"]
-    version: Literal["0.3"]
+    version: Literal["0.3", "0.4"]
     scope: Literal["synthetic-university"]
     status: Literal["team-review-draft"]
     description_ko: NonBlankStr
@@ -102,7 +115,12 @@ class CriteriaCatalog(BaseSchema):
             raise ValueError("asset IDs must be unique")
         if len({c.category for c in self.general_categories}) != len(self.general_categories):
             raise ValueError("general categories must be unique")
-        bindings = [a.runtime.rule_id for a in self.assets if a.runtime.rule_id is not None]
+        bindings = [
+            binding.rule_id
+            for asset in self.assets
+            for binding in asset.runtime_bindings
+            if binding.rule_id is not None
+        ]
         if len(set(bindings)) != len(bindings):
             raise ValueError("runtime rule IDs must be unique")
         requirements = (
@@ -178,12 +196,18 @@ class CriteriaCatalog(BaseSchema):
         raw = {r.rule_id: r.grade for r in policy.raw_rules}
         public = {r.rule_id for r in policy.public_approvals}
         expected_raw = {
-            a.runtime.rule_id: (a.baseline_grade if profile == "baseline" else a.team_draft_grade)
-            for a in self.assets
-            if a.runtime.kind == "raw_pattern"
+            binding.rule_id: (
+                asset.baseline_grade if profile == "baseline" else asset.team_draft_grade
+            )
+            for asset in self.assets
+            for binding in asset.runtime_bindings
+            if binding.kind == "raw_pattern"
         }
         expected_public = {
-            a.runtime.rule_id for a in self.assets if a.runtime.kind == "exact_public_approval"
+            binding.rule_id
+            for asset in self.assets
+            for binding in asset.runtime_bindings
+            if binding.kind == "exact_public_approval"
         }
         if raw != expected_raw or public != expected_public:
             raise ValueError("runtime bindings differ from the declared asset criteria")
