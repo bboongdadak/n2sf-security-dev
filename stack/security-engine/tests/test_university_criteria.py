@@ -98,6 +98,33 @@ class TestUniversityCriteria(unittest.TestCase):
                     "completed_record_verified", catalog.asset(asset_id).required_facts
                 )
 
+    def test_v04_admissions_result_and_applicant_number(self):
+        catalog = load_criteria_catalog(
+            ENGINE / "policies/criteria/university-asset-criteria-v0.4.json"
+        )
+        for asset_id, facts in (
+            ("ADM-04", ("person_linked", "student_context_verified")),
+            ("ADM-05", ("identifier_value_verified", "student_context_verified")),
+        ):
+            with self.subTest(asset_id=asset_id):
+                criterion = catalog.asset(asset_id)
+                self.assertEqual(criterion.origin, "extension_proposal")
+                self.assertEqual(criterion.runtime.kind, "policy_only")
+                self.assertEqual(criterion.baseline_grade, SecurityGrade.S)
+                self.assertEqual(criterion.team_draft_grade, SecurityGrade.S)
+                self.assertEqual(tuple(criterion.required_facts), facts)
+                required = frozenset(catalog.required_for_asset(criterion, "baseline"))
+                self.assertEqual(
+                    assess_verified_asset(catalog, asset_id, required).recommended_grade,
+                    SecurityGrade.S,
+                )
+                for fact in facts:
+                    result = assess_verified_asset(catalog, asset_id, required - {fact})
+                    self.assertIsNone(result.recommended_grade)
+                    self.assertIn(fact, result.missing_facts)
+        self.assertEqual(len(catalog.assets), 58)
+        self.assertEqual(sum(a.origin == "team_original_30" for a in catalog.assets), 30)
+
     def test_each_asset_requires_each_positive_fact(self):
         c = self.catalog
         for asset in c.assets:

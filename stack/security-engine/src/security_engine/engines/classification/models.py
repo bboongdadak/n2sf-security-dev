@@ -43,6 +43,7 @@ class RawDetector(StrEnum):
     UNIVERSITY_SCHOLARSHIP_AMOUNT = "university_scholarship_amount"
     UNIVERSITY_SCHOLARSHIP_STATUS = "university_scholarship_status"
     UNIVERSITY_EXAM_SCORE = "university_exam_score"
+    UNIVERSITY_HOUSEHOLD_INCOME = "university_household_income"
 
 
 class ClassificationReason(StrEnum):

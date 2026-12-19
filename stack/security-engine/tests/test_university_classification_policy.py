@@ -9,6 +9,8 @@ from security_engine.core.models import (
     InputContext, InputData, InputDirection,
 )
 from security_engine.engines.classification import ClassificationPolicy, SecurityGrade, classify
+from security_engine.engines.classification.models import ClassificationStatus
+from security_engine.engines.classification.university_criteria import load_criteria_catalog
 
 POLICIES = Path(__file__).resolve().parents[1] / "policies" / "classification"
 
@@ -174,6 +176,102 @@ class TestUniversityClassificationPolicy(unittest.TestCase):
         self.assertEqual(run(policy.public_approvals[0].text, policy).recommended_grade, SecurityGrade.O)
         self.assertIsNone(run("학번: 99999999", policy).recommended_grade)
 
+
+DEMO_POLICY_ONLY_EXAMPLES = (
+    "SCH-03", "SCH-07", "SCH-08", "SCH-10", "SCH-12", "SCH-16",
+    "SCH-18", "SCH-22", "ACA-01", "ACA-02", "HR-01", "FIN-02",
+)
+
+
+class TestHouseholdIncomeRule(unittest.TestCase):
+    """SCH-04 pilot rule: a labeled household income or assets value of one student."""
+
+    POSITIVE = (
+        "학생 A 가구의 월 소득은 180만원이다.",
+        "학생 B의 가구의 월 소득은 200만원이다.",
+        "학생 C의 가구 연 소득: 2,400만원",
+        "신청자 홍길동의 재산은 3억원입니다.",
+        "학생 20410001의 소득인정액은 95만원이다.",
+        "학생 A네 집 재산은 3억원이다.",
+        "학생 A의 아버지 월 소득은 180만원이다.",
+        "학생 A 가구 소득은 월 180만원이다.",
+        "학생 A의 가구는 월 180만원을 번다.",
+        "학생 A의 가구 재산은 3억 5천만원이다.",
+        "학생 A의 가구 월 소득은 1백80만원이다.",
+        "참고로 학생 A의 보호자 연 소득은 1,800,000원입니다.",
+        "학생 A 가구 월소득 180만원.",
+        "A학생의 가구 소득은 180만원이다.",
+        "홍길동 학생의 재산은 3억원이다.",
+        "학생 A의 가구 소득은 월 180만원 정도다.",
+        "학생 A의 가구 소득은 약 180만원이다.",
+        "학생 A의 가구 소득은 백팔십만원이다.",
+        "학생 A의 형 월 소득은 200만원이다.",
+        "학생 A의 어머니가 월 180만원을 번다.",
+    )
+    NEGATIVE = (
+        "생활지원 장학금 소득 기준은 기준 중위소득 50% 이하이다.",
+        "학생 가구의 월 소득을 입력하세요.",
+        "학생 A의 가구 소득이 200만원이면 지원 대상이다.",
+        "학생 A의 가구 소득은 200만원인가?",
+        "학생 A의 소득 분위는 3분위이다.",
+        "학생 1인당 평균 가구 소득은 300만원이다.",
+        "학자금 대출 금리는 연 1.7%이다.",
+        "학생 예시의 소득은 0원이다.",
+        "학생 성명의 소득: 100만원",
+        "학생 A의 소득은 180만원이 아니다.",
+        "학생 A의 가구 소득은 200만원 이하이다.",
+        "학생 지원 대상 가구의 월 소득은 200만원 이하이다.",
+        "학생 지원 가구 소득은 200만원이다.",
+        "우리 학생의 가구 소득은 200만원이다.",
+        "전체 학생의 평균 소득은 200만원이다.",
+        "가상대학교 학생의 소득은 200만원이다.",
+        "학생 A의 가구 소득 180만원 이하",
+        "학생 A의 가구 소득은 만원이다.",
+        "학생 A의 가구 소득은 180만원이 넘는다.",
+        "학생 A의 가구 소득은 약 180만원인가?",
+    )
+
+    def test_baseline_s_and_team_draft_c(self):
+        for name, grade in (
+            ("university-scholarship-baseline-v0.4.json", SecurityGrade.S),
+            ("university-scholarship-team-draft-v0.4.json", SecurityGrade.C),
+        ):
+            policy = load_policy(name)
+            for text in self.POSITIVE:
+                with self.subTest(policy=name, text=text):
+                    result = run(text, policy)
+                    self.assertEqual(result.recommended_grade, grade)
+                    self.assertEqual(
+                        [e.rule_id for e in result.evidence], ["university-household-income"]
+                    )
+            for text in self.NEGATIVE:
+                with self.subTest(policy=name, text=text):
+                    result = run(text, policy)
+                    self.assertNotIn(
+                        "university-household-income", [e.rule_id for e in result.evidence]
+                    )
+
+
+class TestPolicyOnlyExamples(unittest.TestCase):
+    """Example sentences document the boundary; they do not claim detection."""
+
+    def test_examples_are_not_general_or_falsely_protected(self):
+        catalog = load_criteria_catalog(
+            POLICIES.parent / "criteria" / "university-asset-criteria-v0.4.json"
+        )
+        policy = load_policy("university-scholarship-baseline-v0.4.json")
+        for asset_id in DEMO_POLICY_ONLY_EXAMPLES:
+            criterion = catalog.asset(asset_id)
+            with self.subTest(asset_id=asset_id):
+                self.assertEqual(criterion.runtime.kind, "policy_only")
+                positive = criterion.positive_case_ko.split(" / 예: ", 1)[1]
+                contrast = criterion.contrast_case_ko.split(" / 예: ", 1)[1]
+                self.assertNotEqual(
+                    run(positive, policy).classification_status, ClassificationStatus.GENERAL
+                )
+                self.assertNotIn(
+                    run(contrast, policy).recommended_grade, (SecurityGrade.S, SecurityGrade.C)
+                )
 
 if __name__ == "__main__":
     unittest.main()

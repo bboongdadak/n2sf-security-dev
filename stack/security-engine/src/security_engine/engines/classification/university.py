@@ -31,6 +31,34 @@ _SCHOLARSHIP = r"(?:(?:생활[ \t]*지원|성적[ \t]*우수|국가|교내)[ \t]
 _DECLARATION_END = r"(?=\.?[ \t]*\r?$)"
 
 
+_INCOME_PERIOD = r"(?:(?:월|연|연간)[ \t]*)?"
+_INCOME_APPROX = r"(?:(?:약|대략)[ \t]*)?"
+_INCOME_NOT_A_PERSON = (
+    r"(?!(?:예시|성명|이름|OOO|○○|우리|전체|모든|각|지원|대상|평균|일반|신입|재학|휴학)"
+    r"(?:의|네|학생|[ \t:：]|$))"
+)
+_INCOME_NAME = _INCOME_NOT_A_PERSON + r"[가-힣A-Za-z0-9_-]{1,16}?"
+_INCOME_SUBJECT = (
+    r"(?<!\w)(?:(?:학생|신청자|장학생|수혜자)[ \t]+" + _INCOME_NAME
+    + r"|" + _INCOME_NOT_A_PERSON + r"(?:[A-Za-z0-9_-]{1,12}|[가-힣]{2,4})[ \t]*(?:학생|신청자|장학생))"
+    r"(?:네|의)?[ \t]*"
+    r"(?:(?:가구|가정|가족|집|아버지|어머니|부모|보호자|형|누나|오빠|언니|동생|배우자"
+    r"|조부모|할머니|할아버지)(?:의)?[ \t]*)?"
+)
+_INCOME_KIND = (
+    _INCOME_PERIOD
+    + r"(?:소득(?:[ \t]*(?:인정액|금액))?|총[ \t]*재산|재산(?:[ \t]*금액)?)"
+)
+_KRW = (
+    r"(?:(?=[0-9])(?:[0-9][0-9,]*[ \t]*(?:억|천|백|십)?[ \t]*)+"
+    r"|[일이삼사오육칠팔구십백천억]+[ \t]*)(?:만[ \t]*)?원"
+)
+_INCOME_END = (
+    r"(?:[ \t]*(?:정도|가량|내외|쯤))?(?:[ \t]*(?:이다|입니다|이에요|예요|다))?"
+    r"(?=[ \t]*(?:$|[\r\n,;|!?)]|[.](?![0-9])))"
+)
+
+
 UNIVERSITY_RAW_PATTERNS = {
     "university_resident_id": _field(
         r"주민[ \t]*등록[ \t]*번호", r"[0-9]{6}-?[0-9]{7}"
@@ -70,6 +98,15 @@ UNIVERSITY_RAW_PATTERNS = {
         r"|지급(?:이)?[ \t]*완료(?:됐다|되었다|되었습니다)"
         rf"){_DECLARATION_END}",
         re.MULTILINE | re.IGNORECASE,
+    ),
+    "university_household_income": re.compile(
+        rf"{_INCOME_SUBJECT}(?:"
+        rf"{_INCOME_KIND}[ \t]*(?:[:：=][ \t]*|(?:은|는|이|가)[ \t]+|[ \t]+)"
+        rf"{_INCOME_PERIOD}{_INCOME_APPROX}(?P<value>{_KRW}){_INCOME_END}"
+        rf"|(?:은|는|이|가)[ \t]+{_INCOME_PERIOD}{_INCOME_APPROX}(?P<earned>{_KRW})(?:을|를)[ \t]*"
+        r"(?:번다|법니다|벌고[ \t]*있다|벌고[ \t]*있습니다)(?=[ \t]*(?:$|[\r\n.,;!?)]))"
+        r")",
+        re.IGNORECASE | re.MULTILINE,
     ),
     "university_exam_score": re.compile(
         rf"^[ \t]*{_PILOT_STUDENT}의[ \t]+(?:시험|과목)[ \t]*(?:점수|성적)"

@@ -63,6 +63,11 @@
       "rule_id": "university-scholarship-status",
       "grade": "S",
       "detector": "university_scholarship_status"
+    },
+    {
+      "rule_id": "university-household-income",
+      "grade": "C",
+      "detector": "university_household_income"
     }
   ],
   "public_approvals": [

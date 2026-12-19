@@ -125,8 +125,8 @@
       ],
       "criterion_ko": "식별 가능한 개인의 장애·질병·진단·치료 사실이 구체적으로 존재.",
       "exclusion_ko": "질병의 일반적 정의, 장애학생 지원 제도 안내와 구분.",
-      "positive_case_ko": "특정 학생의 치료/장애 관련 확인 자료",
-      "contrast_case_ko": "장애학생 지원 프로그램은 무엇인가요?",
+      "positive_case_ko": "특정 학생의 치료/장애 관련 확인 자료 / 예: 학생 A는 공황장애 진단을 받고 치료 중이다.",
+      "contrast_case_ko": "장애학생 지원 프로그램은 무엇인가요? / 예: 공황장애의 일반적인 증상을 알려줘.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -145,10 +145,11 @@
       ],
       "criterion_ko": "개인 또는 가구 식별 맥락과 실제 소득·재산·경제 상태의 연결.",
       "exclusion_ko": "장학 소득 기준·익명 통계와 구분.",
-      "positive_case_ko": "특정 학생 가구의 소득·재산 조사 기록",
-      "contrast_case_ko": "공개된 소득 구간 기준",
+      "positive_case_ko": "특정 학생 가구의 소득·재산 조사 기록 / 예: 학생 A 가구의 월 소득은 180만원이다.",
+      "contrast_case_ko": "공개된 소득 구간 기준 / 예: 생활지원 장학금 소득 기준은 기준 중위소득 50% 이하이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-household-income"
       }
     },
     {
@@ -207,8 +208,8 @@
       ],
       "criterion_ko": "개인과 연결된 대출 여부·채무 금액·잔액·상환 정보.",
       "exclusion_ko": "공개 학자금 대출 제도·금리 일반 안내가 아님.",
-      "positive_case_ko": "특정 학생의 실제 대출·잔액 기록",
-      "contrast_case_ko": "공개 학자금 대출 제도 안내",
+      "positive_case_ko": "특정 학생의 실제 대출·잔액 기록 / 예: 학생 A의 학자금 대출 잔액은 620만원이다.",
+      "contrast_case_ko": "공개 학자금 대출 제도 안내 / 예: 학자금 대출 금리는 연 1.7%이다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -227,8 +228,8 @@
       ],
       "criterion_ko": "특정인의 해당 지위와 장학 신청·수혜 사실이 확인됨.",
       "exclusion_ko": "일반 모집 안내, 공개 지원 제도와 구분.",
-      "positive_case_ko": "특정 학생의 해당 지위와 수혜 기록",
-      "contrast_case_ko": "대상자 모집 일반 공지",
+      "positive_case_ko": "특정 학생의 해당 지위와 수혜 기록 / 예: 학생 A는 북한이탈주민 장학생으로 선정됐다.",
+      "contrast_case_ko": "대상자 모집 일반 공지 / 예: 북한이탈주민 학생 장학금 모집을 안내합니다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -269,8 +270,8 @@
       ],
       "criterion_ko": "실제 학생 성명과 개인 식별 맥락 확인.",
       "exclusion_ko": "공식 공개 업무 담당자명·가상 캐릭터 이름과 구분.",
-      "positive_case_ko": "특정 학생의 실명과 학생 행정 기록",
-      "contrast_case_ko": "학생 성명을 적는 공란",
+      "positive_case_ko": "특정 학생의 실명과 학생 행정 기록 / 예: 장학 신청 학생 가상민의 서류가 접수됐다.",
+      "contrast_case_ko": "학생 성명을 적는 공란 / 예: 학생 성명 칸은 한글로 적어 주세요.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -310,8 +311,8 @@
       ],
       "criterion_ko": "학과·학년이 특정 학생과 연결되어 식별 또는 준식별 정보가 됨.",
       "exclusion_ko": "일반 학과 소개, 학년 대상 모집조건은 개인 정보로 단정하지 않음.",
-      "positive_case_ko": "특정 학생의 학과·학년 기록",
-      "contrast_case_ko": "공개 4학년 대상 안내",
+      "positive_case_ko": "특정 학생의 학과·학년 기록 / 예: 학생 A는 가상공학과 3학년이다.",
+      "contrast_case_ko": "공개 4학년 대상 안내 / 예: 가상공학과 3학년 대상 장학생을 모집합니다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -393,8 +394,8 @@
       ],
       "criterion_ko": "개인 거주지의 실제 주소 및 개인 관련성 확인.",
       "exclusion_ko": "대학·공공시설의 공식 주소와 구분.",
-      "positive_case_ko": "특정 학생의 거주지 주소",
-      "contrast_case_ko": "학교 정문 공식 주소",
+      "positive_case_ko": "특정 학생의 거주지 주소 / 예: 학생 A는 가상시 가상로 12, 301호에 산다.",
+      "contrast_case_ko": "학교 정문 공식 주소 / 예: 가상대학교 본관 주소는 가상시 대학로 1이다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -440,8 +441,8 @@
       ],
       "criterion_ko": "식별 가능한 학생의 재학·휴학·제적·졸업 등 상태 확인.",
       "exclusion_ko": "일반 학적 제도 설명 및 재학 조건 제외.",
-      "positive_case_ko": "특정 학생의 휴학 상태",
-      "contrast_case_ko": "휴학 신청 방법",
+      "positive_case_ko": "특정 학생의 휴학 상태 / 예: 학생 A는 2041년 1학기에 휴학 중이다.",
+      "contrast_case_ko": "휴학 신청 방법 / 예: 휴학은 최대 3년까지 가능하다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -527,8 +528,8 @@
       ],
       "criterion_ko": "개인별 근무지·시간·실적·근로 보상 내역 확인.",
       "exclusion_ko": "일반 근로 모집 공고와 구분.",
-      "positive_case_ko": "학생별 근무 시간 및 근로 기록",
-      "contrast_case_ko": "공개 근로장학생 모집 안내",
+      "positive_case_ko": "학생별 근무 시간 및 근로 기록 / 예: 학생 A는 도서관에서 주 15시간 국가근로를 했다.",
+      "contrast_case_ko": "공개 근로장학생 모집 안내 / 예: 국가근로장학생 모집 기간은 3월 2일부터이다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -696,8 +697,8 @@
       ],
       "criterion_ko": "개인별 결석·지각·출석 결과가 확인됨.",
       "exclusion_ko": "공개 수업 운영 시간·출석 기준과 구분.",
-      "positive_case_ko": "개인 출석부 기록",
-      "contrast_case_ko": "공개 학사 출석 규정",
+      "positive_case_ko": "개인 출석부 기록 / 예: 학생 A는 가상프로그래밍 과목에서 4회 결석했다.",
+      "contrast_case_ko": "공개 학사 출석 규정 / 예: 결석이 4회를 넘으면 F 처리된다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -715,8 +716,8 @@
       ],
       "criterion_ko": "개인별 시험 답안·과제·평가 결과가 연결됨.",
       "exclusion_ko": "공개 연습문제나 빈 답안 양식과 구분.",
-      "positive_case_ko": "개인 과제 채점 기록",
-      "contrast_case_ko": "공개 과제 제출 양식",
+      "positive_case_ko": "개인 과제 채점 기록 / 예: 학생 A는 3주차 과제를 마감 후에 제출했다.",
+      "contrast_case_ko": "공개 과제 제출 양식 / 예: 3주차 과제 제출 마감은 금요일 자정이다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -847,6 +848,44 @@
       }
     },
     {
+      "asset_id": "ADM-04",
+      "domain": "admissions",
+      "name_ko": "개인별 입학 전형 결과",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "특정 지원자에게 연결된 합격·불합격·예비 순위·충원 여부·면접 또는 서류 점수 확인. 발표 전후와 무관하며, 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "공개 합격자 수·경쟁률 등 승인된 집계와 공개 모집요강(ADM-03)은 별도 판정. 본인에게만 조회가 허용된 결과는 공식 공개 근거로 보지 않음. 비공개 평가표 자체는 ADM-02로 함께 평가.",
+      "positive_case_ko": "지원자 B는 2041학년도 수시 최초 합격이다.",
+      "contrast_case_ko": "2041학년도 수시 합격자 발표는 12월 15일이다.",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ADM-05",
+      "domain": "admissions",
+      "name_ko": "수험번호",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "identifier_value_verified",
+        "student_context_verified"
+      ],
+      "criterion_ko": "특정 지원자에게 부여된 실제 수험번호 값과 입학 전형 맥락 확인.",
+      "exclusion_ko": "수험번호 항목명·작성 안내·빈칸, 일반 숫자·연도와 구분. 재학생 학번은 SCH-11.",
+      "positive_case_ko": "지원자 B의 수험번호는 20410001이다.",
+      "contrast_case_ko": "원서 접수 후 수험번호를 확인하세요.",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
       "asset_id": "HR-01",
       "domain": "personnel",
       "name_ko": "교직원 개인 급여 정보",
@@ -858,8 +897,8 @@
       ],
       "criterion_ko": "개인과 실제 급여·수당·지급 정보가 연결됨.",
       "exclusion_ko": "공개 보수 규정·직급별 일반 급여 기준과 구분.",
-      "positive_case_ko": "직원 개인 급여 명세",
-      "contrast_case_ko": "공개 보수표",
+      "positive_case_ko": "직원 개인 급여 명세 / 예: 교직원 B의 12월 기본급은 350만원이다.",
+      "contrast_case_ko": "공개 보수표 / 예: 직급별 기본급 기준은 보수 규정에 공개돼 있다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -928,8 +967,8 @@
       ],
       "criterion_ko": "개인별 납부액·미납·환불 기록이 연결됨.",
       "exclusion_ko": "공식 등록금 고지 기준과 구분.",
-      "positive_case_ko": "특정 학생 환불 내역",
-      "contrast_case_ko": "공개 등록금 안내",
+      "positive_case_ko": "특정 학생 환불 내역 / 예: 학생 A는 1학기 등록금 중 50만원이 미납 상태다.",
+      "contrast_case_ko": "공개 등록금 안내 / 예: 1학기 등록금 납부 기간은 2월 20일부터이다.",
       "runtime": {
         "kind": "policy_only"
       }
@@ -960,9 +999,9 @@
       "required_facts": [
         "nonpublic_work_record"
       ],
-      "criterion_ko": "미공개 연구 계획·실험 결과·원자료 등 실제 내부 정보 확인.",
+      "criterion_ko": "미공개 연구 계획·실험 결과·원자료 등 실제 내부 정보 확인. 특허 출원 전·논문 게재 전 연구 결과를 포함.",
       "exclusion_ko": "공개 논문·개방 데이터셋과 구분; 공식 기밀 지정은 별도 평가.",
-      "positive_case_ko": "미공개 논문 초안 및 원자료",
+      "positive_case_ko": "미공개 논문 초안 및 원자료(예: 특허 출원 전 신소재 실험 결과)",
       "contrast_case_ko": "공개 논문 초록",
       "runtime": {
         "kind": "policy_only"
@@ -978,8 +1017,8 @@
       "required_facts": [
         "person_linked"
       ],
-      "criterion_ko": "연구 참여자와 동의·조사·실험 기록이 연결됨. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
-      "exclusion_ko": "재식별 불가능하고 공개 승인된 집계와 구분.",
+      "criterion_ko": "연구 참여자와 동의·조사·실험 기록이 연결됨. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함. 가명 실험군 번호(예: P-07)로 표시된 참여자 기록도 포함.",
+      "exclusion_ko": "재식별 불가능하고 공개 승인된 집계와 구분. 소수 실험군처럼 재식별 가능성이 남은 집계는 이 예외에 해당하지 않음.",
       "positive_case_ko": "실제 참여자 설문지",
       "contrast_case_ko": "승인된 익명 집계",
       "runtime": {
@@ -1051,10 +1090,10 @@
         "nonpublic_work_record",
         "security_detail_verified"
       ],
-      "criterion_ko": "내부 구성·운영 방식·취약점의 실질 정보와 비공개 근거 확인.",
-      "exclusion_ko": "공개 기술 문서와 구분. 형식적 C 상향은 기관 승인 필요.",
-      "positive_case_ko": "비공개 학교 시스템 구성 자료",
-      "contrast_case_ko": "공개 기술 소개",
+      "criterion_ko": "내부 구성·운영 방식·취약점의 실질 정보와 비공개 근거 확인. 시스템 별칭이 비공개 IP·서버 구성·취약점·내부 점검 일정과 연결되면 포함.",
+      "exclusion_ko": "공개 기술 문서와 구분. 형식적 C 상향은 기관 승인 필요. 시스템 별칭만 언급된 경우는 해당하지 않으며, 공식 게시된 점검 공지는 공개 승인 확인 후 별도 판정.",
+      "positive_case_ko": "비공개 학교 시스템 구성 자료(예: 별빛 시스템의 내부 DB 서버 IP는 192.0.2.44이다.)",
+      "contrast_case_ko": "공개 기술 소개 또는 시스템 별칭만 언급된 문장",
       "runtime": {
         "kind": "policy_only"
       }
