@@ -178,7 +178,7 @@ class TestUniversityClassificationPolicy(unittest.TestCase):
         self.assertIsNone(run("학번: 99999999", policy).recommended_grade)
 
 
-POLICY_ONLY_EXAMPLES = ("SCH-10", "ETH-01", "FAC-01", "FAC-02")
+POLICY_ONLY_EXAMPLES = ("SCH-10", "ADM-07", "ETH-01", "FAC-01", "FAC-02")
 
 # 12/22: promoted from policy_only to raw rules (only person_linked / identifier facts needed).
 PROMOTED_EXAMPLES = (

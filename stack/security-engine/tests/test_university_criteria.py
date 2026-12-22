@@ -122,7 +122,7 @@ class TestUniversityCriteria(unittest.TestCase):
                     result = assess_verified_asset(catalog, asset_id, required - {fact})
                     self.assertIsNone(result.recommended_grade)
                     self.assertIn(fact, result.missing_facts)
-        self.assertEqual(len(catalog.assets), 64)
+        self.assertEqual(len(catalog.assets), 65)
         self.assertEqual(sum(a.origin == "team_original_30" for a in catalog.assets), 30)
 
     def test_v04_range_expansion_candidates(self):
@@ -181,8 +181,57 @@ class TestUniversityCriteria(unittest.TestCase):
                 self.assertIn(phrase, criterion.criterion_ko)
         self.assertIn("HR-04", catalog.asset("HR-03").exclusion_ko)
 
-        self.assertEqual(sum(a.runtime.kind == "policy_only" for a in catalog.assets), 26)
+        self.assertEqual(sum(a.runtime.kind == "policy_only" for a in catalog.assets), 27)
         self.assertEqual(sum(a.runtime.kind != "policy_only" for a in catalog.assets), 38)
+
+    def test_v04_subdivided_criteria(self):
+        """12/22 wording split: grades and required facts stay; ADM-07 fills the one gap."""
+        catalog = load_criteria_catalog(
+            ENGINE / "policies/criteria/university-asset-criteria-v0.4.json"
+        )
+        person = ("person_linked",)
+        student = ("person_linked", "student_context_verified")
+        nonpublic = ("nonpublic_work_record",)
+        c, s = SecurityGrade.C, SecurityGrade.S
+        expected = {
+            "SCH-03": (c, person, ("진료·처방", "진단·장애", "검진·접종", "지원 조치")),
+            "SCH-04": (c, person, ("소득·재산 금액", "소득 구간", "경제적 어려움")),
+            "ACA-02": (s, student, ("제출 여부", "답안·과제 내용", "채점 의견")),
+            "ACA-05": (s, person, ("상담 이용 사실", "상담 내용", "위기 판정", "진로 지도")),
+            "HR-04": (s, person, ("지원 서류·경력", "채용 심사", "재임용 심사", "위원별 의견")),
+            "FIN-01": (s, nonpublic, ("편성·조정안", "예정가격", "공시 전 집행")),
+            "RES-01": (s, nonpublic, ("출원 전 발명", "게재 전", "제안서", "협력 기관")),
+            "RES-02": (s, person, ("번호 대응표", "가명 번호로 적힌")),
+            "ETH-01": (s, person, ("제보자 신원", "참고인 신원과 진술", "조사 진행과 판단")),
+        }
+        for asset_id, (team_draft, facts, phrases) in expected.items():
+            criterion = catalog.asset(asset_id)
+            with self.subTest(asset_id=asset_id):
+                self.assertEqual(criterion.baseline_grade, s)
+                self.assertEqual(criterion.team_draft_grade, team_draft)
+                self.assertEqual(tuple(criterion.required_facts), facts)
+                parts = criterion.criterion_ko.split("하위 구분:")
+                self.assertEqual(len(parts), 2)
+                for phrase in phrases:
+                    self.assertIn(phrase, parts[1])
+
+        # An unpublished scoring plan names no applicant, so ADM-02 cannot accept it.
+        evidence = frozenset(catalog.asset_common_facts) | {
+            "nonpublic_work_record", "analysis_complete"
+        }
+        result = assess_verified_asset(catalog, "ADM-02", evidence)
+        self.assertIsNone(result.recommended_grade)
+        self.assertIn("person_linked", result.missing_facts)
+        self.assertIn("ADM-07", catalog.asset("ADM-02").criterion_ko)
+
+        plan = catalog.asset("ADM-07")
+        self.assertEqual(plan.runtime.kind, "policy_only")
+        self.assertEqual(tuple(plan.required_facts), nonpublic)
+        self.assertIn("가칭", plan.exclusion_ko)
+        self.assertEqual(assess_verified_asset(catalog, "ADM-07", evidence).recommended_grade, s)
+        result = assess_verified_asset(catalog, "ADM-07", evidence - {"nonpublic_work_record"})
+        self.assertIsNone(result.recommended_grade)
+        self.assertIn("nonpublic_work_record", result.missing_facts)
 
     def test_each_asset_requires_each_positive_fact(self):
         c = self.catalog
