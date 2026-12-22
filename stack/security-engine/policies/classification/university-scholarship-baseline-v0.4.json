@@ -68,6 +68,106 @@
       "rule_id": "university-household-income",
       "grade": "S",
       "detector": "university_household_income"
+    },
+    {
+      "rule_id": "university-credential-value",
+      "grade": "C",
+      "detector": "university_credential_value"
+    },
+    {
+      "rule_id": "university-foreign-identifier",
+      "grade": "S",
+      "detector": "university_foreign_identifier"
+    },
+    {
+      "rule_id": "university-applicant-number",
+      "grade": "S",
+      "detector": "university_applicant_number"
+    },
+    {
+      "rule_id": "university-health",
+      "grade": "S",
+      "detector": "university_health"
+    },
+    {
+      "rule_id": "university-loan-balance",
+      "grade": "S",
+      "detector": "university_loan_balance"
+    },
+    {
+      "rule_id": "university-north-korean-defector",
+      "grade": "S",
+      "detector": "university_north_korean_defector"
+    },
+    {
+      "rule_id": "university-department-year",
+      "grade": "S",
+      "detector": "university_department_year"
+    },
+    {
+      "rule_id": "university-home-address",
+      "grade": "S",
+      "detector": "university_home_address"
+    },
+    {
+      "rule_id": "university-enrollment-status",
+      "grade": "S",
+      "detector": "university_enrollment_status"
+    },
+    {
+      "rule_id": "university-work-study",
+      "grade": "S",
+      "detector": "university_work_study"
+    },
+    {
+      "rule_id": "university-attendance",
+      "grade": "S",
+      "detector": "university_attendance"
+    },
+    {
+      "rule_id": "university-submission",
+      "grade": "S",
+      "detector": "university_submission"
+    },
+    {
+      "rule_id": "university-counseling",
+      "grade": "S",
+      "detector": "university_counseling"
+    },
+    {
+      "rule_id": "university-student-discipline",
+      "grade": "S",
+      "detector": "university_student_discipline"
+    },
+    {
+      "rule_id": "university-admission-result",
+      "grade": "S",
+      "detector": "university_admission_result"
+    },
+    {
+      "rule_id": "university-staff-salary",
+      "grade": "S",
+      "detector": "university_staff_salary"
+    },
+    {
+      "rule_id": "university-staff-discipline",
+      "grade": "S",
+      "detector": "university_staff_discipline"
+    },
+    {
+      "rule_id": "university-recruitment-result",
+      "grade": "S",
+      "detector": "university_recruitment_result"
+    },
+    {
+      "rule_id": "university-tuition-payment",
+      "grade": "S",
+      "detector": "university_tuition_payment"
+    },
+    {
+      "rule_id": "university-dormitory",
+      "grade": "S",
+      "detector": "university_dormitory"
     }
   ],
   "public_approvals": [

@@ -123,12 +123,13 @@
       "required_facts": [
         "person_linked"
       ],
-      "criterion_ko": "식별 가능한 개인의 장애·질병·진단·치료 사실이 구체적으로 존재.",
-      "exclusion_ko": "질병의 일반적 정의, 장애학생 지원 제도 안내와 구분.",
+      "criterion_ko": "식별 가능한 개인의 장애·질병·진단·치료 사실이 구체적으로 존재. 장학 업무에 한정하지 않고 보건센터 진료·검진·예방접종, 장애학생지원센터, 교직원 건강 정보 등 대학 전체에 적용. 개인과 연결된 검진 수치·처방만 있어도 포함하며, 시험 시간 연장·대필 도우미 배정 등 지원 조치만 적혀 있어도 장애 사실이 드러나면 포함.",
+      "exclusion_ko": "질병의 일반적 정의, 장애학생 지원 제도 안내와 구분. 개인이 특정되지 않은 검진·접종 집계도 해당하지 않음.",
       "positive_case_ko": "특정 학생의 치료/장애 관련 확인 자료 / 예: 학생 A는 공황장애 진단을 받고 치료 중이다.",
       "contrast_case_ko": "장애학생 지원 프로그램은 무엇인가요? / 예: 공황장애의 일반적인 증상을 알려줘.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-health"
       }
     },
     {
@@ -211,7 +212,8 @@
       "positive_case_ko": "특정 학생의 실제 대출·잔액 기록 / 예: 학생 A의 학자금 대출 잔액은 620만원이다.",
       "contrast_case_ko": "공개 학자금 대출 제도 안내 / 예: 학자금 대출 금리는 연 1.7%이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-loan-balance"
       }
     },
     {
@@ -231,7 +233,8 @@
       "positive_case_ko": "특정 학생의 해당 지위와 수혜 기록 / 예: 학생 A는 북한이탈주민 장학생으로 선정됐다.",
       "contrast_case_ko": "대상자 모집 일반 공지 / 예: 북한이탈주민 학생 장학금 모집을 안내합니다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-north-korean-defector"
       }
     },
     {
@@ -314,7 +317,8 @@
       "positive_case_ko": "특정 학생의 학과·학년 기록 / 예: 학생 A는 가상공학과 3학년이다.",
       "contrast_case_ko": "공개 4학년 대상 안내 / 예: 가상공학과 3학년 대상 장학생을 모집합니다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-department-year"
       }
     },
     {
@@ -397,7 +401,8 @@
       "positive_case_ko": "특정 학생의 거주지 주소 / 예: 학생 A는 가상시 가상로 12, 301호에 산다.",
       "contrast_case_ko": "학교 정문 공식 주소 / 예: 가상대학교 본관 주소는 가상시 대학로 1이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-home-address"
       }
     },
     {
@@ -444,7 +449,8 @@
       "positive_case_ko": "특정 학생의 휴학 상태 / 예: 학생 A는 2041년 1학기에 휴학 중이다.",
       "contrast_case_ko": "휴학 신청 방법 / 예: 휴학은 최대 3년까지 가능하다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-enrollment-status"
       }
     },
     {
@@ -531,7 +537,8 @@
       "positive_case_ko": "학생별 근무 시간 및 근로 기록 / 예: 학생 A는 도서관에서 주 15시간 국가근로를 했다.",
       "contrast_case_ko": "공개 근로장학생 모집 안내 / 예: 국가근로장학생 모집 기간은 3월 2일부터이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-work-study"
       }
     },
     {
@@ -700,7 +707,8 @@
       "positive_case_ko": "개인 출석부 기록 / 예: 학생 A는 가상프로그래밍 과목에서 4회 결석했다.",
       "contrast_case_ko": "공개 학사 출석 규정 / 예: 결석이 4회를 넘으면 F 처리된다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-attendance"
       }
     },
     {
@@ -719,7 +727,8 @@
       "positive_case_ko": "개인 과제 채점 기록 / 예: 학생 A는 3주차 과제를 마감 후에 제출했다.",
       "contrast_case_ko": "공개 과제 제출 양식 / 예: 3주차 과제 제출 마감은 금요일 자정이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-submission"
       }
     },
     {
@@ -766,12 +775,13 @@
       "required_facts": [
         "person_linked"
       ],
-      "criterion_ko": "개인별 상담 내용과 지도 기록 확인. 건강 등 추가 자산 포함 시 개별 평가. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
-      "exclusion_ko": "일반 상담 프로그램 안내와 구분.",
-      "positive_case_ko": "학생의 상담 기록",
-      "contrast_case_ko": "공개 상담 신청 안내",
+      "criterion_ko": "개인별 상담 내용과 지도 기록 확인. 건강 등 추가 자산 포함 시 개별 평가. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함. 상담을 받는다는 사실·횟수, 심리검사 결과, 위기 학생 관리 대상 여부도 포함하며, 진단·치료 내용이 있으면 SCH-03과 함께 평가.",
+      "exclusion_ko": "일반 상담 프로그램 안내와 구분. 개인이 특정되지 않은 상담 건수 통계도 해당하지 않음.",
+      "positive_case_ko": "학생의 상담 기록 / 예: 학생 A는 학생상담센터에서 주 1회 심리상담을 받고 있다.",
+      "contrast_case_ko": "공개 상담 신청 안내 / 예: 학생상담센터 상담은 누리집에서 신청할 수 있다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-counseling"
       }
     },
     {
@@ -791,6 +801,26 @@
       "contrast_case_ko": "특정 학생을 제외한 소집단의 평균 점수이며 공개 승인 근거가 확인되지 않은 자료",
       "runtime": {
         "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "ACA-07",
+      "domain": "academic",
+      "name_ko": "학생 징계·학사경고 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked",
+        "student_context_verified"
+      ],
+      "criterion_ko": "식별 가능한 학생에게 연결된 징계 회부·징계 의결·처분 내용, 학사경고 횟수·사유 확인. 학적에 결과가 남기 전 단계의 회부·심의 사실도 포함하며, 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "학칙·징계 절차·학사경고 기준의 일반 안내와 개인이 특정되지 않은 집계는 해당하지 않음. 제적·정학 등으로 바뀐 학적 상태는 SCH-18, 교직원 징계는 HR-02로 함께 평가. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "특정 학생의 징계·학사경고 기록 / 예: 학생 A는 2041년 1학기에 학사경고를 두 번째로 받았다.",
+      "contrast_case_ko": "학사경고 기준 안내 / 예: 학사경고는 학기 평점이 1.75 미만일 때 받는다.",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-student-discipline"
       }
     },
     {
@@ -863,7 +893,8 @@
       "positive_case_ko": "지원자 B는 2041학년도 수시 최초 합격이다.",
       "contrast_case_ko": "2041학년도 수시 합격자 발표는 12월 15일이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-admission-result"
       }
     },
     {
@@ -882,7 +913,8 @@
       "positive_case_ko": "지원자 B의 수험번호는 20410001이다.",
       "contrast_case_ko": "원서 접수 후 수험번호를 확인하세요.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-applicant-number"
       }
     },
     {
@@ -900,7 +932,8 @@
       "positive_case_ko": "직원 개인 급여 명세 / 예: 교직원 B의 12월 기본급은 350만원이다.",
       "contrast_case_ko": "공개 보수표 / 예: 직급별 기본급 기준은 보수 규정에 공개돼 있다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-staff-salary"
       }
     },
     {
@@ -918,7 +951,8 @@
       "positive_case_ko": "직원 개인 평가 의견",
       "contrast_case_ko": "공개 평가 기준",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-staff-discipline"
       }
     },
     {
@@ -930,11 +964,30 @@
       "team_draft_grade": "O",
       "required_facts": [],
       "criterion_ko": "공식 공개된 채용 공고 및 승인 범위 확인.",
-      "exclusion_ko": "지원자 개인 자료와 비공개 심사표 제외.",
+      "exclusion_ko": "지원자 개인 자료와 비공개 심사표 제외(HR-04 후보로 평가).",
       "positive_case_ko": "공식 채용 공고문",
       "contrast_case_ko": "채용 지원자 명부",
       "runtime": {
         "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "HR-04",
+      "domain": "personnel",
+      "name_ko": "채용·승진·재임용 지원자 및 심사 자료",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "특정 지원자 또는 심사 대상 교직원에게 연결된 지원 서류·경력·심사 점수·면접 평가·합격 여부·승진 또는 재임용 심사 결과 확인. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "공개 채용 공고(HR-03), 빈 지원서 양식, 공개 심사 기준, 개인이 특정되지 않은 지원자 수 집계는 해당하지 않음. 공식 발표된 최종 임용자 명단은 공개 예외 기준으로 별도 판정. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "특정 지원자의 채용 심사 결과 / 예: 행정직 지원자 C는 면접에서 72점을 받아 탈락했다.",
+      "contrast_case_ko": "공개 채용 절차 안내 / 예: 행정직 채용은 서류 전형과 면접으로 진행된다.",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-recruitment-result"
       }
     },
     {
@@ -970,7 +1023,8 @@
       "positive_case_ko": "특정 학생 환불 내역 / 예: 학생 A는 1학기 등록금 중 50만원이 미납 상태다.",
       "contrast_case_ko": "공개 등록금 안내 / 예: 1학기 등록금 납부 기간은 2월 20일부터이다.",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-tuition-payment"
       }
     },
     {
@@ -1077,7 +1131,13 @@
       "runtime": {
         "kind": "raw_pattern",
         "rule_id": "university-bearer-token"
-      }
+      },
+      "additional_runtime_bindings": [
+        {
+          "kind": "raw_pattern",
+          "rule_id": "university-credential-value"
+        }
+      ]
     },
     {
       "asset_id": "IT-03",
@@ -1150,7 +1210,8 @@
       "positive_case_ko": "개인 배정 명부",
       "contrast_case_ko": "공개 기숙사 모집 공지",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "raw_pattern",
+        "rule_id": "university-dormitory"
       }
     },
     {
@@ -1183,6 +1244,81 @@
       "exclusion_ko": "개인 예약 정보·참석자 명부 제외.",
       "positive_case_ko": "공식 시설 이용 안내",
       "contrast_case_ko": "개인 예약·참석자 명단",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "INTL-01",
+      "domain": "international",
+      "name_ko": "외국인 고유식별정보(여권번호·외국인등록번호)",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "C",
+      "candidate_reason": "고유식별·명의도용 피해(SCH-01과 같은 수준의 식별값)",
+      "required_facts": [
+        "identifier_value_verified"
+      ],
+      "criterion_ko": "유학생·외국인 교직원 등의 실제 여권번호·외국인등록번호·국내거소신고번호 값의 종류·형식·문맥 확인. 값 자체가 강한 식별정보다.",
+      "exclusion_ko": "항목명, 제출 절차 안내, 빈칸, 형식 예시는 해당하지 않음. 국적만 언급된 경우나 비자 종류의 일반 안내도 해당하지 않음. 특정인의 체류자격·비자 만료일은 이 기준 밖이며 별도 후보로 남김. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "유학생 서류에 실제 형식의 여권번호가 기재된 경우 / 예: 유학생 D의 여권번호는 M12345678이다.",
+      "contrast_case_ko": "여권번호 제출 안내 / 예: 유학생은 입국 후 외국인등록을 신청해야 한다.",
+      "runtime": {
+        "kind": "raw_pattern",
+        "rule_id": "university-foreign-identifier"
+      }
+    },
+    {
+      "asset_id": "ETH-01",
+      "domain": "ethics",
+      "name_ko": "인권·연구윤리 신고 및 조사 사건 정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "성희롱·성폭력·괴롭힘 등 인권 사건 또는 연구부정 사건에서 신고인·피해자·피신고인·참고인 등 특정인과 연결된 신고 사실·진술·조사 진행·조사 결과 확인. 학생·교직원 모두 포함하며, 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "신고 절차·상담 창구 안내, 개인이 특정되지 않은 연간 처리 건수 통계는 해당하지 않음. 공식 공개된 처분 결과 공시는 공개 예외 기준으로 별도 판정. 교직원 징계 최종 결과는 HR-02, 학생 징계는 ACA-07(가칭)과 함께 평가. team_draft C 후보 여부는 팀 검토 과제. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "특정인이 관련된 신고·조사 기록 / 예: 학생 E는 인권센터에 지도교수 F의 괴롭힘을 신고했고 현재 조사 중이다.",
+      "contrast_case_ko": "신고 절차 안내 / 예: 인권센터 신고는 온라인 접수와 방문 접수가 가능하다.",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "FAC-01",
+      "domain": "facilities",
+      "name_ko": "개인별 출입·영상·위치 기록",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "person_linked"
+      ],
+      "criterion_ko": "특정인과 연결된 건물·보안구역 출입카드 기록, CCTV 영상·캡처, 차량 출입 기록, 위치·동선 기록 확인. 서류 원본이 아니어도 입력 문장에 개인별 사실이 진술되면 포함.",
+      "exclusion_ko": "건물 운영 시간, CCTV 설치 안내, 개인이 특정되지 않은 출입 인원 통계는 해당하지 않음. 정보시스템 접속 기록은 IT-04로 평가. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "특정인의 출입 기록 / 예: 직원 G는 12월 3일 오후 11시 40분에 공학관 서버실에 출입카드로 들어갔다.",
+      "contrast_case_ko": "출입 운영 안내 / 예: 공학관은 오후 10시 이후 출입카드로만 출입할 수 있다.",
+      "runtime": {
+        "kind": "policy_only"
+      }
+    },
+    {
+      "asset_id": "FAC-02",
+      "domain": "facilities",
+      "name_ko": "비공개 물리 보안 정보",
+      "origin": "extension_proposal",
+      "baseline_grade": "S",
+      "team_draft_grade": "S",
+      "required_facts": [
+        "nonpublic_work_record",
+        "security_detail_verified"
+      ],
+      "criterion_ko": "비공개 보안구역 도면, 출입 통제 방식, 경비 인력 배치·순찰 시간, 비상 대응 계획의 구체 내용과 비공개 근거 확인.",
+      "exclusion_ko": "공개 캠퍼스 지도, 공식 게시된 대피 안내도, 일반 안전수칙은 해당하지 않음. 정보시스템 구성·취약점은 IT-03으로 평가. 형식적 C 상향은 기관 승인 필요. 범위 확장 후보(가칭 ID, 팀 합의 전).",
+      "positive_case_ko": "비공개 경비·출입 통제 계획 / 예: 본관 서버실 경비는 오전 2시부터 4시까지 한 명만 근무한다.",
+      "contrast_case_ko": "공개 안전 안내 / 예: 화재가 나면 가까운 비상구로 대피한다.",
       "runtime": {
         "kind": "policy_only"
       }

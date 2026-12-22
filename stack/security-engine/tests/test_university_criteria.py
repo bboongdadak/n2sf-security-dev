@@ -109,7 +109,7 @@ class TestUniversityCriteria(unittest.TestCase):
             with self.subTest(asset_id=asset_id):
                 criterion = catalog.asset(asset_id)
                 self.assertEqual(criterion.origin, "extension_proposal")
-                self.assertEqual(criterion.runtime.kind, "policy_only")
+                self.assertEqual(criterion.runtime.kind, "raw_pattern")
                 self.assertEqual(criterion.baseline_grade, SecurityGrade.S)
                 self.assertEqual(criterion.team_draft_grade, SecurityGrade.S)
                 self.assertEqual(tuple(criterion.required_facts), facts)
@@ -122,8 +122,67 @@ class TestUniversityCriteria(unittest.TestCase):
                     result = assess_verified_asset(catalog, asset_id, required - {fact})
                     self.assertIsNone(result.recommended_grade)
                     self.assertIn(fact, result.missing_facts)
-        self.assertEqual(len(catalog.assets), 58)
+        self.assertEqual(len(catalog.assets), 64)
         self.assertEqual(sum(a.origin == "team_original_30" for a in catalog.assets), 30)
+
+    def test_v04_range_expansion_candidates(self):
+        """Provisional IDs from the 12/21 scope table; three gained raw rules on 12/22."""
+        catalog = load_criteria_catalog(
+            ENGINE / "policies/criteria/university-asset-criteria-v0.4.json"
+        )
+        expected = {
+            "INTL-01": (SecurityGrade.S, SecurityGrade.C, ("identifier_value_verified",)),
+            "ETH-01": (SecurityGrade.S, SecurityGrade.S, ("person_linked",)),
+            "ACA-07": (
+                SecurityGrade.S, SecurityGrade.S, ("person_linked", "student_context_verified")
+            ),
+            "HR-04": (SecurityGrade.S, SecurityGrade.S, ("person_linked",)),
+            "FAC-01": (SecurityGrade.S, SecurityGrade.S, ("person_linked",)),
+            "FAC-02": (
+                SecurityGrade.S,
+                SecurityGrade.S,
+                ("nonpublic_work_record", "security_detail_verified"),
+            ),
+        }
+        for asset_id, (baseline, team_draft, facts) in expected.items():
+            criterion = catalog.asset(asset_id)
+            with self.subTest(asset_id=asset_id):
+                self.assertIsNotNone(criterion)
+                self.assertEqual(criterion.origin, "extension_proposal")
+                self.assertEqual(
+                    criterion.runtime.kind,
+                    "raw_pattern" if asset_id in ("INTL-01", "ACA-07", "HR-04") else "policy_only",
+                )
+                self.assertEqual(criterion.baseline_grade, baseline)
+                self.assertEqual(criterion.team_draft_grade, team_draft)
+                self.assertEqual(tuple(criterion.required_facts), facts)
+                self.assertIn("가칭", criterion.exclusion_ko)
+            for profile, grade in (("baseline", baseline), ("team_draft", team_draft)):
+                required = frozenset(catalog.required_for_asset(criterion, profile))
+                with self.subTest(asset_id=asset_id, profile=profile):
+                    result = assess_verified_asset(catalog, asset_id, required, profile=profile)
+                    self.assertEqual(result.recommended_grade, grade)
+                for fact in facts:
+                    with self.subTest(asset_id=asset_id, profile=profile, missing=fact):
+                        result = assess_verified_asset(
+                            catalog, asset_id, required - {fact}, profile=profile
+                        )
+                        self.assertEqual(
+                            result.classification_status, ClassificationStatus.UNRESOLVED
+                        )
+                        self.assertIsNone(result.recommended_grade)
+                        self.assertIn(fact, result.missing_facts)
+
+        # Text-only supplements: evidence requirements stay as they were.
+        for asset_id, phrase in (("SCH-03", "지원 조치"), ("ACA-05", "심리검사")):
+            with self.subTest(supplemented=asset_id):
+                criterion = catalog.asset(asset_id)
+                self.assertEqual(tuple(criterion.required_facts), ("person_linked",))
+                self.assertIn(phrase, criterion.criterion_ko)
+        self.assertIn("HR-04", catalog.asset("HR-03").exclusion_ko)
+
+        self.assertEqual(sum(a.runtime.kind == "policy_only" for a in catalog.assets), 26)
+        self.assertEqual(sum(a.runtime.kind != "policy_only" for a in catalog.assets), 38)
 
     def test_each_asset_requires_each_positive_fact(self):
         c = self.catalog
