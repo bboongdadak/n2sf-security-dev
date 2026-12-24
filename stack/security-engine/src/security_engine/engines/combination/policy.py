@@ -235,6 +235,8 @@ def cumulative(inputs, linked, complete):
         return max((r["grade"] for r in reports if r["grade"]), key=ORDER.get, default=None)
 
     before = strongest(inputs)
+    if before == "O" and any(r["grade"] != "O" for r in inputs):
+        before = None
     after = strongest(inputs + linked)
     if after == "O" and (not complete or any(r["grade"] != "O" for r in inputs) or linked):
         after = None

@@ -18,8 +18,9 @@ _DIRECTIVE = re.compile(
 )
 
 
-def validate(lines):
-    if not isinstance(lines, list) or not MIN_LINES <= len(lines) <= MAX_LINES:
+def validate(lines, *, single_ok=False):
+    minimum = 1 if single_ok else MIN_LINES
+    if not isinstance(lines, list) or not minimum <= len(lines) <= MAX_LINES:
         raise ValueError("SIZE")
     if any(type(s) is not str or not s.strip() or len(s) > MAX_LENGTH for s in lines):
         raise ValueError("INPUT")

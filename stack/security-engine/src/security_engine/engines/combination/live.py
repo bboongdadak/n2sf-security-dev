@@ -1,4 +1,4 @@
-"""Two independent Responses requests for synthetic grade verification."""
+"""Metered Responses adapters for batch checks and isolated sequential sessions."""
 
 import http.client
 import json
@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from . import ledger, prompts
-from .codec import loads
+from .codec import digest, loads
 from .engine import analyze
 from .ledger import Blocked
 from .prompts import REVISION
@@ -135,7 +135,7 @@ def _result(raw):
     return "completed", response, counts
 
 
-def send(job, key, next_upper, usage):
+def send(job, key, next_upper, usage, *, decoder=decode):
     ticket = ledger.reserve(
         MODEL,
         job.upper,
@@ -156,7 +156,7 @@ def send(job, key, next_upper, usage):
         else:
             status, obj, counts = _result(raw)
             if status == "completed":
-                answer = decode(obj, job.token)
+                answer = decoder(obj, job.token)
                 if key in answer:
                     raise ValueError("FORMAT")
     except TimeoutError:
@@ -219,3 +219,155 @@ class LiveReview:
 
     def check(self, lines):
         return analyze(lines, reviewer=self.review)
+
+
+def _prepare_request(payload):
+    """Build a metered job without reading credentials or writing the ledger."""
+    from .grounding import Reading
+    from .input_evidence import Response
+    from .relations import Review
+    from .semantic import ItemResponse
+
+    schemas = {
+        "input_evidence": Response,
+        "grounded_evidence": Reading,
+        "sentence_evidence": ItemResponse,
+        "public_join": Review,
+    }
+    kind = payload["text"]["format"]["name"]
+    if payload["model"] != MODEL or payload["store"] is not False or kind not in schemas:
+        raise Blocked("INVALID_PLAN")
+    tokens = MAX_OUTPUT if kind == "public_join" else 2048
+    body = json.dumps(
+        dict(payload, service_tier="default", max_output_tokens=tokens),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode()
+    if len(body) + 256 > 272000:
+        raise Blocked("INPUT_LIMIT")
+    request = loads(payload["input"])
+    job = Job(kind, request["token"], body, ledger.cost(MODEL, len(body) + 256, tokens))
+
+    def parse(obj, token):
+        reply = schemas[kind].model_validate(obj)
+        answer = reply.model_dump_json()
+        if reply.token != token or len(answer) > (131072 if kind == "public_join" else 65536):
+            raise ValueError("FORMAT")
+        return answer
+
+    return job, parse
+
+
+def _request_all(payloads):
+    """Preflight the whole step. The ledger rechecks limits under lock per request."""
+    plans = [_prepare_request(payload) for payload in payloads]
+    jobs = [job for job, _ in plans]
+    budget = _preflight(jobs)
+    if budget.calls_left < len(jobs) or budget.available < budget.required:
+        raise Blocked("BUDGET_EXCEEDED")
+    try:
+        key = _key()
+    except (OSError, ValueError):
+        raise Blocked("AUTH") from None
+    if any(key in loads(job.body.decode())["input"] or key.encode() in job.body for job in jobs):
+        raise Blocked("AUTH_IN_INPUT")
+    ledger.create_if_new()
+    return [
+        send(job, key, sum(j.upper for j in jobs[i + 1 :]), [], decoder=parse)
+        for i, (job, parse) in enumerate(plans)
+    ]
+
+
+def generate(payload):
+    """Single metered callback for hosts that supply their own review strategy."""
+    return _request_all([payload])[0]
+
+
+def _audit_request(payload):
+    """Independent counter-check. Never pass the first response to the second reader."""
+    data = loads(payload["input"])
+    if "documents" in data:
+        prompt = (
+            "마지막 문서부터 역순으로 읽되 source 번호와 시간 순서는 바꾸지 않는다. "
+            "값이나 결과에서 사람을 역추적하고 대체 대상, 시점, 부정, 집계·정정, "
+            "누락된 전제와 범위를 검증한다. 확정할 수 없으면 uncertain으로 둔다."
+        )
+        data["documents"].reverse()
+    else:
+        prompt = (
+            "공식 자료에 없는 추가 사실과 반례부터 찾는다. 사람과 집단, 자격과 실제 결과, "
+            "수량·시점·귀속의 차이를 대조하고 확실하지 않으면 equivalent로 두지 않는다."
+        )
+    data["token"] = digest(["audit-v1", prompt, data])
+    return dict(
+        payload,
+        instructions=prompt + "\n" + payload["instructions"],
+        input=json.dumps(data, ensure_ascii=False),
+    )
+
+
+def _evidence(raw):
+    # Array order between independent claims is irrelevant. Keep all nested
+    # citation order, content, duplicates, status and coverage intact.
+    data = loads(raw)
+    del data["token"]
+    for name in ("covered", "members", "outcomes", "bridges", "claims"):
+        if name in data:
+            data[name] = sorted(data[name], key=digest)
+    return data
+
+
+def _sequential_review(payload):
+    kind = payload["text"]["format"]["name"]
+    if kind not in {"public_join", "grounded_evidence"}:
+        # Single-document protective extraction can block or hold, never grant O.
+        return generate(payload)
+    first, second = _request_all([payload, _audit_request(payload)])
+    if _evidence(first) != _evidence(second):
+        raise Blocked("REVIEW_DISAGREEMENT")
+    # The ordinary policy, coverage, citation and prior-evidence checks still run.
+    return first
+
+
+class LiveSession:
+    """Create once per user, conversation, destination and trusted policy release.
+
+    review(text) may send text to the paid reviewer. Only ALLOW issues a ticket.
+    The host sends result["payload"] and calls confirm(ticket, delivered=True,
+    sent_text=actual_text) on success or confirm(ticket, delivered=False) on failure.
+    No application delivery, durable history or model call on construction.
+    """
+
+    def __init__(self, *, release=None, authority=None):
+        from .flow import Authority, Session
+
+        self._session = Session(
+            release=release,
+            authority=Authority() if authority is None else authority,
+            semantic_public=release is not None,
+        )
+
+    @property
+    def history(self):
+        return self._session.history
+
+    def review(self, text):
+        """Only the current text reaches individual review, before any history join."""
+        failures = []
+
+        def review_step(payload):
+            try:
+                return _sequential_review(payload)
+            except (Blocked, OSError) as exc:
+                failures.append(str(exc) if isinstance(exc, Blocked) else "LEDGER_ERROR")
+                # Stop the current step. Session returns HOLD, preserving any
+                # verified individual grade but without issuing a delivery ticket.
+                raise ValueError("REVIEW_FAILED") from None
+
+        row = self._session.review(text, generate=review_step)
+        if failures:
+            row["issues"] = failures
+        return row
+
+    def confirm(self, ticket, *, delivered, sent_text=None):
+        self._session.confirm(ticket, delivered=delivered, sent_text=sent_text)

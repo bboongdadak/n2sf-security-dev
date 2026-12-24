@@ -1,0 +1,211 @@
+{
+  "policy_id": "university-scholarship-baseline",
+  "version": "0.4",
+  "organization_id": "synthetic-university",
+  "statement_rules": [],
+  "raw_rules": [
+    {
+      "rule_id": "university-private-key",
+      "grade": "C",
+      "detector": "private_key_header"
+    },
+    {
+      "rule_id": "university-bearer-token",
+      "grade": "C",
+      "detector": "bearer_authorization_header"
+    },
+    {
+      "rule_id": "university-resident-id",
+      "grade": "S",
+      "detector": "university_resident_id"
+    },
+    {
+      "rule_id": "university-personal-account",
+      "grade": "S",
+      "detector": "university_personal_account"
+    },
+    {
+      "rule_id": "university-student-id",
+      "grade": "S",
+      "detector": "university_student_id"
+    },
+    {
+      "rule_id": "university-birth-date",
+      "grade": "S",
+      "detector": "university_birth_date"
+    },
+    {
+      "rule_id": "university-mobile",
+      "grade": "S",
+      "detector": "university_mobile"
+    },
+    {
+      "rule_id": "university-personal-email",
+      "grade": "S",
+      "detector": "university_personal_email"
+    },
+    {
+      "rule_id": "university-gpa",
+      "grade": "S",
+      "detector": "university_gpa"
+    },
+    {
+      "rule_id": "university-scholarship-amount",
+      "grade": "S",
+      "detector": "university_scholarship_amount"
+    },
+    {
+      "rule_id": "university-exam-score",
+      "grade": "S",
+      "detector": "university_exam_score"
+    },
+    {
+      "rule_id": "university-scholarship-status",
+      "grade": "S",
+      "detector": "university_scholarship_status"
+    },
+    {
+      "rule_id": "university-household-income",
+      "grade": "S",
+      "detector": "university_household_income"
+    },
+    {
+      "rule_id": "university-credential-value",
+      "grade": "C",
+      "detector": "university_credential_value"
+    },
+    {
+      "rule_id": "university-foreign-identifier",
+      "grade": "S",
+      "detector": "university_foreign_identifier"
+    },
+    {
+      "rule_id": "university-applicant-number",
+      "grade": "S",
+      "detector": "university_applicant_number"
+    },
+    {
+      "rule_id": "university-health",
+      "grade": "S",
+      "detector": "university_health"
+    },
+    {
+      "rule_id": "university-loan-balance",
+      "grade": "S",
+      "detector": "university_loan_balance"
+    },
+    {
+      "rule_id": "university-north-korean-defector",
+      "grade": "S",
+      "detector": "university_north_korean_defector"
+    },
+    {
+      "rule_id": "university-department-year",
+      "grade": "S",
+      "detector": "university_department_year"
+    },
+    {
+      "rule_id": "university-home-address",
+      "grade": "S",
+      "detector": "university_home_address"
+    },
+    {
+      "rule_id": "university-enrollment-status",
+      "grade": "S",
+      "detector": "university_enrollment_status"
+    },
+    {
+      "rule_id": "university-work-study",
+      "grade": "S",
+      "detector": "university_work_study"
+    },
+    {
+      "rule_id": "university-attendance",
+      "grade": "S",
+      "detector": "university_attendance"
+    },
+    {
+      "rule_id": "university-submission",
+      "grade": "S",
+      "detector": "university_submission"
+    },
+    {
+      "rule_id": "university-counseling",
+      "grade": "S",
+      "detector": "university_counseling"
+    },
+    {
+      "rule_id": "university-student-discipline",
+      "grade": "S",
+      "detector": "university_student_discipline"
+    },
+    {
+      "rule_id": "university-admission-result",
+      "grade": "S",
+      "detector": "university_admission_result"
+    },
+    {
+      "rule_id": "university-staff-salary",
+      "grade": "S",
+      "detector": "university_staff_salary"
+    },
+    {
+      "rule_id": "university-staff-discipline",
+      "grade": "S",
+      "detector": "university_staff_discipline"
+    },
+    {
+      "rule_id": "university-recruitment-result",
+      "grade": "S",
+      "detector": "university_recruitment_result"
+    },
+    {
+      "rule_id": "university-tuition-payment",
+      "grade": "S",
+      "detector": "university_tuition_payment"
+    },
+    {
+      "rule_id": "university-dormitory",
+      "grade": "S",
+      "detector": "university_dormitory"
+    }
+  ],
+  "general_query_rules": [
+    {
+      "rule_id": "general-meal-recommendation",
+      "category": "meal_recommendation"
+    },
+    {
+      "rule_id": "general-programming-basics",
+      "category": "programming_basics"
+    },
+    {
+      "rule_id": "general-scholarship-information",
+      "category": "scholarship_information"
+    },
+    {
+      "rule_id": "general-greeting",
+      "category": "greeting"
+    },
+    {
+      "rule_id": "general-math-basics",
+      "category": "math_basics"
+    },
+    {
+      "rule_id": "general-language-basics",
+      "category": "language_basics"
+    },
+    {
+      "rule_id": "general-study-methods",
+      "category": "study_methods"
+    },
+    {
+      "rule_id": "general-general-knowledge",
+      "category": "general_knowledge"
+    },
+    {
+      "rule_id": "general-creative-request",
+      "category": "creative_request"
+    }
+  ]
+}

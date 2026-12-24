@@ -4,9 +4,10 @@ from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
-
 from security_engine.core.models import AnalysisStatus, BaseSchema, SourceSpan
 from security_engine.core.models.base import NonBlankStr, Utf8Str
+
+from .general import GeneralQueryCategory
 
 PolicyIdentifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
 
@@ -20,11 +21,48 @@ class SecurityGrade(StrEnum):
 ProtectiveGrade = Literal[SecurityGrade.C, SecurityGrade.S]
 
 
+class ClassificationStatus(StrEnum):
+    CLASSIFIED = "CLASSIFIED"
+    GENERAL = "GENERAL"
+    UNRESOLVED = "UNRESOLVED"
+
+
 class RawDetector(StrEnum):
     BEARER_AUTHORIZATION_HEADER = "bearer_authorization_header"
     PRIVATE_KEY_HEADER = "private_key_header"
     REGISTERED_EMPLOYEE_SALARY = "registered_employee_salary"
     REGISTERED_IPV4 = "registered_ipv4"
+    UNIVERSITY_RESIDENT_ID = "university_resident_id"
+    UNIVERSITY_PERSONAL_ACCOUNT = "university_personal_account"
+    UNIVERSITY_STUDENT_ID = "university_student_id"
+    UNIVERSITY_BIRTH_DATE = "university_birth_date"
+    UNIVERSITY_MOBILE = "university_mobile"
+    UNIVERSITY_PERSONAL_EMAIL = "university_personal_email"
+    UNIVERSITY_GPA = "university_gpa"
+    UNIVERSITY_SCHOLARSHIP_AMOUNT = "university_scholarship_amount"
+    UNIVERSITY_SCHOLARSHIP_STATUS = "university_scholarship_status"
+    UNIVERSITY_EXAM_SCORE = "university_exam_score"
+    UNIVERSITY_HOUSEHOLD_INCOME = "university_household_income"
+    UNIVERSITY_CREDENTIAL_VALUE = "university_credential_value"
+    UNIVERSITY_FOREIGN_IDENTIFIER = "university_foreign_identifier"
+    UNIVERSITY_APPLICANT_NUMBER = "university_applicant_number"
+    UNIVERSITY_HEALTH = "university_health"
+    UNIVERSITY_LOAN_BALANCE = "university_loan_balance"
+    UNIVERSITY_NORTH_KOREAN_DEFECTOR = "university_north_korean_defector"
+    UNIVERSITY_DEPARTMENT_YEAR = "university_department_year"
+    UNIVERSITY_HOME_ADDRESS = "university_home_address"
+    UNIVERSITY_ENROLLMENT_STATUS = "university_enrollment_status"
+    UNIVERSITY_WORK_STUDY = "university_work_study"
+    UNIVERSITY_ATTENDANCE = "university_attendance"
+    UNIVERSITY_SUBMISSION = "university_submission"
+    UNIVERSITY_COUNSELING = "university_counseling"
+    UNIVERSITY_STUDENT_DISCIPLINE = "university_student_discipline"
+    UNIVERSITY_ADMISSION_RESULT = "university_admission_result"
+    UNIVERSITY_STAFF_SALARY = "university_staff_salary"
+    UNIVERSITY_STAFF_DISCIPLINE = "university_staff_discipline"
+    UNIVERSITY_RECRUITMENT_RESULT = "university_recruitment_result"
+    UNIVERSITY_TUITION_PAYMENT = "university_tuition_payment"
+    UNIVERSITY_DORMITORY = "university_dormitory"
 
 
 class ClassificationReason(StrEnum):
@@ -33,6 +71,7 @@ class ClassificationReason(StrEnum):
     ANALYSIS_INCOMPLETE = "analysis_incomplete"
     POLICY_SCOPE_MISMATCH = "policy_scope_mismatch"
     NO_MATCH = "no_match"
+    GENERAL_QUERY_CONFIRMED = "general_query_confirmed"
 
 
 class EvidenceKind(StrEnum):
@@ -108,8 +147,16 @@ class PublicApproval(BaseSchema):
 
 class SyntheticPublicTypeRule(BaseSchema):
     """Explicit category approval for isolated synthetic data, never real-world O authority."""
+
     rule_id: PolicyIdentifier
     category: Literal["operation", "schedule", "compound"]
+
+
+class GeneralQueryRule(BaseSchema):
+    """Opt-in bounded query grammar, not an O approval or security grade."""
+
+    rule_id: PolicyIdentifier
+    category: GeneralQueryCategory
 
 
 class ClassificationPolicy(BaseSchema):
@@ -123,14 +170,27 @@ class ClassificationPolicy(BaseSchema):
         default=(), exclude_if=lambda rules: not rules
     )
 
+    general_query_rules: tuple[GeneralQueryRule, ...] = Field(
+        default=(), exclude_if=lambda rules: not rules
+    )
+
     @model_validator(mode="after")
     def _validate_rules(self) -> Self:
         if self.synthetic_public_types and self.organization_id != "synthetic-local":
             raise ValueError("category approval is restricted to synthetic-local")
-        if len({r.category for r in self.synthetic_public_types}) != len(self.synthetic_public_types):
+        if len({r.category for r in self.synthetic_public_types}) != len(
+            self.synthetic_public_types
+        ):
             raise ValueError("synthetic public categories must be unique")
-        rules = (*self.statement_rules, *self.raw_rules, *self.public_approvals,
-                 *self.synthetic_public_types)
+        if len({r.category for r in self.general_query_rules}) != len(self.general_query_rules):
+            raise ValueError("general query categories must be unique")
+        rules = (
+            *self.statement_rules,
+            *self.raw_rules,
+            *self.public_approvals,
+            *self.synthetic_public_types,
+            *self.general_query_rules,
+        )
         if len({rule.rule_id for rule in rules}) != len(rules):
             raise ValueError("classification rule IDs must be unique")
         selectors = {(rule.predicate, rule.subject_type) for rule in self.statement_rules}
@@ -167,6 +227,24 @@ def _highest_grade(evidence: tuple[ClassificationEvidence, ...]) -> SecurityGrad
     )
 
 
+class GeneralQueryEvidence(BaseSchema):
+    """Positive whole-input proof; no C/S/O grade is attached."""
+
+    rule_id: PolicyIdentifier
+    category: GeneralQueryCategory
+    source_span: SourceSpan
+
+
+def _default_classification_status(data: dict[str, object]) -> ClassificationStatus:
+    # Legacy records omit the status. Derive it from the already validated grade
+    # rather than intercepting JSON as a Python dict (strict tuple validation).
+    return (
+        ClassificationStatus.CLASSIFIED
+        if data["recommended_grade"] is not None
+        else ClassificationStatus.UNRESOLVED
+    )
+
+
 class ClassificationResult(BaseSchema):
     input_id: UUID
     analysis_id: UUID
@@ -174,14 +252,40 @@ class ClassificationResult(BaseSchema):
     policy_version: PolicyIdentifier
     analysis_status: AnalysisStatus
     recommended_grade: SecurityGrade | None
+    classification_status: ClassificationStatus = Field(
+        default_factory=_default_classification_status
+    )
     review_required: bool
     reason_codes: Annotated[tuple[ClassificationReason, ...], Field(min_length=1)]
     evidence: tuple[ClassificationEvidence, ...] = ()
+    general_evidence: GeneralQueryEvidence | None = Field(
+        default=None, exclude_if=lambda proof: proof is None
+    )
 
     @model_validator(mode="after")
     def _validate_result(self) -> Self:
         complete = self.analysis_status is AnalysisStatus.SUCCESS
-        if (not complete or self.recommended_grade is None) and not self.review_required:
+        general = self.classification_status is ClassificationStatus.GENERAL
+        if general:
+            proof = self.general_evidence
+            if (
+                not complete
+                or self.review_required
+                or self.recommended_grade is not None
+                or self.evidence
+                or proof is None
+                or proof.source_span.input_id != self.input_id
+                or proof.source_span.start != 0
+                or self.reason_codes != (ClassificationReason.GENERAL_QUERY_CONFIRMED,)
+            ):
+                raise ValueError("GENERAL requires complete positive and grade-free evidence")
+        elif (
+            self.general_evidence is not None
+            or ClassificationReason.GENERAL_QUERY_CONFIRMED in self.reason_codes
+            or (self.classification_status is ClassificationStatus.CLASSIFIED)
+            != (self.recommended_grade is not None)
+            or ((not complete or self.recommended_grade is None) and not self.review_required)
+        ):
             raise ValueError("incomplete or unresolved classification requires review")
         if any(
             span.input_id != self.input_id for item in self.evidence for span in item.source_spans
