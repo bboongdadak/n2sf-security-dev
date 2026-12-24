@@ -1,14 +1,15 @@
 """One Session per user, conversation and destination. No implicit network I/O.
 
-    session = Session(release=trusted_release, authority=trusted_authority)
-    result = session.review(text)  # optional generate=... for an approved reviewer
+    session = LiveSession()  # once per conversation, using the packaged team baseline
+    result = session.review(text)  # may call the metered reviewer
     if result["action"] == "ALLOW":
         # After the transport reports success for this exact payload:
         session.confirm(result["ticket"], delivered=True, sent_text=result["payload"])
 
 On failure use confirm(ticket, delivered=False). Never confirm BLOCK or HOLD.
-For metered GPT review use LiveSession(release=..., authority=...) with the same
-review/confirm contract. A missing public approval never defaults to O.
+Session() uses the same policy without a network adapter. LiveSession() uses
+OPENAI_API_KEY when review is needed. The built-in approvals are synthetic.
+Only pass release or authority to override the baseline with trusted host data.
 For two independent evidence adapters use scholarship_session(...).review(text).
 """
 

@@ -555,7 +555,8 @@
       "positive_case_ko": "공식 홈페이지의 승인된 장학 신청 공지 전체",
       "contrast_case_ko": "출처 불명 공지",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-notice"
       }
     },
     {
@@ -572,7 +573,8 @@
       "positive_case_ko": "공식 게시된 신청 시작·종료일",
       "contrast_case_ko": "내부 검토 중 신청일 변경안",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-application-period"
       }
     },
     {
@@ -589,7 +591,8 @@
       "positive_case_ko": "공개 선발 요건 안내",
       "contrast_case_ko": "미공개 위원 심사 결과",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-selection-criteria"
       }
     },
     {
@@ -606,7 +609,8 @@
       "positive_case_ko": "공식 장학 제도 안내서",
       "contrast_case_ko": "특정 학생 수혜 내역이 추가된 안내",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-program-guide"
       }
     },
     {
@@ -625,7 +629,8 @@
       "positive_case_ko": "공식 홈페이지 대표 메일·전화",
       "contrast_case_ko": "학생 개인 휴대전화 번호",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-office-contact"
       }
     },
     {
@@ -644,7 +649,8 @@
       "positive_case_ko": "재식별 검토를 마친 공개 총계",
       "contrast_case_ko": "소규모 학과의 개별 수혜자가 드러나는 통계",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-anonymous-stats"
       }
     },
     {
@@ -663,7 +669,8 @@
       "positive_case_ko": "기관이 공개한 미작성 신청서 양식",
       "contrast_case_ko": "개인 값이 기재된 신청서",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-blank-form"
       }
     },
     {
@@ -680,7 +687,8 @@
       "positive_case_ko": "공식 공개 학자금 대출 절차 안내",
       "contrast_case_ko": "특정 학생의 대출 잔액",
       "runtime": {
-        "kind": "policy_only"
+        "kind": "exact_public_approval",
+        "rule_id": "university-public-loan-guide"
       }
     },
     {

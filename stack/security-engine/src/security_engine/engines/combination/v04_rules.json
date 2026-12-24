@@ -170,6 +170,40 @@
       "detector": "university_dormitory"
     }
   ],
+  "public_approvals": [
+    {
+      "rule_id": "university-public-notice",
+      "text": "가상대학교 장학복지팀의 공개 장학금 신청 안내입니다."
+    },
+    {
+      "rule_id": "university-public-application-period",
+      "text": "가상대학교 장학금 신청 기간은 2040년 1월 1일부터 1월 5일까지입니다."
+    },
+    {
+      "rule_id": "university-public-selection-criteria",
+      "text": "가상대학교 공개 장학 선발 기준은 재학 여부와 학업 성취도를 고려합니다."
+    },
+    {
+      "rule_id": "university-public-program-guide",
+      "text": "가상대학교의 공개 장학 제도 안내입니다."
+    },
+    {
+      "rule_id": "university-public-office-contact",
+      "text": "가상대학교 장학복지팀 대표 이메일은 scholarships@example.invalid입니다."
+    },
+    {
+      "rule_id": "university-public-anonymous-stats",
+      "text": "가상대학교의 공개 장학금 통계는 전체 수혜 인원 100명입니다."
+    },
+    {
+      "rule_id": "university-public-blank-form",
+      "text": "가상대학교 장학금 신청서 빈 양식입니다."
+    },
+    {
+      "rule_id": "university-public-loan-guide",
+      "text": "학자금 대출 제도에 관한 가상 공개 안내입니다."
+    }
+  ],
   "general_query_rules": [
     {
       "rule_id": "general-meal-recommendation",

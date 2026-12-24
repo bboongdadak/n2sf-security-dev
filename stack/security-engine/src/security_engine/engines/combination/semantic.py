@@ -26,7 +26,6 @@ from security_engine.engines.classification import ClassificationPolicy, classif
 from security_engine.engines.classification.university_criteria import (
     CriteriaCatalog,
     assess_verified_asset,
-    load_criteria_catalog,
 )
 
 from .codec import digest, loads
@@ -146,6 +145,15 @@ def won(quote):
 
 
 POLICIES = Path(__file__).resolve().parent
+# Snapshots of policies/criteria/university-asset-criteria-v0.4.json and
+# policies/classification/university-scholarship-baseline-v0.4.json
+# from feat/university-classification-policy at c90986d934a51001126fdba015b1cd3144dd7435.
+# Approvals are part of this specific synthetic baseline, never an input option.
+_TEAM_PINS = (
+    "9d89e765322a8994ba60aa2c2e59fc2aec503688143a001a577bea9c52656e03",
+    "629b2c769a810e692bba563fb9fc715eccf54cc8d475f61e58ec4705b3f007cb",
+)
+
 ROLE = {
     "a": "인물별로 본인이 실제로 겪은 일과 최종 효력을 추적한다. 전달자나 담당자의 정보로 바꾸지 않는다.",
     "b": "값부터 역추적한다. 다른 소유자, 부정이나 정정, 동명이인, 일반 기준 또는 예시로 해석 가능한지 반증한다.",
@@ -175,18 +183,29 @@ class ItemResponse(Response):
     claims: list[ItemClaim] = Field(max_length=64)
 
 
-@lru_cache(maxsize=1)
-def policies():
-    catalog = load_criteria_catalog(POLICIES / "v04_criteria.json")
-    path = POLICIES / "v04_rules.json"
-    policy = ClassificationPolicy.model_validate_json(path.read_bytes())
-    # Only a separately pinned host release can enable public approvals.
-    if policy.public_approvals:
-        raise ValueError("UNPINNED_PUBLIC_APPROVAL")
+def _checked_pair(cat_bytes, policy_bytes, pins):
+    """Validate the bytes we actually parse, including all approval text and bindings."""
+    if (sha256(cat_bytes).hexdigest(), sha256(policy_bytes).hexdigest()) != pins:
+        raise ValueError("POLICY_DIGEST")
+    # Reject duplicate JSON keys before loading the typed policy.
+    loads(cat_bytes.decode("utf8"))
+    loads(policy_bytes.decode("utf8"))
+    catalog = CriteriaCatalog.model_validate_json(cat_bytes)
+    policy = ClassificationPolicy.model_validate_json(policy_bytes)
     catalog.validate_pilot_policy(policy, "baseline")
     if catalog.version != "0.4" or policy.organization_id != "synthetic-university":
         raise ValueError("POLICY_SCOPE")
     return catalog, policy
+
+
+@lru_cache(maxsize=1)
+def policies():
+    """Default team policy. Git may convert file line endings on checkout."""
+    return _checked_pair(
+        (POLICIES / "v04_criteria.json").read_bytes().replace(b"\r\n", b"\n"),
+        (POLICIES / "v04_rules.json").read_bytes().replace(b"\r\n", b"\n"),
+        _TEAM_PINS,
+    )
 
 
 @lru_cache(maxsize=1)
@@ -291,18 +310,10 @@ class PolicyRelease:
         fields_path=None,
         fields_sha256=None,
     ):
-        cat_bytes, policy_bytes = Path(catalog_path).read_bytes(), Path(policy_path).read_bytes()
-        if (
-            sha256(cat_bytes).hexdigest() != catalog_sha256
-            or sha256(policy_bytes).hexdigest() != policy_sha256
-        ):
-            raise ValueError("POLICY_DIGEST")
-        # Reject duplicate JSON keys before loading the team's typed policy.
-        loads(cat_bytes.decode("utf8"))
-        loads(policy_bytes.decode("utf8"))
-        catalog = CriteriaCatalog.model_validate_json(cat_bytes)
-        policy = ClassificationPolicy.model_validate_json(policy_bytes)
-        catalog.validate_pilot_policy(policy, "baseline")
+        pins = (catalog_sha256, policy_sha256)
+        catalog, policy = _checked_pair(
+            Path(catalog_path).read_bytes(), Path(policy_path).read_bytes(), pins
+        )
         current, baseline = policies()
         exclude = {"runtime", "additional_runtime_bindings"}
         if (
@@ -321,7 +332,6 @@ class PolicyRelease:
             ):
                 raise ValueError("POLICY_SCOPE")
         object.__setattr__(self, "pair", (catalog, policy))
-        pins = (catalog_sha256, policy_sha256)
         fields = b"[]"
         if fields_path is not None or fields_sha256 is not None:
             fields = Path(fields_path).read_bytes()
@@ -366,8 +376,7 @@ def _raw(text, *, release=None):
         reasons=[r.value for r in result.reason_codes],
         rules=[e.rule_id for e in result.evidence],
     )
-    if release:
-        origin["pins"] = release.pins
+    origin["pins"] = release.pins if release else _TEAM_PINS
     by_rule = {
         binding.rule_id: a
         for a in catalog.assets
@@ -380,7 +389,6 @@ def _raw(text, *, release=None):
     for evidence in result.evidence:
         criterion = by_rule[evidence.rule_id]
         for source in evidence.source_spans:
-            # Aggregate approvals require a separate de-identification review.
             ok = True
             why = evidence.rule_id
             if evidence.grade.value == "O":
@@ -396,7 +404,13 @@ def _raw(text, *, release=None):
                 ):
                     ok = False
                     why = "UNVERIFIED_PUBLIC_SCOPE"
-                elif "non_reidentifiable" in criterion.required_facts:
+                # The pinned synthetic policy explicitly classifies its own full
+                # approvals. For other releases an aggregate still needs independent
+                # review. Never manufacture a non_reidentifiable fact from a match.
+                elif (
+                    "non_reidentifiable" in criterion.required_facts
+                    and origin["pins"] != _TEAM_PINS
+                ):
                     ok = False
                     why = "ANONYMITY_REVIEW"
             hits.append(
