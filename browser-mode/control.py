@@ -15,6 +15,7 @@ import time
 import urllib.request
 
 from provider import CONFIG
+from session_guard import BACKEND_PORT, CHANNEL_FILE, GUARD_ID, LEASE_FILE, NATIVE_PORT
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path.home() / '.local/state/n2sf-browser' / hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
@@ -26,7 +27,9 @@ PID = STATE / 'supervisor.json'
 TOKEN = STATE / 'engine.token'
 UI_TOKEN = STATE / 'ui-preflight.token'
 READY = STATE / 'ready.json'
-ENV = {**os.environ, 'N2SF_BROWSER_STATE':str(STATE), 'PYTHONDONTWRITEBYTECODE':'1','N2SF_BROWSER_INTEGRATED':'1'}
+NATIVE_TOKEN = STATE / CHANNEL_FILE
+PORTS = (CONFIG['proxy_port'], CONFIG['decision_port'], CONFIG['dashboard_port'], BACKEND_PORT, NATIVE_PORT)
+ENV = {**os.environ, 'N2SF_SESSION_PROTECTED':'1', 'N2SF_BROWSER_STATE':str(STATE), 'PYTHONDONTWRITEBYTECODE':'1','N2SF_BROWSER_INTEGRATED':'1'}
 
 
 def setup():
@@ -111,16 +114,22 @@ def health():
 def status():
     pid = active()
     ready = False
+    protected = False
+    paused = False
     combination = False
     decision_mode='inspection-only'
     if pid and READY.exists():
         try:
             data = health()
             ready = data['status']=='ready' and port_open(CONFIG['proxy_port']) and port_open(CONFIG['dashboard_port'])
+            if 'protected' in data:
+                ready = ready and port_open(BACKEND_PORT) and port_open(NATIVE_PORT)
+                protected = ready and data['protected'] is True
+                paused = ready and data.get('paused') is True
             combination = data['combination_configured'] is True
             decision_mode=data.get('decision_mode','inspection-only')
         except Exception: pass
-    return {'running':bool(pid), 'ready':bool(ready), 'combination_configured':combination,'decision_mode':decision_mode,'proxy_port':CONFIG['proxy_port'],'hosts':CONFIG['hosts']}
+    return {'running':bool(pid), 'protected':protected, 'paused':paused, 'ready':bool(ready), 'combination_configured':combination,'decision_mode':decision_mode,'proxy_port':CONFIG['proxy_port'],'hosts':CONFIG['hosts']}
 
 
 def serve():
@@ -131,13 +140,14 @@ def serve():
     try:
         executable(PY); executable(MITM)
         prepare()
-        if any(port_open(CONFIG[k]) for k in ('proxy_port','decision_port','dashboard_port')):
+        if any(port_open(port) for port in PORTS):
             raise RuntimeError('port_in_use')
-        # Rotate the limited UI capability for every new supervisor run.
-        tmp = STATE / ('ui-token-' + secrets.token_hex(16))
-        with tmp.open('x', encoding='ascii') as out:
-            out.write(secrets.token_hex(32))
-        os.replace(tmp, UI_TOKEN)
+        # Keep the browser UI capability separate from the native process secret.
+        for destination in (UI_TOKEN, NATIVE_TOKEN):
+            tmp = STATE / ('session-' + secrets.token_hex(16))
+            with tmp.open('x', encoding='ascii') as out:
+                out.write(secrets.token_hex(32))
+            os.replace(tmp, destination)
         engine = str(ROOT/'browser-mode/engine.py')
         subprocess.run([str(PY),engine,'init'],env=ENV,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30)
         for mode in ('decision','dashboard'):
@@ -150,13 +160,13 @@ def serve():
             time.sleep(.3)
         else: raise RuntimeError('engine_start_timeout')
         # No flow archive, no console request logging, TLS validation stays enabled.
-        args=[str(MITM),'-q','--mode','regular','--listen-host','127.0.0.1','--listen-port',str(CONFIG['proxy_port']),'-s',str(ROOT/'browser-mode/proxy_addon.py')]
+        args=[str(MITM),'-q','--mode','regular','--listen-host','127.0.0.1','--listen-port',str(BACKEND_PORT),'-s',str(ROOT/'browser-mode/proxy_addon.py')]
         opts={'confdir':str(CA),'connection_strategy':'lazy','rawtcp':'false','http3':'false','websocket':'false','ssl_insecure':'false','upstream_cert':'false','block_private':'true','flow_detail':'0','body_size_limit':'8m','allow_hosts':r'^chatgpt\.com(?::443)?$'}
         for k,v in opts.items(): args += ['--set',f'{k}={v}']
         children.append(subprocess.Popen(args,env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
         for _ in range(100):
             if any(p.poll() is not None for p in children): raise RuntimeError('proxy_start_failed')
-            if port_open(CONFIG['proxy_port']): break
+            if all(port_open(port) for port in (CONFIG['proxy_port'], BACKEND_PORT, NATIVE_PORT)): break
             time.sleep(.1)
         else: raise RuntimeError('proxy_start_timeout')
         READY.write_text('{}')
@@ -168,16 +178,18 @@ def serve():
     finally:
         READY.unlink(missing_ok=True)
         UI_TOKEN.unlink(missing_ok=True)
+        NATIVE_TOKEN.unlink(missing_ok=True)
         for p in children:
             if p.poll() is None: p.terminate()
         for p in children:
             try: p.wait(timeout=5)
             except subprocess.TimeoutExpired: p.kill(); p.wait()
+        (STATE / LEASE_FILE).unlink(missing_ok=True)
 
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('command', choices=['prepare','start','stop','status','serve','ui-config'])
+    parser.add_argument('command', choices=['prepare','start','stop','status','serve','native-config'])
     cmd=parser.parse_args().command
     setup()
     if cmd=='serve': serve(); return
@@ -185,10 +197,10 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX)
         if cmd=='prepare': result=prepare()
         elif cmd=='status': result=status()
-        elif cmd=='ui-config':
-            if not status()['ready'] or not UI_TOKEN.is_file():
-                raise RuntimeError('ui_preflight_not_ready')
-            result={'token':UI_TOKEN.read_text().strip()}
+        elif cmd=='native-config':
+            if not status()['ready'] or not NATIVE_TOKEN.is_file():
+                raise RuntimeError('native_channel_not_ready')
+            result={'token':NATIVE_TOKEN.read_text().strip(), 'guard_id':GUARD_ID, 'port':NATIVE_PORT}
         elif cmd=='stop':
             pid=active()
             if pid:
@@ -202,7 +214,7 @@ def main():
             if not active():
                 READY.unlink(missing_ok=True)
                 (STATE/'last-error').unlink(missing_ok=True)
-                if any(port_open(CONFIG[k]) for k in ('proxy_port','decision_port','dashboard_port')): raise RuntimeError('port_in_use')
+                if any(port_open(port) for port in PORTS): raise RuntimeError('port_in_use')
                 proc=subprocess.Popen([sys.executable,str(Path(__file__).resolve()),'serve'],env=ENV,start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 for _ in range(30):
                     start=stamp(proc.pid)

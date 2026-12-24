@@ -2,7 +2,7 @@
 
 The controlled exercise records every possible external exposure before release.
 Graph history is a hypothetical upper bound, not authenticated delivery history.
-Raw restricted inputs are never persisted by this adapter. Local Mode is independent.
+Original submissions live in the separate, sealed audit store. Local Mode is independent.
 """
 import asyncio
 import hashlib
@@ -80,7 +80,8 @@ class Review:
 
 
 class Journal:
-    def __init__(self, path):
+    def __init__(self, path, scope=SCOPE, cipher=None):
+        self.scope, self.cipher = scope, cipher
         self.path = Path(path)
         if self.path.is_symlink(): raise ValueError('unsafe_journal')
         fd = os.open(self.path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
@@ -99,6 +100,8 @@ class Journal:
                 FOREIGN KEY(id) REFERENCES decisions(id)
               );
             ''')
+            if 'principal' not in {r[1] for r in db.execute('PRAGMA table_info(possible_exposures)')}:
+                db.execute("ALTER TABLE possible_exposures ADD COLUMN principal TEXT NOT NULL DEFAULT 'external-demo-operator'")
             db.execute("UPDATE decisions SET state='NOT_RELEASED' WHERE state='AWAITING_RELEASE'")
     def connect(self):
         db=sqlite3.connect(self.path, timeout=3)
@@ -113,13 +116,16 @@ class Journal:
                 review.response.reason_code, json.dumps(review.evidence,ensure_ascii=False), state))
     def history(self, policy_hash):
         with self.connect() as db:
-            rows=db.execute('SELECT id,at,policy_hash,source,analysis FROM possible_exposures ORDER BY at,id LIMIT 101').fetchall()
+            rows=db.execute('SELECT id,at,policy_hash,source,analysis FROM possible_exposures WHERE principal=? ORDER BY at,id LIMIT 101',
+                            (self.scope.principal_id,)).fetchall()
         if len(rows)>100 or any(x[2]!=policy_hash for x in rows):
             raise ValueError('history_limit_or_policy_changed')
         result=[]
         for rid,at,_,source,raw in rows:
+            if self.cipher:
+                raw = self.cipher.decrypt(raw)
             a=AnalysisResult.model_validate_json(raw)
-            if str(a.input.context.request_id)!=rid or a.input.context.organization_id!=SCOPE.organization_id or a.input.context.principal_id!=SCOPE.principal_id or a.input.context.session_id!=SCOPE.session_id or a.input.context.destination_id!=DEST_ID:
+            if str(a.input.context.request_id)!=rid or a.input.context.organization_id!=self.scope.organization_id or a.input.context.principal_id!=self.scope.principal_id or a.input.context.session_id!=self.scope.session_id or a.input.context.destination_id!=DEST_ID:
                 raise ValueError('history_scope_mismatch')
             result.append(PriorDelivery(rid, source, str(a.metadata.analysis_id), a, datetime.fromisoformat(at)))
         return result
@@ -129,10 +135,13 @@ class Journal:
             db.execute('BEGIN IMMEDIATE')
             row=db.execute('SELECT state FROM decisions WHERE id=?',(review.request_id,)).fetchone()
             if row!=('AWAITING_RELEASE',): raise ValueError('release_replay')
-            if db.execute('SELECT COUNT(*) FROM possible_exposures').fetchone()[0]!=review.evidence.get('prior_possible_exposures'):
+            if db.execute('SELECT COUNT(*) FROM possible_exposures WHERE principal=?', (self.scope.principal_id,)).fetchone()[0]!=review.evidence.get('prior_possible_exposures'):
                 raise ValueError('history_changed')
-            db.execute('INSERT INTO possible_exposures VALUES (?,?,?,?,?)',(
-                review.request_id,datetime.now(UTC).isoformat(),policy_hash,review.source,review.approved.model_dump_json()))
+            raw = review.approved.model_dump_json()
+            if self.cipher:
+                raw = self.cipher.encrypt(raw.encode())
+            db.execute('INSERT INTO possible_exposures(id,at,policy_hash,source,analysis,principal) VALUES (?,?,?,?,?,?)',(
+                review.request_id,datetime.now(UTC).isoformat(),policy_hash,review.source,raw,self.scope.principal_id))
             db.execute("UPDATE decisions SET state='POSSIBLE_EXPOSURE' WHERE id=?",(review.request_id,))
     def abandon(self, rid):
         with self.connect() as db:
@@ -140,18 +149,20 @@ class Journal:
 
 
 class TrackBBridge:
-    def __init__(self, state, analyze, *, policy_path=POLICY_PATH, semantic_client_factory=None):
+    def __init__(self, state, analyze, *, policy_path=POLICY_PATH, semantic_client_factory=None, audit=None):
         self.state=Path(state); self.analyze=analyze
         self.policy=ClassificationPolicy.model_validate_json(Path(policy_path).read_bytes())
         if self.policy.organization_id!=SCOPE.organization_id or self.policy.policy_id!='browser-external-synthetic-demo':
             raise ValueError('not_external_synthetic_policy')
         self.policy_hash=digest(self.policy.model_dump_json())
-        self.journal=Journal(self.state/'integration.sqlite3')
+        self.scope = SCOPE.model_copy(update={'principal_id': audit.device['principal_id']}) if audit else SCOPE
+        self.journal=Journal(self.state/'integration.sqlite3', self.scope, audit.cipher if audit else None)
         self.graph=GraphPolicy(restricted_predicates=('operating_schedule',), synthetic_name_identity=True)
         self.semantic_client_factory=semantic_client_factory
         self.lock=asyncio.Lock()
-    async def evaluate(self,prompt,generation):
-        rid=str(uuid4()); started=time.monotonic()
+    async def evaluate(self,prompt,generation,*,request_id=None):
+        rid=request_id or str(uuid4()); started=time.monotonic()
+        scope = self.scope
         evidence={'engine':'Track B 1.7.8','policy':self.policy.policy_id,'policy_hash':self.policy_hash,
                   'authority':'operator-attested synthetic external exercise only', 'history_basis':'possible_exposures_hypothetical',
                   'destination':DEST_ID,'model':getattr(self,'model',None),'original_grade':None,'replacement_grade':None,'graph':None}
@@ -160,8 +171,8 @@ class TrackBBridge:
         response=DecisionResponse(action='HOLD',reason_code='integration_unavailable')
         async def extract(body):
             inp=InputData(input_id=uuid4(),text=body,context=InputContext(
-                request_id=UUID(rid),direction=InputDirection.INPUT,organization_id=SCOPE.organization_id,
-                principal_id=SCOPE.principal_id,session_id=SCOPE.session_id,destination_id=DEST_ID,received_at=datetime.now(UTC)))
+                request_id=UUID(rid),direction=InputDirection.INPUT,organization_id=scope.organization_id,
+                principal_id=scope.principal_id,session_id=scope.session_id,destination_id=DEST_ID,received_at=datetime.now(UTC)))
             # Production analyzer can return sanitized trace metadata; injected
             # test/legacy analyzers may keep returning AnalysisResult only.
             observed=await self.analyze(inp)
@@ -198,7 +209,7 @@ class TrackBBridge:
                 evidence['original_grade']=grade
                 evidence['original']=summary(original,classification)
                 request=DecisionRequest(request_id=rid,destination=DEST,prompt=prompt)
-                authority=RequestContext(request_id=rid,principal_id=SCOPE.principal_id,session_id=SCOPE.session_id,permissions=frozenset({'external_llm.send'}))
+                authority=RequestContext(request_id=rid,principal_id=scope.principal_id,session_id=scope.session_id,permissions=frozenset({'external_llm.send'}))
                 bindings={}
                 async def bind(analysis, classified, version, targets=()):
                     nonlocal approved, source
@@ -210,7 +221,7 @@ class TrackBBridge:
                         if len(matches)==1:
                             source_id=matches[0].rule_id
                             hybrid=self.semantic_client_factory if hybrid_enabled(self.state) else None
-                            graph=await review_hypothetical_exposures(self.graph,SCOPE,source_id,analysis,history,datetime.now(UTC),semantic_client_factory=hybrid,semantic_seconds=40)
+                            graph=await review_hypothetical_exposures(self.graph,scope,source_id,analysis,history,datetime.now(UTC),semantic_client_factory=hybrid,semantic_seconds=40)
                             evidence['graph']=graph.summary()
                             evidence['related_analysis_ids']=[x.analysis_id for x in graph.matches]
                             evidence['related_requests']=[{'request_id':x.event_id,'analysis_id':x.analysis_id} for x in graph.matches]
@@ -220,8 +231,8 @@ class TrackBBridge:
                                 if effective=='O': approved,source=analysis,source_id
                     bindings[(version,analysis.input.text)]=BoundAnalysis(body_version=version,prompt=analysis.input.text,
                         confirmed_original_grade=g,mask_targets=targets,result=AggregationResult(schema_version='0.1',
-                        request_id=rid,analysis_id=str(analysis.metadata.analysis_id),principal_id=SCOPE.principal_id,
-                        session_id=SCOPE.session_id,direction='input',destination_id=DEST_ID,analysis_status=analysis.status.value,
+                        request_id=rid,analysis_id=str(analysis.metadata.analysis_id),principal_id=scope.principal_id,
+                        session_id=scope.session_id,direction='input',destination_id=DEST_ID,analysis_status=analysis.status.value,
                         classification=Classification(original_grade=g,effective_grade=effective),combination_risk=risk))
                 # Existing policy remains the default. A separate bounded
                 # source-redaction path does not pretend the original is complete.
@@ -333,5 +344,5 @@ def create_bridge(state, app):
     @asynccontextmanager
     async def semantic_client():
         yield app.state.browser_analysis.client
-    bridge=TrackBBridge(state,analyze,semantic_client_factory=semantic_client)
+    bridge=TrackBBridge(state,analyze,semantic_client_factory=semantic_client,audit=getattr(app.state,'audit',None))
     return bridge

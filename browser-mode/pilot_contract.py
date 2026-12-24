@@ -18,6 +18,18 @@ MOCK_MARKER = 'mock-fixtures.enabled'
 HYBRID_MARKER = 'track-b-hybrid.enabled'
 SENTINEL_PREPARE = '/backend-api/sentinel/chat-requirements/prepare'
 
+# Only these constant diagnostics can leave the decision process for the local log.
+RELEASE_DETAILS = frozenset({
+    'pilot_message_replay', 'pilot_chat_scope_unverified', 'pilot_body_size',
+    'pilot_prepare_shape', 'pilot_phase', 'pilot_metadata_unverified',
+    'pilot_fresh_chat_required', 'pilot_context_mismatch', 'pilot_text_mismatch',
+    'unsupported_modern_shape', 'unsupported_messages', 'unsupported_message',
+    'unsupported_fields', 'invalid_identifier', 'unsupported_model', 'invalid_flag',
+    'invalid_timezone', 'unsupported_content', 'unsupported_parts', 'invalid_body_size',
+    'invalid_body', 'duplicate_key', 'invalid_json_constant', 'parse_or_type_error',
+    'integration_mode_changed', 'history_changed', 'missing_evidence',
+})
+
 
 def epoch(state):
     try:

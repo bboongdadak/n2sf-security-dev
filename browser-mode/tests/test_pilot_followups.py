@@ -174,3 +174,34 @@ def test_chromium_compact_document_id(pilot):
     root_release(pilot,client)
     assert pilot.issue(MASK,scope(CHAT,client))['may_submit']
     assert pilot.authorize(raw(turn(MASKED,2,CHAT)),'conversation')=='pilot_mask_authorized'
+
+
+def test_scope_diagnostics_preserve_registration(pilot):
+    now=[0]
+    pilot.clock=lambda:now[0]
+    enable(pilot)
+    grant=root_release(pilot,bind=False)
+    assert pilot.issue(ALLOW,scope(CHAT))['scope_detail']=='scope_binding_pending'
+    assert pilot.bind_scope(scope(CHAT),grant)
+    for chat,client,detail in [
+        (CHAT,OTHER,'scope_document_changed'),
+        (CHAT2,CLIENT,'scope_chat_mismatch'),
+        (CHAT2,OTHER,'scope_chat_unregistered'),
+    ]:
+        result=pilot.issue(ALLOW,scope(chat,client))
+        assert result['action']=='HOLD' and not result['may_submit']
+        assert result['reason_code']=='pilot_chat_scope_unverified'
+        assert result['scope_detail']==detail
+        assert pilot.grant is None
+    assert pilot.issue(ALLOW,scope(CHAT))['may_submit']
+
+
+def test_pending_chat_registration_timeout(pilot):
+    now=[0]
+    pilot.clock=lambda:now[0]
+    enable(pilot)
+    grant=root_release(pilot,bind=False)
+    now[0]=91
+    assert not pilot.bind_scope(scope(CHAT),grant)
+    assert pilot.issue(ALLOW,scope(CHAT))['scope_detail']=='scope_binding_timeout'
+    assert pilot.grant is None

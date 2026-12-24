@@ -1,2 +1,45 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>N2SF Browser Session</title><style>
-body{font:14px system-ui,sans-serif;width:300px;padding:16px;margin:0;color:#222}h1{font-size:18px;margin:0 0 12px}#state{font-weight:650;font-size:19px}button{padding:8px 16px;margin-right:5px;border:1px solid #aaa;border-radius:5px;background:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:default}#detail{white-space:pre-wrap;line-height:1.5;color:#555}small{display:block;color:#555;line-height:1.5}</style></head><body><h1>N2SF Browser Session</h1><p id="state">확인 중</p><button id="on">ON</button><button id="off">OFF</button><button id="refresh">새로 확인</button><p id="detail"></p><small>OFF에서 정상 로그인. ON에서는 chatgpt.com만 검사 대상이며 실제 민감정보 입력 금지. CA와 서비스는 WSL 세션에서 관리합니다. ON: 실제 Track B 통합 판정 또는 검사 전용. 외부 합성 시험은 명시적으로 활성화해야 합니다.</small><p><a href="http://127.0.0.1:28883/" target="_blank" rel="noopener noreferrer">통합 대시보드</a></p><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>N2SF 브라우저 보호</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;width:336px;padding:22px;color:#142b43;font:15px/1.55 "Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;--accent:#096854;--panel:#edf8f3}
+    body[data-mode="off"]{--accent:#965113;--panel:#fff3df}
+    body[data-mode="blocked"]{--accent:#9c3026;--panel:#fff1f0}
+    header,.row{display:flex;align-items:center;gap:10px}
+    header{font-size:17px;font-weight:700}
+    svg{width:24px;height:26px}
+    section{background:var(--panel);margin:18px 0;padding:15px 16px;border-radius:8px}
+    .row{justify-content:space-between;color:var(--accent);font-weight:700;font-size:19px}
+    #time{font-variant-numeric:tabular-nums}
+    p{margin:3px 0 0;word-break:keep-all}
+    input,button{font:inherit;color:inherit;width:100%;border-radius:6px;padding:10px 12px}
+    input{margin:6px 0 10px;border:1px solid #9baebd}
+    label,button{font-weight:600}
+    button{background:#183653;color:#fff;border:0;cursor:pointer}
+    button:disabled{cursor:default;background:#e1e7ed;color:#526174}
+    :focus-visible{outline:3px solid #477db8;outline-offset:2px}
+    #feedback:not(:empty){margin-top:10px;color:var(--accent)}
+    #feedback[data-error="true"]{color:#a32a22}
+  </style>
+</head>
+<body data-mode="blocked">
+  <header>
+    <svg viewBox="0 0 24 26" aria-hidden="true"><path fill="#173955" d="M12 1 22 5V12Q22 20 12 25Q2 20 2 12V5Z"/><path fill="none" stroke="white" stroke-width="2" d="m7 12 3.5 3.5L17 9"/></svg>
+    N2SF 브라우저 보호
+  </header>
+  <section role="status">
+    <div class="row"><span id="state">연결 확인 중</span><time id="time" hidden aria-label="자동 복구까지 남은 시간"></time></div>
+    <p id="detail"></p>
+  </section>
+  <form id="manager" autocomplete="off" hidden>
+    <label for="password">관리자 비밀번호</label>
+    <input id="password" type="password" autocomplete="off" maxlength="256" required disabled>
+    <button id="toggle" type="submit" disabled>검사 3분 중지</button>
+    <p id="feedback" role="alert"></p>
+  </form>
+  <script src="popup.js"></script>
+</body>
+</html>

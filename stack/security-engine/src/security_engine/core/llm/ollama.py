@@ -158,7 +158,7 @@ def _encode_chat_request(model: str, request: LLMRequest, response_model: type[B
             "think": False,
             "truncate": False,
             "shift": False,
-            "options": {"num_gpu": 0, "num_ctx": 4096, "num_predict": 512, "temperature": 0},
+            "options": {"num_gpu": -1, "num_ctx": 4096, "num_predict": 512, "temperature": 0},
         }
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     except Exception:

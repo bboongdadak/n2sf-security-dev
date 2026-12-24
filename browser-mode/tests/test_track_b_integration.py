@@ -74,6 +74,31 @@ def test_novel_combination(tmp_path,reverse):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize('scope,detail',[
+    (None,'scope_missing'),
+    ({'client':'missing','chat_id':'new'},'scope_client_invalid'),
+    ({'client':CLIENT,'chat_id':'unsupported'},'scope_route_unsupported'),
+    (FOLLOW,'scope_chat_unregistered'),
+])
+def test_track_b_early_hold_is_specific_and_private(tmp_path,scope,detail):
+    async def run():
+        bridge,_=setup(tmp_path)
+        app=FastAPI()
+        install_live_pilot(app,tmp_path,'local',bridge=bridge,explicit_modes=True)
+        install_ui_preflight(app,'a'*64)
+        (tmp_path/'route-diagnostics.enabled').touch()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1') as client:
+            r=await client.post('/ui-preflight',json={'prompt':OP,'scope':scope},headers=HEADERS)
+            assert r.status_code==200
+            assert r.json()==dict(state='done',action='HOLD',may_submit=False,
+                                  reason_code='pilot_chat_scope_unverified',scope_detail=detail)
+            trace=(tmp_path/'pilot-trace.jsonl').read_text()
+            assert json.loads(trace)['reason']==detail
+            assert not any(value in trace for value in (CHAT,CLIENT,OP))
+            assert not read_dashboard(tmp_path) and app.state.live_pilot.grant is None
+    asyncio.run(run())
+
+
 def test_mask_reanalysis_and_history(tmp_path):
     async def run():
         b,g=setup(tmp_path)
@@ -224,7 +249,11 @@ def test_integrated_api_proxy_flow(addon,monkeypatch):
                         assert d['browser_audit']['graph']['status']=='block'
                 assert (await admin_client.get('/integration')).headers['location']=='/'
                 html=(await admin_client.get('/')).text
-                assert 'N2SF · 정보흐름 관제' in html and 'index-BdaPIyKq.js' in html
+                assert '<title>N2SF 정보흐름 관제</title>' in html and 'index-BdaPIyKq.js' in html
+                assert '/assets/protection-alert.js' in html
+                script = await admin_client.get('/assets/protection-alert.js')
+                assert script.status_code == 200 and '/api/protection/alerts' in script.text
+                assert (await admin_client.get('/api/protection/alerts')).json() == {'active':None, 'recent':[]}
     asyncio.run(run())
 
 

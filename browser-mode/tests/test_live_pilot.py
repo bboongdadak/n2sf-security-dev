@@ -117,11 +117,45 @@ def test_proxy_pilot(addon, monkeypatch, action):
         addon.requestheaders(f);await addon.request(f)
         if action in ('tamper','audit_failure'):
             assert f.response.status_code==403
+            if action=='tamper':
+                log=(addon.state/'proxy-events.jsonl').read_text()
+                event=json.loads(log.splitlines()[-1])
+                assert event['stage']=='conversation' and event['local_status']==403
+                assert event['detail_code']=='pilot_text_mismatch' and text not in log
+                assert 'detail_code' not in json.loads(f.response.content)
         else:
             assert f.response is None and f.request.raw_content==before
             assert f.metadata['n2sf_browser_event']['reason_code']=='pilot_'+action.lower()+'_authorized'
+            from types import SimpleNamespace
+            f.response=SimpleNamespace(status_code=403,headers={})
+            addon.responseheaders(f)
+            addon.response(f)
+            events=[json.loads(line) for line in (addon.state/'proxy-events.jsonl').read_text().splitlines()]
+            assert [e['outcome'] for e in events[-3:]]==['RELEASE_AUTHORIZED','UPSTREAM_HEADERS','UPSTREAM_RESPONDED']
+            for event in events[-2:]:
+                assert event['stage']=='conversation' and event['status']==403
+                assert 'local_status' not in event and 'detail_code' not in event
         assert app.state.live_pilot.grant is None
     asyncio.run(run())
+
+
+def test_local_release_connection_failure(addon,monkeypatch):
+    import asyncio
+    import httpx
+    from pilot_contract import CONVERSATION
+    def unavailable(request):
+        raise httpx.ConnectError('local test',request=request)
+    original=httpx.AsyncClient
+    monkeypatch.setattr(httpx,'AsyncClient',lambda **kw:original(transport=httpx.MockTransport(unavailable),**kw))
+    f=flow()
+    f.request.path=CONVERSATION
+    f.request.raw_content=raw(conv(ALLOW))
+    asyncio.run(addon.pilot_release(f,'local-test','conversation'))
+    assert f.response.status_code==503 and not f.metadata
+    event=json.loads((addon.state/'proxy-events.jsonl').read_text())
+    assert event['reason_code']=='release_service_unavailable'
+    assert event['outcome']=='NOT_FORWARDED' and event['local_status']==503
+    assert 'status' not in event
 
 
 def test_sentinel_remains_blocked(addon):

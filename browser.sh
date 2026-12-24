@@ -24,7 +24,8 @@ windows_session() {
 case ${1:-} in
     login)
         [[ $# == 1 ]] || exit 2
-        windows_session Login ;;
+        echo 'Sign in from the N2SF extension after [PROTECTED]. Start with python3 n2sf.py browser --demo.' >&2
+        exit 2 ;;
     demo)
         if [[ ${2:-} != --accept-temporary-user-trust ]]; then
             echo 'Usage: python3 n2sf.py browser --demo' >&2; exit 2
@@ -34,6 +35,7 @@ case ${1:-} in
         for flag in "$@"; do
             case "$flag" in
                 --track-b-demo) flags+=(-EnableTrackBDemo) ;;
+                --route-diagnostics) flags+=(-RouteDiagnostics) ;;
                 --hybrid) flags+=(-HybridReview) ;;
                 *) echo 'Unknown Browser Mode option.' >&2; exit 2 ;;
             esac

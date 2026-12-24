@@ -4,22 +4,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from web_routes import MODERN_PROMPT_PATH, PROMPT_PATH, modern_uuid, route
+
 CONFIG = json.loads(Path(__file__).with_name('providers.json').read_text())
 HOSTS = frozenset(CONFIG['hosts'])
-PROMPT_PATH = '/backend-api/conversation'
 MAX_BYTES = 65536
 ID = re.compile(r'^[0-9a-fA-F-]{36}$')
-READ_PATH = re.compile(r'^/(?:$|favicon\.ico$|robots\.txt$|assets/[A-Za-z0-9_./-]+$|_next/static/[A-Za-z0-9_./-]+$|backend-api/(?:models|me|accounts/check|conversations)$|api/auth/session$)')
-
-CDN_STARTUP_PATH = re.compile(r'/cdn/assets/startup-v2/optimized/assets/(?:[0-9]+\.[0-9a-f]{10}\.js|[0-9a-f]{12}\.css|manifest-[0-9a-f]{8}\.js)')
-
-MWEB_STATIC_PATH = re.compile(
-    r'/unauth-mweb/(?:'
-    r'assets/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}\.(?:css|js|mjs|woff2?|ttf|otf|svg|png|webp|jpg|jpeg|ico)|'
-    r'scripts/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}\.(?:js|mjs)|'
-    r'images/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}\.(?:svg|png|webp|jpg|jpeg|ico|avif|gif)'
-    r')'
-)
 
 
 def unique(pairs):
@@ -33,6 +23,31 @@ def unique(pairs):
 
 def no_constant(_):
     raise ValueError('invalid_json_constant')
+
+
+def message_media(body):
+    """Look for structured attachments only. Prompt strings are never interpreted as metadata."""
+    if not isinstance(body, bytes) or not 0 < len(body) <= MAX_BYTES:
+        return None
+    try:
+        payload = json.loads(body.decode('utf-8'), object_pairs_hook=unique, parse_constant=no_constant)
+    except (ValueError, UnicodeError, RecursionError):
+        # An unreadable envelope still has to pass the normal strict parser.
+        return None
+    pending = [payload]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, list):
+            pending.extend(node)
+        elif isinstance(node, dict):
+            kind = node.get('content_type') or node.get('type')
+            if kind in ('audio', 'input_audio', 'audio_asset_pointer') or node.get('input_audio') or node.get('audio'):
+                return 'audio'
+            if (kind in ('file', 'input_file', 'image', 'input_image', 'image_asset_pointer')
+                    or any(node.get(key) for key in ('attachments', 'file', 'files', 'file_id', 'asset_pointer'))):
+                return 'file'
+            pending.extend(node.values())
+    return None
 
 
 def identifier(value):
@@ -94,12 +109,8 @@ def parse_submission(body):
 
 # Observed modern web envelope. Metadata is shape-checked for local inspection
 # only; this is NOT a forwarding contract or an authentication implementation.
-MODERN_PROMPT_PATH = '/backend-api/f/conversation'
 MODERN_ROOT = 'client-created-root'
-_MODERN_UUID = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
 
-def modern_uuid(value):
-    return isinstance(value, str) and bool(_MODERN_UUID.fullmatch(value))
 
 def modern_parent_identifier(value):
     return value == MODERN_ROOT or modern_uuid(value)
@@ -170,25 +181,3 @@ def parse_modern_inspection(body):
     # The model and extra metadata are not sent to the local decision API.
     # The original modern request is never released upstream by this adapter.
     return parse_submission(json.dumps(core, ensure_ascii=False, allow_nan=False).encode('utf-8'))
-
-
-# N2SF async static reads v1
-_ASYNC_STATIC_READ = re.compile(
-    r'/cdn/assets/startup-v2/optimized/assets/async/'
-    r'(?:[0-9]{1,12}\.[0-9a-f]{10}\.js|[0-9a-f]{12}\.css)'
-    r'(?:\?__codex_import_retry=[0-9]{13}-[0-9]{1,6})?'
-)
-
-
-def route(method, path):
-    if method in ('GET', 'HEAD') and _ASYNC_STATIC_READ.fullmatch(path):
-        return 'read'
-    if method == 'POST' and path in (PROMPT_PATH, '/backend-api/f/conversation'):
-        return 'inspect'
-    if method == 'HEAD' and path == '/unauth-mweb/connectivity-probe':
-        return 'read'
-    if method in ('GET','HEAD') and MWEB_STATIC_PATH.fullmatch(path) and '..' not in path:
-        return 'read'
-    if method in ('GET','HEAD') and (READ_PATH.fullmatch(path) or CDN_STARTUP_PATH.fullmatch(path)) and '..' not in path:
-        return 'read'
-    return 'deny'

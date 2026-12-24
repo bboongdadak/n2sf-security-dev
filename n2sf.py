@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -95,7 +99,7 @@ def ollama_model():
 
 def check_runtime():
     py, mitm = runtime()
-    probe=command([py,'-c','import sys; assert sys.version_info[:2]==(3,12); import fastapi, pydantic, sqlalchemy, httpx, uvicorn'],capture=True,check=False,timeout=15)
+    probe=command([py,'-c','import sys; assert sys.version_info[:2]==(3,12); import fastapi, pydantic, sqlalchemy, httpx, uvicorn, argon2, cryptography'],capture=True,check=False,timeout=15)
     if probe.returncode:
         raise CLIError('Engine requires Python 3.12 and its dependencies. Run setup or configure.')
     proxy_probe=command([str(Path(mitm).with_name('python')),'-c','import mitmproxy'],capture=True,check=False,timeout=15)
@@ -124,6 +128,7 @@ def setup(args):
         if not executable(target/'bin/python'):
             command([uv,'venv','--python','3.12',target])
         command([uv,'pip','install','--python',target/'bin/python','-r',ROOT/req])
+    command([uv,'pip','install','--python',ROOT/'.venv/bin/python','-r',ROOT/'browser-mode/requirements.txt'])
     configure(argparse.Namespace(python=str(ROOT/'.venv/bin/python'),mitmdump=str(ROOT/'.proxy-venv/bin/mitmdump')))
     print('[OK] Python environments installed. Start local Ollama and install the required model before running.')
 
@@ -145,8 +150,15 @@ def pilot(*args, env=None, check=True):
 def ask_consent(args):
     if not args.demo:
         raise CLIError('Browser Mode is currently synthetic-demo only. Use browser --demo.')
+    if not dashboard_ready():
+        raise CLIError('원문을 암호화할 관리자 계정이 필요합니다. 먼저 python3 n2sf.py dashboard-admin --user admin 을 실행하세요.')
     print('Browser Mode — synthetic external exercise only.\n'
           'Temporary CA trust affects the entire current Windows user.\n'
+          'Chrome uses a dedicated, reusable profile. Sign-in data and the extension persist.\n'
+          'Chrome automatically starts the Windows Native Messaging host for this session.\n'
+          'Loss of the verified extension connection blocks ChatGPT.\n'
+          '제출한 질문 원문과 첨부 이름, 추출 내용은 암호화해 보관하며 관리자가 열람할 수 있습니다.\n'
+          '관리자 점검 시간에는 검사와 원문 기록이 중지됩니다.\n'
           'The normal opaque session-control payload may be forwarded unchanged; it is not DLP verified.\n'
           'Use only invented data. Never enter real confidential or personal information.')
     if args.accept_demo_risk:
@@ -177,6 +189,8 @@ def browser(args):
     # Only the Windows owner activates the integration, after its own server
     # readiness check. Avoid enabling another process's session by polling.
     flags=['--track-b-demo'] + (['--hybrid'] if args.hybrid else [])
+    if getattr(args,'route_diagnostics',False):
+        flags.append('--route-diagnostics')
     proc=subprocess.Popen(['bash',str(ROOT/'browser.sh'),'demo','--accept-temporary-user-trust',*flags],cwd=ROOT,env=env,start_new_session=True)
     try:
         code=proc.wait()
@@ -222,7 +236,7 @@ def local(args):
     env['N2SF_TRACK_B_HYBRID']='1' if args.hybrid else '0'
     env['N2SF_SINGLE_CLI']='1'
     py=env['N2SF_DEMO_PYTHON']
-    print(f'Local synthetic exercise · {model}',flush=True)
+    print(f'Local synthetic exercise | {model}',flush=True)
     proc=subprocess.Popen([py,str(ROOT/'demo_cli.py'),'--dashboard-port',str(args.port)],cwd=ROOT,env={**env,'PYTHONPATH':str(ROOT/'stack/security-engine/src')+':'+str(ROOT/'stack/security-engine/scripts')},start_new_session=True,stdin=subprocess.DEVNULL)
     try:
         deadline=time.monotonic()+90; session=None
@@ -232,7 +246,7 @@ def local(args):
             if time.monotonic()>=deadline: raise CLIError('Local Mode startup timeout.')
             time.sleep(.3)
         if not session: raise CLIError('Local Mode did not start.')
-        print(f'[READY] http://127.0.0.1:{args.port}/ · /exit to stop.',flush=True)
+        print(f'[READY] http://127.0.0.1:{args.port}/ | /exit to stop.',flush=True)
         while proc.poll() is None:
             try: prompt=input('n2sf > ')
             except EOFError: break
@@ -246,14 +260,161 @@ def local(args):
             except subprocess.TimeoutExpired: raise CLIError('Local cleanup not confirmed; check status.')
 
 
+def admin_password(args):
+    if os.name != 'posix':
+        raise CLIError('WSL 터미널에서 python3 n2sf.py admin-password 를 실행하세요.')
+    sys.path.insert(0, str(ROOT / 'browser-mode'))
+    try:
+        from admin_password import configure_password
+    finally:
+        sys.path.pop(0)
+    configure_password(STATE)
+
+
+def dashboard_ready():
+    path = STATE / 'audit.sqlite3'
+    if not path.is_file() or path.is_symlink():
+        return False
+    from contextlib import closing
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
+        return db.execute('SELECT 1 FROM administrator WHERE id=1 AND public_key IS NOT NULL').fetchone() is not None
+
+
+def install_dlp(args):
+    py, _ = runtime()
+    target = Path(py).parent.parent
+    if not (target/'pyvenv.cfg').is_file():
+        raise CLIError('전용 Python 가상 환경에서만 설치할 수 있습니다.')
+    requirements = ROOT/'browser-mode/requirements.txt'
+    if shutil.which('uv'):
+        command(['uv','pip','install','--python',py,'-r',requirements])
+    else:
+        command([py,'-m','pip','install','-r',requirements])
+    command([py, ROOT/'browser-mode/setup_dlp.py'],env=environment())
+
+
+def console_setup(args):
+    py, _ = runtime()
+    command_args = [py, ROOT/'browser-mode/audit_store.py', STATE, args.mode]
+    if args.mode == 'register-pc':
+        if browser_status()['running']:
+            raise CLIError('배정자 변경 전 브라우저 모드를 종료하세요.')
+        command_args.extend(['--name', args.name, '--department', args.department])
+    else:
+        command_args.extend(['--user', args.user])
+    command(command_args, env=environment())
+
+
 def status(args):
     s=browser_status()
     print('Browser Mode : '+('ready' if s['ready'] else 'starting' if s['running'] else 'stopped'))
-    if s['running']: print('Decision     : '+s['decision_mode']+'\nDashboard    : '+DASHBOARD)
-    for folder,row in active_local(): print(f'Local Mode   : {folder.name} · http://127.0.0.1:{row["dashboard_port"]}/')
+    if s['running']:
+        print('Decision     : '+s['decision_mode']+'\nDashboard    : '+DASHBOARD)
+        protection = 'active' if s.get('protected') else 'paused by administrator' if s.get('paused') else 'not verified'
+        print('Protection   : '+protection)
+    for folder,row in active_local(): print(f'Local Mode   : {folder.name} | http://127.0.0.1:{row["dashboard_port"]}/')
     if not active_local(): print('Local Mode   : stopped')
     if os.environ.get('WSL_DISTRO_NAME') and shutil.which('powershell.exe'):
-        browser_script('session-status',check=False,timeout=15)
+        browser_script('session-status',timeout=15)
+
+
+def browser_log(args):
+    """Read the last proxy events without loading a CA, model, or user profile."""
+    routes_enabled=args.routes or args.login
+    log=STATE/('route-diagnostics.jsonl' if routes_enabled else 'proxy-events.jsonl')
+    if not log.is_file():
+        print('현재 프로젝트의 프록시 기록이 없습니다.')
+        return
+    stages={'auth':'로그인 인증','consent':'쿠키 설정','read':'조회','session':'접속','prepare':'전송 준비','conversation':'질문 제출','other':'기타',
+            'file':'파일 전송','audio':'음성 전송'}
+    routes={'account':'계정 확인','profile':'내 정보','history':'대화 조회','page':'기본 화면',
+            'message_list':'메시지 목록 조회','login_start':'로그인 시작',
+            'login_social':'외부 계정 로그인 시작','login_callback':'로그인 복귀',
+            'login_control':'인증 준비','login_unknown':'미확인 인증 경로','cookie_consent':'쿠키 설정',
+            'assets':'화면 파일','login_status':'로그인 상태','models':'모델 목록','other_api':'기타 API',
+            'session':'접속','prepare':'전송 준비','conversation':'대화','other':'기타',
+            'screen':'화면 조회','file':'파일 전송','audio':'음성 전송'}
+    history={'/backend-api/conversations':'대화 목록','/backend-api/conversations/<segment>':'대화 목록 관련 조회',
+             '/c/<segment>':'대화 페이지','/backend-api/conversation/<segment>':'개별 대화 조회',
+             '/backend-api/f/conversation/<segment>':'개별 대화 조회'}
+    features={'dots':'Dot','projects':'프로젝트 관련','plugins':'플러그인 관련',
+              'history':'대화 관련','preferences':'화면 설정','telemetry':'사용 통계',
+              'workspace':'작업 공간 관련','assistant':'도우미 관련'}
+    read_issues={'invalid_path':'경로 형식 오류','input_path':'조회로 확인할 수 없는 경로',
+                 'reference_context':'리소스 조회 조건 불일치',
+                 'conversation_reference':'대화 번호 형식 미확인','missing_fetch_context':'브라우저 조회 정보 누락',
+                 'direct_navigation':'직접 이동 경로 미확인','other_origin':'외부 출처',
+                 'resource_type':'화면 파일 형식 불일치','fetch_context':'요청 용도 미확인'}
+    issues={'unverified_origin':'요청 출처 미확인','query_size':'조회 조건 길이 오류',
+            'invalid_or_duplicate_field':'조건 형식 오류 또는 중복','timezone_range':'시간대 범위 오류',
+            'option_range':'조회 옵션 값 오류','unknown_option':'옵션 이름 형식 오류',
+            'input_field':'사용자 입력 항목 포함','count_range':'수량 범위 오류','reference_format':'식별자 형식 오류',
+            'multiple_selectors':'표시 옵션 중복','missing_pagination':'목록 범위 또는 정렬 조건 누락',
+            'unverified_option':'용도를 확인하지 못한 옵션'}
+    outcomes={'NOT_FORWARDED':'전송 안 됨','RELEASE_AUTHORIZED':'전송 승인',
+              'UPSTREAM_HEADERS':'외부 응답 시작','UPSTREAM_RESPONDED':'외부 응답 완료',
+              'UPSTREAM_UNCONFIRMED':'외부 응답 미확인','DIAGNOSTIC_ERROR':'진단 기록 실패',
+              'STARTED':'경로 진단 시작'}
+    print('한국 시각 | 단계 | 전송 결과 | HTTP | 사유')
+    with log.open(encoding='utf-8',errors='replace') as f:
+        if args.login:
+            # A page load can add hundreds of unrelated events after a login attempt.
+            lines=deque(maxlen=50)
+            for line in f:
+                try:
+                    event=json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(event,dict):
+                    continue
+                if event.get('outcome')=='STARTED':
+                    lines.clear()
+                elif event.get('category') == 'cookie_consent' or str(event.get('category')).startswith('login_'):
+                    lines.append(line)
+            if not lines:
+                print('최근 진단에 로그인 기록이 없습니다. --route-diagnostics 설정을 확인하세요.')
+                return
+        else:
+            lines=deque(f,50 if args.routes else 25)
+        if args.routes and not args.login:
+            for i in range(len(lines)-1,-1,-1):
+                try:
+                    if json.loads(lines[i]).get('outcome')=='STARTED':
+                        lines=list(lines)[i:]
+                        break
+                except (ValueError,AttributeError):
+                    continue
+        for line in lines:
+            try:
+                row=json.loads(line)
+                stamp=datetime.fromisoformat(row['timestamp']).astimezone(timezone(timedelta(hours=9)))
+                stage=stages.get(row.get('stage'),'미분류')
+                outcome=outcomes[row['outcome']]
+                if routes_enabled:
+                    category=routes.get(row.get('category'),'기타')
+                    if row.get('category')=='history':
+                        category=history.get(row.get('path_shape'),category)
+                    elif row.get('category') in ('other_api','screen','other'):
+                        category=features.get(row.get('feature'),category)
+                    method=row.get('method','')
+                    method=method if method in ('GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS') else ''
+                    stage='진단' if row['outcome']=='STARTED' else f'{method} {category}'.strip()
+                    if row.get('tilde_reference') is True:
+                        stage += ' (~ 참조)'
+                    if row.get('read_issue') in read_issues:
+                        stage += ' ' + read_issues[row['read_issue']]
+                    if row.get('has_query'):
+                        stage += ' (조회 조건 거절)' if row.get('path_only_policy')=='read' and row.get('policy')=='deny' else ' (조건 있음)'
+                        if row.get('query_issue') in issues:
+                            stage += ' ' + issues[row['query_issue']]
+            except (ValueError,KeyError,TypeError,OverflowError):
+                print('형식이 맞지 않는 기록 1건을 건너뛰었습니다.')
+                continue
+            status=row.get('local_status' if not routes_enabled and row['outcome']=='NOT_FORWARDED' else 'status')
+            if type(status) is not int or not 100<=status<=599: status='-'
+            codes=[row.get('reason_code'),row.get('detail_code')]
+            reason=' / '.join(c for c in codes if isinstance(c,str) and re.fullmatch(r'[a-z][a-z0-9_]{0,63}',c))
+            print(f'{stamp:%m-%d %H:%M:%S} | {stage} | {outcome} | {status} | {reason or "-"}')
 
 
 def stop(args):
@@ -277,15 +438,26 @@ def verify(args):
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(prog='n2sf',description='N2SF · LLM information-flow control (MVP)')
+    parser=argparse.ArgumentParser(prog='n2sf',description='N2SF | LLM information-flow control (MVP)')
     sub=parser.add_subparsers(dest='mode',required=True)
     p=sub.add_parser('browser',help='Start Chrome, Track B, proxy and existing dashboard together')
     p.add_argument('--demo',action='store_true',help='Use only authorized synthetic data')
-    p.add_argument('--accept-demo-risk',action='store_true',help='Explicit consent to temporary CurrentUser CA and unverified opaque session control')
+    p.add_argument('--route-diagnostics',action='store_true',help='Record redacted route outcomes for this demo only')
+    p.add_argument('--accept-demo-risk',action='store_true',help='Consent to temporary CA and native host, persistent demo profile and unverified session control')
     p.add_argument('--hybrid',action='store_true',help='Enable additional semantic review')
     p.set_defaults(handler=browser)
     p=sub.add_parser('local',help='Interactive local synthetic receiver and dashboard in one terminal')
     p.add_argument('--hybrid',action='store_true');p.add_argument('--port',type=int,default=28883);p.set_defaults(handler=local)
+    p=sub.add_parser('browser-log',help='Show browser proxy events without prompt text or IDs')
+    p.add_argument('--routes',action='store_true',help='Show recent redacted route outcomes from the latest diagnostic run')
+    p.add_argument('--login',action='store_true',help='Show login and cookie consent outcomes from the latest diagnostic run')
+    p.set_defaults(handler=browser_log)
+    sub.add_parser('admin-password',help='Set or change the Browser Mode administrator password in WSL').set_defaults(handler=admin_password)
+    sub.add_parser('setup-dlp',help='Install Browser Mode libraries, JDoc and offline multilingual speech model').set_defaults(handler=install_dlp)
+    p=sub.add_parser('dashboard-admin',help='Create or update the local dashboard administrator')
+    p.add_argument('--user',required=True);p.set_defaults(handler=console_setup)
+    p=sub.add_parser('register-pc',help='Assign this installation to a person and department')
+    p.add_argument('--name',required=True);p.add_argument('--department',required=True);p.set_defaults(handler=console_setup)
     p=sub.add_parser('configure',help='Reuse an existing Python 3.12 and proxy environment')
     p.add_argument('--python',required=True);p.add_argument('--mitmdump',required=True);p.set_defaults(handler=configure)
     p=sub.add_parser('verify',help='Run regression tests');p.add_argument('--native-dom',action='store_true');p.set_defaults(handler=verify)
@@ -296,7 +468,7 @@ def main(argv=None):
         args.handler(args);return 0
     except KeyboardInterrupt:
         print('\nStopped by user. Check `python3 n2sf.py status` for cleanup.',file=sys.stderr);return 130
-    except (CLIError,subprocess.SubprocessError,OSError,ValueError) as exc:
+    except (CLIError,subprocess.SubprocessError,OSError,ValueError,sqlite3.Error) as exc:
         print('[ERROR] '+str(exc),file=sys.stderr);return 1
 
 

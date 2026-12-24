@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from security_engine.core.models import AnalysisResult
 from security_engine.engines.classification import ClassificationPolicy, classify
 from security_engine.storage.admin import AuditNotFound
+from session_guard import read_incidents
 
 ACTIONS = ('ALLOW', 'MASK', 'BLOCK', 'HOLD', 'PENDING')
 OUTCOMES = ('UPSTREAM_RESPONDED', 'UPSTREAM_UNCONFIRMED', 'NOT_FORWARDED', 'PENDING', 'BROWSER_ONLY')
@@ -252,6 +253,12 @@ def install_dashboard(app,state):
     """Legacy diagnostic API remains; old HTML paths redirect to existing UI."""
     if hasattr(app.state,'store'):
         app.state.read_store=BrowserAuditView(app.state.store,state)
+    @app.get('/api/protection/alerts')
+    def protection_alerts():
+        try:
+            return JSONResponse(read_incidents(state), headers={'Cache-Control': 'no-store'})
+        except (sqlite3.Error, OSError):
+            return JSONResponse({'error':'protection_alerts_unavailable'}, status_code=503)
     @app.get('/integration/api', include_in_schema=False)
     def data():
         try: return JSONResponse({'history_basis':'potential_external_exposure_not_verified_receipt','items':read_dashboard(state,limit=100)})

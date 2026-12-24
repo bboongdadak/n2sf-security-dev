@@ -1,0 +1,253 @@
+"""Browser Mode's local administrator console. No public data or demo sign-in."""
+import asyncio
+import secrets
+import sqlite3
+import time
+from collections import Counter, deque
+from datetime import date, datetime
+from pathlib import Path
+from uuid import UUID
+
+from cryptography.fernet import InvalidToken
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from audit_store import AuditStore, utc
+from integration_dashboard import ACTIONS, SEOUL, read_dashboard, summary
+from session_guard import read_incidents, read_pauses
+
+ASSETS = Path(__file__).resolve().parents[1] / 'dashboard' / 'console'
+COOKIE = 'n2sf_console'
+PREFIX = '/api/console'
+LIFETIME = 30 * 60
+
+
+class Login(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class Access(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    reason: str = Field(min_length=2, max_length=200)
+
+
+def records(store, state, rid=None):
+    # A submission may have stopped before analysis. Do not invent scores or delivery.
+    rows = {r['request_id']: r for r in store.rows(rid)}
+    for row in rows.values():
+        row.update(original_available=True, destination_id='chatgpt.com', original_grade=None,
+                   effective_grade=None, graph_status=None, transmission_status='NOT_FORWARDED'
+                   if row['action'] in ('HOLD', 'BLOCK') else 'PENDING')
+    for item in read_dashboard(state, request_id=rid):
+        data = summary(item)
+        req = item['request_id']
+        a = item['analysis']
+        row = rows.setdefault(req, dict(received_at=item['timestamp'], decided_at=item['timestamp'],
+            device_id=None, assignee='등록 전', department=None, principal_id=None, attachment_count=None,
+            action=item['action'], reason_code=item['reason_code'], request_id=req, original_available=False))
+        for key in ('destination_id', 'original_grade', 'effective_grade', 'analysis_status', 'transmission_status'):
+            row[key] = data[key]
+        if row['action'] in ('BLOCK', 'HOLD'):
+            row['transmission_status'] = 'NOT_FORWARDED'
+        row['graph_status'] = (a.get('graph') or {}).get('status')
+        row['rule_ids'] = (a.get('original') or {}).get('rules', [])
+        row['policy_id'] = (a.get('difc') or {}).get('policy_id') or a.get('policy')
+        row['related'] = [x['request_id'] for x in a.get('related_requests', [])]
+        row['analysis_id'] = (a.get('original') or {}).get('analysis_id')
+        row['replacement_grade'] = a.get('replacement_grade')
+        if rid:
+            row['diagnostics'] = []
+            for part in ('original', 'replacement'):
+                review = a.get(part) or {}
+                for entry in (review.get('diagnostics') or {}).get('rejections', []):
+                    row['diagnostics'].append({'part':part, 'stage':entry.get('stage'),
+                        'reason':entry.get('reason'), 'count':entry.get('count')})
+            row['model'] = a.get('model')
+            row['graph_rules'] = (a.get('graph') or {}).get('rule_predicates', [])
+        row['processing_ms'] = a.get('processing_ms')
+        events = [e for e in item['network'] if e.get('outcome') in
+                  ('UPSTREAM_RESPONDED', 'UPSTREAM_UNCONFIRMED', 'NOT_FORWARDED')]
+        if events:
+            row['network_at'] = events[-1].get('timestamp')
+            row['http_status'] = events[-1].get('status')
+    return sorted(rows.values(), key=lambda r: datetime.fromisoformat(r['received_at']), reverse=True)
+
+
+def create_console(state):
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    store = AuditStore(state)
+    sessions = {}
+    failures = deque()
+    login_lock = asyncio.Lock()
+
+    def error(status, reason):
+        return JSONResponse({'error': reason}, status_code=status, headers={'Cache-Control': 'no-store'})
+
+    @app.exception_handler(sqlite3.Error)
+    @app.exception_handler(InvalidToken)
+    async def storage_unavailable(request, exc):
+        return error(503, 'storage_unavailable')
+
+    # Validation errors must not echo passwords or evidence in the response.
+    from fastapi.exceptions import RequestValidationError
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        return error(400, 'invalid_request')
+
+    @app.middleware('http')
+    async def authorize(request: Request, call_next):
+        host = request.headers.get('host', '')
+        if host not in ('127.0.0.1:28883', 'localhost:28883'):
+            return error(403, 'local_only')
+        path = request.url.path
+        origin = request.headers.get('origin')
+        if origin is not None and origin != 'http://' + host:
+            return error(403, 'invalid_origin')
+        if request.headers.get('sec-fetch-site') in ('cross-site', 'same-site'):
+            return error(403, 'invalid_origin')
+        if request.method not in ('GET', 'HEAD'):
+            if origin != 'http://' + host:
+                return error(403, 'invalid_origin')
+            if request.method == 'POST':
+                length = request.headers.get('content-length', '')
+                if not length.isdecimal() or len(length) > 5 or int(length) > 4096:
+                    return error(413, 'invalid_size')
+                if request.headers.get('content-type', '').split(';')[0] != 'application/json':
+                    return error(415, 'expected_json')
+        public = path in ('/', '/console.css', '/console.js', '/health') or (
+            path == PREFIX + '/session' and request.method == 'POST')
+        if not public:
+            token = request.cookies.get(COOKIE, '')
+            session = sessions.get(token)
+            account = store.account() if session else None
+            if (not account or session['expires'] <= time.monotonic()
+                    or session['auth'][0] != account['revision']):
+                sessions.pop(token, None)
+                return error(401, 'login_required')
+            request.state.actor = account['username']
+            request.state.auth = session['auth']
+        result = await call_next(request)
+        result.headers.update({
+            'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+            'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+            'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; form-action 'self'; "
+                                       "base-uri 'none'; object-src 'none'; img-src 'self' data:"
+        })
+        return result
+
+    @app.get('/')
+    def root():
+        return FileResponse(ASSETS / 'index.html')
+
+    @app.get('/console.css')
+    def style():
+        return FileResponse(ASSETS / 'console.css')
+
+    @app.get('/console.js')
+    def script():
+        return FileResponse(ASSETS / 'console.js', media_type='text/javascript')
+
+    @app.get('/health')
+    def health():
+        return {'status': 'ready'}
+
+    @app.post(PREFIX + '/session')
+    async def login(credentials: Login, request: Request):
+        async with login_lock:
+            now = time.monotonic()
+            while failures and failures[0] < now - 60:
+                failures.popleft()
+            if len(failures) >= 5:
+                return error(429, 'rate_limited')
+            if not store.account():
+                return error(403, 'setup_required')
+            auth = await asyncio.to_thread(store.authenticate, credentials.username, credentials.password)
+            if not auth:
+                failures.append(now)
+                return error(401, 'invalid_credentials')
+            failures.clear()
+            sessions.pop(request.cookies.get(COOKIE), None)
+            for old in list(sessions):
+                if sessions[old]['expires'] <= now:
+                    del sessions[old]
+            while len(sessions) >= 8:
+                del sessions[next(iter(sessions))]
+            key = secrets.token_urlsafe(32)
+            sessions[key] = {'expires': now + LIFETIME, 'auth': auth}
+            asyncio.get_running_loop().call_later(LIFETIME, sessions.pop, key, None)
+        result = JSONResponse({'username': credentials.username})
+        result.set_cookie(COOKIE, key, max_age=LIFETIME, path=PREFIX, httponly=True, samesite='strict')
+        return result
+
+    @app.get(PREFIX + '/session')
+    def session(request: Request):
+        return {'username': request.state.actor}
+
+    @app.get(PREFIX + '/protection')
+    def protection():
+        return {**read_incidents(state), 'pauses': read_pauses(state)}
+
+    @app.delete(PREFIX + '/session')
+    async def logout(request: Request):
+        sessions.pop(request.cookies.get(COOKIE), None)
+        with store.db() as db:
+            store.event(db, request.state.actor, 'logout')
+        result = JSONResponse({'closed': True})
+        result.delete_cookie(COOKIE, path=PREFIX, httponly=True, samesite='strict')
+        return result
+
+    @app.get(PREFIX + '/requests')
+    def listing(view: str = Query('overview', pattern='^(overview|requests|grades|graph|events)$'),
+                q: str = Query('', max_length=128), day: date | None = None,
+                action: str = '', grade: str = '', files: bool = False,
+                offset: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100)):
+        all_rows = records(store, state)
+        def matches(row):
+            if view == 'events' and row['action'] not in ('MASK','BLOCK','HOLD'):
+                return False
+            if view == 'graph' and not row.get('graph_status'):
+                return False
+            if view == 'grades' and not row.get('analysis_id') and not row.get('original_grade'):
+                return False
+            if day and datetime.fromisoformat(row['received_at']).astimezone(SEOUL).date() != day:
+                return False
+            if grade and (row.get('original_grade') or 'UNKNOWN') != grade:
+                return False
+            if files and not row.get('attachment_count'):
+                return False
+            return not q or any(q.casefold() in str(row.get(k) or '').casefold() for k in
+                                ('device_id','assignee','principal_id','department','request_id','reason_code','analysis_id'))
+        visible = [row for row in all_rows if matches(row)]
+        counts = Counter(r['action'] for r in visible)
+        filtered = [r for r in visible if not action or r['action']==action]
+        return {'items': filtered[offset:offset + limit], 'total': len(filtered), 'count':len(visible),
+                'counts': {k:counts[k] for k in ACTIONS}, 'now': utc()}
+
+    @app.get(PREFIX + '/requests/{rid}')
+    def get_record(rid: UUID):
+        items = records(store, state, str(rid))
+        if not items:
+            raise HTTPException(status_code=404)
+        with store.db() as db:
+            items[0]['views'] = [dict(x) for x in db.execute(
+                "SELECT at,actor,reason FROM admin_events WHERE event='read_original' AND request_id=? ORDER BY id DESC LIMIT 10",
+                (str(rid),))]
+        return items[0]
+
+    @app.post(PREFIX + '/requests/{rid}/original')
+    def original(rid: UUID, access: Access, request: Request):
+        try:
+            data = store.reveal(str(rid), request.state.actor, access.reason, request.state.auth)
+        except PermissionError:
+            return error(401, 'login_required')
+        except ValueError:
+            return error(503, 'evidence_unavailable')
+        if not data:
+            return error(404, 'not_recorded')
+        return data
+
+    return app
