@@ -123,16 +123,29 @@ _MODERN_MESSAGE = {
     'recipient': str, 'status': str, 'update_time': (int, float, type(None)),
     'weight': (int, float),
 }
-_MODERN_FIELDS = {
+# Prepare and send share the same web client settings. Only send may carry text.
+_MODERN_COMMON = {
     'action': str, 'model': str, 'parent_message_id': str, 'conversation_id': str,
     'timezone': str, 'timezone_offset_min': int,
     'model_response_contracts': [{'id': str}], 'is_do_not_remember': bool,
     'local_function_names': [str], 'client_prepare_state': str,
-    'turn_attribution': {'turn_trigger': str},
+    'conversation_origin': str, 'is_merged_picker': bool,
+    'service_tier': str, 'thinking_effort': str, 'supported_encodings': [str],
     'client_contextual_info': {'app_name': str, 'app_surface': str,
+        'supports_precise_location_deferral': bool,
         'supported_beacon_actions': [str], 'has_web_push_capabilities': bool,
         'web_push_notification_permission': str},
-    'messages': [_MODERN_MESSAGE], 'supported_encodings': [str],
+}
+_MODERN_PREPARE = {
+    **_MODERN_COMMON,
+    'client_prepare_dispatch': str, 'client_prepare_source': str, 'client_prepare_draft_length': int,
+}
+_MODERN_FIELDS = {
+    **_MODERN_COMMON,
+    'turn_attribution': {'turn_trigger': str},
+    'model_selection': {'picker': str, 'group_id': str, 'model': str,
+                        'thinking_effort': str, 'service_tier': str},
+    'messages': [_MODERN_MESSAGE],
     'genui_state_snapshots': [], 'history_and_training_disabled': bool, 'stream': bool,
 }
 

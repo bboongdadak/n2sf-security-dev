@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -318,8 +319,30 @@ def status(args):
         browser_script('session-status',timeout=15)
 
 
+def admin_log():
+    path = STATE / 'protection.sqlite3'
+    rows = []
+    if path.is_file() and not path.is_symlink():
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_changes'").fetchone():
+                rows = db.execute('SELECT requested_at,operation,result FROM admin_changes ORDER BY id DESC LIMIT 30').fetchall()
+    if not rows:
+        print('서버에 기록된 검사 전환 요청이 없습니다. 확장과 보호 연결을 확인하세요.')
+        return
+    labels = {'ok':'성공', 'wrong_password':'확장 전용 비밀번호 불일치', 'setup_required':'비밀번호 미등록',
+              'rate_limited':'입력 횟수 초과', 'state_changed':'보호 상태 변경',
+              'admin_unavailable':'비밀번호 설정 확인 실패'}
+    print('한국 시각 | 전환 요청 | 결과')
+    for at, operation, code in rows:
+        stamp = datetime.fromisoformat(at).astimezone(timezone(timedelta(hours=9)))
+        name = {'disable':'3분 중지', 'enable':'다시 시작'}.get(operation, '확인 불가')
+        print(f"{stamp:%Y-%m-%d %H:%M:%S} | {name} | {labels.get(code, '확인 불가')}")
+
+
 def browser_log(args):
     """Read the last proxy events without loading a CA, model, or user profile."""
+    if args.admin:
+        return admin_log()
     routes_enabled=args.routes or args.login
     log=STATE/('route-diagnostics.jsonl' if routes_enabled else 'proxy-events.jsonl')
     if not log.is_file():
@@ -449,6 +472,7 @@ def main(argv=None):
     p=sub.add_parser('local',help='Interactive local synthetic receiver and dashboard in one terminal')
     p.add_argument('--hybrid',action='store_true');p.add_argument('--port',type=int,default=28883);p.set_defaults(handler=local)
     p=sub.add_parser('browser-log',help='Show browser proxy events without prompt text or IDs')
+    p.add_argument('--admin',action='store_true',help='Show recent inspection pause and resume results')
     p.add_argument('--routes',action='store_true',help='Show recent redacted route outcomes from the latest diagnostic run')
     p.add_argument('--login',action='store_true',help='Show login and cookie consent outcomes from the latest diagnostic run')
     p.set_defaults(handler=browser_log)

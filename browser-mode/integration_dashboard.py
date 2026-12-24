@@ -55,6 +55,11 @@ def read_dashboard(state, *, request_id=None, limit=None):
     items = [dict(request_id=rid, timestamp=at, action=act, reason_code=reason,
                   analysis=json.loads(details), decision_state=st, network=[])
              for rid, at, act, reason, details, st in rows]
+    return attach_network(state, items)
+
+
+def attach_network(state, items, *, conversation_only=False):
+    """Append matching proxy observations to each decision without copying prompt data."""
     index = {item['request_id']: item for item in items}
     log = Path(state) / 'proxy-events.jsonl'
     if index and log.is_file():
@@ -63,8 +68,13 @@ def read_dashboard(state, *, request_id=None, limit=None):
                 try:
                     event = json.loads(line)
                     item = index.get(event.get('request_id'))
-                    if item and event.get('action') == item['action'] and event.get('destination') == 'chatgpt.com':
-                        item['network'].append({k: event[k] for k in ('timestamp','outcome','status') if k in event})
+                    if not item or event.get('action') != item['action'] or event.get('destination') != 'chatgpt.com':
+                        continue
+                    analysis = item.get('analysis') or {}
+                    scoped = analysis.get('thread_id') or isinstance(analysis.get('combination'), dict)
+                    if (conversation_only or scoped) and event.get('stage') != 'conversation':
+                        continue
+                    item['network'].append({k: event[k] for k in ('timestamp','outcome','status') if k in event})
                 except (ValueError, TypeError, AttributeError):
                     continue
     return items
@@ -76,7 +86,8 @@ def transmission_status(item):
     if item['decision_state'] in ('UI_WITHHELD', 'NOT_RELEASED'):
         return 'NOT_FORWARDED'
     if item['decision_state'] == 'POSSIBLE_EXPOSURE':
-        completed = [e for e in item['network'] if e.get('outcome') in ('UPSTREAM_RESPONDED','UPSTREAM_UNCONFIRMED')]
+        completed = [e for e in item['network'] if e.get('outcome') in
+                     ('UPSTREAM_RESPONDED','UPSTREAM_UNCONFIRMED','NOT_FORWARDED')]
         return completed[-1]['outcome'] if completed else 'UPSTREAM_UNCONFIRMED'
     return 'PENDING'
 
@@ -90,7 +101,8 @@ def summary(item):
         'session_id': 'external-demo-possible-exposures',
         'recipient_scope_id': 'chatgpt.com-synthetic-exercise',
         'destination_id': 'chatgpt.com', 'browser_provider': 'chatgpt.com',
-        'source': 'browser_qwen', 'action': item['action'], 'reason_code': item['reason_code'],
+        'source': 'browser_combination' if isinstance(a.get('combination'), dict) else 'browser_qwen',
+        'action': item['action'], 'reason_code': item['reason_code'],
         'analysis_status': (a.get('original') or {}).get('status'),
         'original_grade': a.get('original_grade'),
         'effective_grade': difc.get('replacement_effective_grade') if item['action']=='MASK' else difc.get('effective_grade'),
@@ -165,7 +177,7 @@ def _approved_analysis(state, item):
 def detail(state, item):
     a = item['analysis']; s = summary(item); rid = item['request_id']; difc = a.get('difc') or {}
     decision_id = _identifier(rid, 'decision-view')
-    qwen = _qwen(item, 'original')
+    qwen = _qwen(item, 'original') if s['source'] == 'browser_qwen' else None
     graph = a.get('graph') or {}
     if qwen:
         qwen['processing_ms'] = a.get('processing_ms')
@@ -175,7 +187,7 @@ def detail(state, item):
                 'effective_grade': difc.get('effective_grade'), 'mask_spans': [],
                 'replacement_effective_grade': difc.get('replacement_effective_grade'),
                 'risk_analysis_ids': a.get('related_analysis_ids', [])}
-    analyses = _approved_analysis(state, item)
+    analyses = _approved_analysis(state, item) if s['source'] == 'browser_qwen' else []
     basis = (a.get('replacement') if item['action']=='MASK' else a.get('original')) or {}
     observed = []
     # Only actual final proxy observations become existing UI events. Keep
@@ -188,19 +200,19 @@ def detail(state, item):
                          'observed_at':event['timestamp'], 'outcome':event['outcome'], 'upstream_status':event.get('status'),
                          'verified_delivery':False, 'payload_analysis_id':basis.get('analysis_id') if analyses else None,
                          'payload_text_hash':analyses[0]['text_hash'] if analyses else None, 'actual_recipient_scope_id':None})
+    uncertain = item['decision_state']=='POSSIBLE_EXPOSURE' and s['transmission_status']!='NOT_FORWARDED'
     return {'request': {k:s[k] for k in ('request_id','created_at','organization_id','principal_id','session_id','recipient_scope_id','destination_id')},
-            'source':'browser_qwen', 'analyses':analyses,
+            'source':s['source'], 'analyses':analyses,
             'decisions':[{'decision_id':decision_id,'analysis_id':basis.get('analysis_id'),
                 'action':s['action'],'reason_code':s['reason_code'],'policy_version':a.get('policy'),
                 'original_grade':s['original_grade'],'effective_grade':s['effective_grade'],'created_at':s['created_at'],
                 'difc':{**difc,'original_analysis_id':(a.get('original') or {}).get('analysis_id'),
                         'replacement_analysis_id':(a.get('replacement') or {}).get('analysis_id')} if difc else None}],
-            'server_decision':{'request_id':rid,'source':'browser_qwen','provider':'chatgpt.com','action':s['action'],
+            'server_decision':{'request_id':rid,'source':s['source'],'provider':'chatgpt.com','action':s['action'],
                                'reason_code':s['reason_code'],'policy_id':a.get('policy'),'created_at':s['created_at']},
             'browser_observations':[], 'notice_flow':None, 'qwen_analysis':qwen, 'gemini_analysis':None,
             'transmission_events':observed, 'history_sources':{},
-            'exposure':{'confirmed':0,'uncertain':int(item['decision_state']=='POSSIBLE_EXPOSURE'),
-                        'issues':['delivery_unknown'] if item['decision_state']=='POSSIBLE_EXPOSURE' else []},
+            'exposure':{'confirmed':0,'uncertain':int(uncertain), 'issues':['delivery_unknown'] if uncertain else []},
             'browser_audit':{'decision_state':item['decision_state'],'transmission_status':s['transmission_status'],
                              'network':item['network'],'history_basis':a.get('history_basis'),
                              'prior_possible_exposures':a.get('prior_possible_exposures'),

@@ -128,10 +128,17 @@ def test_proxy_is_locked_even_if_private_port_is_targeted(addon, tmp_path):
         addon.http_connect(f)
         assert f.response is None and 'X-N2SF-Channel' not in f.request.headers
         assert addon.permitted(f)
+        reloaded = type(addon)()
+        reloaded.protected = True
+        assert reloaded.permitted(f)
+        assert not reloaded.permitted(SimpleNamespace(client_conn=SimpleNamespace(id='test')))
         guard.missing()
         assert arm(guard) != key and not addon.permitted(f)
+        assert not reloaded.permitted(f)
         addon.requestheaders(f)
         assert f.response.status_code == 403
+        reloaded.client_disconnected(f.client_conn)
+        assert not hasattr(f.client_conn, '_n2sf_channel')
 
 
 def test_loopback_gate_closes_established_connection_and_records_alarm(tmp_path):

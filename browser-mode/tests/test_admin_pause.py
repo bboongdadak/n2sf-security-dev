@@ -1,8 +1,10 @@
 """Manager password, bounded inspection pause and reconnection. Only loopback fixtures."""
 import asyncio
 from contextlib import closing
+from io import BytesIO
 import json
 import secrets
+import socket
 import struct
 import time
 
@@ -12,6 +14,7 @@ import admin_password
 from admin_password import AdminPassword, FILENAME, configure_password
 from protection_gateway import CONNECT, ProtectionGateway, receive
 from session_guard import PAUSE_SECONDS, SessionGuard, active_lease, read_incidents, read_pauses
+from windows.session_host import read_message, relay, write_message
 
 
 def enroll(monkeypatch, state, *values):
@@ -117,6 +120,40 @@ def test_interrupted_maintenance_never_reopens_uninspected(tmp_path, event):
         assert restarted.heartbeat('ready') and restarted.refresh()
 
 
+def test_native_host_relays_pause_heartbeat_and_resume(tmp_path, monkeypatch):
+    password = secrets.token_urlsafe(18) + '@!'
+    enroll(monkeypatch, tmp_path, password, password)
+    token = secrets.token_hex(32)
+    (tmp_path/'native.token').write_text(token)
+    (tmp_path/'ui-preflight.token').write_text(secrets.token_hex(32))
+
+    def exercise(port, session):
+        messages, replies = BytesIO(), BytesIO()
+        ready = dict(state='ready',session=session)
+        for action in (None, 'disable', None, 'enable'):
+            command = dict(admin=dict(action=action,password=password)) if action else {}
+            write_message(messages, {**ready, **command})
+        messages.seek(0)
+        with socket.create_connection(('127.0.0.1', port), timeout=4) as conn, conn.makefile('rwb') as server:
+            # The in-memory browser closes its message stream after four frames.
+            with pytest.raises(ValueError, match='invalid_message_header'):
+                relay(token, messages, replies, server)
+        assert password.encode() not in replies.getvalue()
+        replies.seek(0)
+        initial, paused, heartbeat, resumed = [read_message(replies) for _ in range(4)]
+        assert initial['active'] is True
+        assert paused == {'active':False,'pause_seconds':180,'admin_result':'ok'}
+        assert not heartbeat['active'] and 0 < heartbeat['pause_seconds'] <= 180
+        assert resumed['active'] and resumed['admin_result'] == 'ok'
+
+    async def run():
+        gate = ProtectionGateway(tmp_path, lambda:None)
+        async with gate.serve(0, 0) as (_, port):
+            await asyncio.to_thread(exercise, port, gate.guard.session)
+            assert read_pauses(tmp_path)[0]['end_reason'] == 'manual'
+    asyncio.run(run())
+
+
 def test_admin_control_only_on_current_native_channel(tmp_path, monkeypatch):
     password = secrets.token_hex(16)
     enroll(monkeypatch, tmp_path, password, password)
@@ -174,6 +211,9 @@ def test_admin_control_only_on_current_native_channel(tmp_path, monkeypatch):
                 assert gate.guard.refresh() == old
                 paused = await send(conn, 'disable')
                 assert paused == {'active':False, 'admin_result':'ok', 'pause_seconds':180}
+                changes = gate.guard.db.execute('SELECT operation,result FROM admin_changes ORDER BY id').fetchall()
+                assert changes == [('disable', 'wrong_password'), ('disable', 'ok')]
+                assert password.encode() not in (tmp_path/'protection.sqlite3').read_bytes()
                 assert await protected.read() == b''
                 w1.close()
                 assert not active_lease(tmp_path) and not gate.guard.refresh()

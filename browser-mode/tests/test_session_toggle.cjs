@@ -52,6 +52,8 @@ function setup() {
   }
   assert(!JSON.parse(read('manifest.json')).permissions.includes('proxy'));
   assert.match(read('popup.html'),/type="password" autocomplete="off"/);
+  assert.match(read('popup.html'),/<label for="password">확장 프로그램 전용 관리자 비밀번호<\/label>/);
+  assert.match(read('popup.html'),/<\/form>\s*<p id="feedback" role="alert">/);
   assert.doesNotMatch(read('popup.js'),/localStorage|sessionStorage|chrome\.storage|fetch\(/);
   assert(!JSON.parse(read('manifest.json')).permissions.includes('management'));
   assert(JSON.parse(read('manifest.json')).permissions.includes('nativeMessaging'));
@@ -130,7 +132,7 @@ function setup() {
   ack(activeReply);await tick();
   assert.equal(admin.packets.at(-1).admin.action,'disable');
   ack({active:false,pause_seconds:180,admin_result:'ok'});
-  assert.equal((await pause).result,'ok');
+  assert.deepEqual({...await pause},{result:'ok',active:false,pauseSeconds:180});
   const paused=await getState();
   assert(!paused.active && paused.pauseSeconds===180);
   assert(!JSON.stringify(paused).includes(pwd) && !('token' in paused));
@@ -142,24 +144,25 @@ function setup() {
   const restart=change('enable');await tick();
   assert.equal(admin.packets.at(-1).admin.action,'enable');
   ack({...activeReply,admin_result:'ok'});
-  assert.equal((await restart).result,'ok');
+  assert.deepEqual({...await restart},{result:'ok',active:true,pauseSeconds:0});
   assert.equal(await vm.runInContext('guardMode()',admin.context),'ON');
   const lost=change('disable');await tick();
   adminPort.disconnect();
-  assert.equal((await lost).result,'link_lost');
+  assert.deepEqual({...await lost},{result:'link_lost',active:false,pauseSeconds:0});
   assert.equal(await vm.runInContext('guardMode()',admin.context),'UNKNOWN');
   assert.doesNotMatch(read('popup.html'),/<a |28883|id="refresh"/);
   let updateStatus;
   const controls=Object.fromEntries(['state','detail','manager','password','toggle','feedback','time']
     .map(name=>[name,{value:'',dataset:{}}]));
-  let current={active:false},valid=false;
+  let current={active:false},valid=false,disconnect=false;
   vm.runInNewContext(read('popup.js'),{document:{body:{dataset:{}},getElementById:id=>controls[id]},
     chrome:{runtime:{sendMessage:async msg=>{
       if(msg.command==='status')return current;
       assert.equal(msg.password,pwd);
-      if(!valid)return {result:'wrong_password'};
+      if(disconnect)throw Error('disconnected');
+      if(!valid)return {result:'wrong_password',...current};
       current=msg.action==='disable'?{active:false,pauseSeconds:180}:{active:true};
-      return {result:'ok'};
+      return {result:'ok',...current};
     }}},setInterval(fn){updateStatus=fn;}});
   await tick();
   assert(controls.manager.hidden && controls.toggle.disabled);
@@ -174,15 +177,34 @@ function setup() {
   };
   await submit();
   assert.match(controls.feedback.textContent,/일치하지/);
+  const stale=current;
+  let finishPoll;
+  current=new Promise(resolve=>finishPoll=resolve);
+  const inFlight=updateStatus();
   valid=true;await submit();
+  assert.equal(controls.feedback.dataset.error,'false');
+  assert.match(controls.feedback.textContent,/3분간 중지/);
+  finishPoll(stale);
+  await inFlight;
+  assert.equal(controls.feedback.dataset.error,'false');
+  assert.match(controls.feedback.textContent,/3분간 중지/);
   assert.equal(controls.time.textContent,'3:00');
   assert(!controls.manager.hidden);
   assert.equal(controls.toggle.textContent,'검사 다시 시작');
   await submit();
   assert.equal(controls.toggle.textContent,'검사 3분 중지');
   assert(controls.time.hidden && !controls.manager.hidden);
+  disconnect=true;await submit();
+  assert(controls.manager.hidden && controls.toggle.disabled);
+  assert.match(controls.feedback.textContent,/보호 연결/);
+  await updateStatus();
+  assert(!controls.manager.hidden && controls.toggle.disabled);
+  assert.match(controls.feedback.textContent,/보호 연결/);
+  disconnect=false;await submit();
+  assert.equal(controls.feedback.dataset.error,'false');
   current={active:false};await updateStatus();
   assert(controls.manager.hidden && controls.toggle.disabled);
+  assert.equal(controls.feedback.textContent,'');
   const dashboard=fs.readFileSync(path.join(__dirname,'../../dashboard/dist/assets/protection-alert.js'),'utf8');
   let response={active:null},beeps=0,next;
   const banner={style:{},setAttribute(){}},events={};

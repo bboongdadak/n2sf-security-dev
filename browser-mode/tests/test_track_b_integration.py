@@ -14,10 +14,10 @@ BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
 sys.path.insert(0,str(BASE.parent/'stack/security-engine/tests'))
 from test_track_b_general import extractor, samples, mock_candidates
-from test_live_pilot import conv,prep,raw
+from test_live_pilot import conv,prep,raw,web_turn
 from test_proxy import addon,flow
 from live_pilot import Pilot,install_live_pilot
-from pilot_contract import (MARKER,INTEGRATION_MARKER,FOLLOWUP_MARKER,MOCK_MARKER,CONVERSATION,epoch)
+from pilot_contract import (MARKER,INTEGRATION_MARKER,FOLLOWUP_MARKER,MOCK_MARKER,CONVERSATION,PREPARE,epoch)
 from track_b_bridge import TrackBBridge
 from ui_preflight import install_ui_preflight
 from integration_dashboard import install_dashboard,read_dashboard
@@ -43,11 +43,11 @@ def mock_analyzer():
     return extractor({OP:op,SCHED:mock_candidates(SCHED,ROW,'schedule'),OTHER_OP:mock_candidates(OTHER_OP,OTHER,'operation'),OTHER_SCHED:mock_candidates(OTHER_SCHED,OTHER,'schedule'),IP:ip,MIXED:mixed})
 
 
-def setup(state, analyze=None):
+def setup(state, analyze=None, *, audit=None):
     (state/'ui-preflight.token').write_text('a'*64)
     generation=hashlib.sha256(b'a'*64).hexdigest()+':'+('b'*32)
     for name in (MARKER,INTEGRATION_MARKER,FOLLOWUP_MARKER): (state/name).write_text(generation)
-    return TrackBBridge(state,analyze or mock_analyzer()),generation
+    return TrackBBridge(state,analyze or mock_analyzer(),audit=audit),generation
 
 
 def envelope(text,chat=None):
@@ -55,6 +55,138 @@ def envelope(text,chat=None):
     if chat: d['conversation_id']=chat
     else: d['parent_message_id']='client-created-root'
     return raw(d)
+
+
+async def preflight(client, text, scope):
+    r=await client.post('/ui-preflight',json={'prompt':text,'scope':scope},headers=HEADERS)
+    assert r.status_code==202,r.text
+    job=r.json()['job_id']
+    for _ in range(100):
+        r=await client.post('/ui-preflight',json={'job_id':job},headers=HEADERS)
+        if r.json()['state']=='done': return r.json()
+        await asyncio.sleep(.01)
+    pytest.fail('preflight_not_done')
+
+
+def test_first_web_notice_passes_both_proxy_stages(addon, monkeypatch):
+    from types import SimpleNamespace
+    from audit_api import records
+    from audit_store import AuditStore
+
+    async def run():
+        app = FastAPI()
+        audit = app.state.audit = AuditStore(addon.state)
+        audit.configure('admin', uuid4().hex)
+        bridge, _ = setup(addon.state, audit=audit)
+        install_live_pilot(app, addon.state, addon.token, bridge=bridge, explicit_modes=True)
+        install_ui_preflight(app, 'a'*64)
+        client = httpx.AsyncClient
+        transport = httpx.ASGITransport(app=app)
+        async with client(transport=transport, base_url='http://127.0.0.1') as c:
+            decision = await preflight(c, OP, NEW)
+        assert decision['action'] == 'ALLOW' and decision['may_submit']
+        monkeypatch.setattr(httpx, 'AsyncClient', lambda **kw: client(transport=transport, **kw))
+        prepare, send = web_turn(OP)
+        for path, body in ((PREPARE, prepare), (CONVERSATION, send)):
+            f = flow()
+            f.request.path, f.request.raw_content = path, raw(body)
+            addon.requestheaders(f)
+            await addon.request(f)
+            assert f.response is None and f.request.raw_content == raw(body)
+        rid = decision['request_id']
+        event = f.metadata['n2sf_browser_event']
+        assert event['request_id'] == rid and event['reason_code'] == 'pilot_allow_authorized'
+        f.response = SimpleNamespace(status_code=200, headers={'content-type':'text/event-stream'}, stream=False)
+        addon.responseheaders(f)
+        addon.response(f)
+        assert records(audit, addon.state, rid)[0]['http_status'] == 200
+        history, count = bridge.journal.confirmed_history(bridge.policy_hash, rid, str(uuid4()))
+        assert count == 1 and [prior.analysis.input.text for prior in history] == [OP]
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('action,reason', [('ALLOW','protection_lost'), ('MASK','integration_mode_changed')])
+def test_withheld_after_release_is_not_pending_history(addon, monkeypatch, action, reason):
+    from integration_dashboard import detail
+
+    bridge, generation = setup(addon.state)
+    rid = str(uuid4())
+    review = asyncio.run(bridge.evaluate(MIXED if action == 'MASK' else OP, generation,
+                                         request_id=rid, thread_id=rid))
+    assert review.response.action == action and review.approved.input.text == OP
+    app = FastAPI()
+    install_live_pilot(app, addon.state, addon.token, bridge=bridge, explicit_modes=True)
+    assert app.state.live_pilot.issue_review(review, NEW)['may_submit']
+
+    async def interrupt(result):
+        assert result.status_code == 200
+        if reason == 'protection_lost':
+            monkeypatch.setattr(addon, 'permitted', lambda f: False)
+        else:
+            (addon.state/INTEGRATION_MARKER).write_text('')
+    client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kw: client(transport=httpx.ASGITransport(app=app),
+                        event_hooks={'response':[interrupt]}, **kw))
+    f = flow()
+    f.request.path, f.request.raw_content = CONVERSATION, envelope(OP)
+    asyncio.run(addon.request(f))
+    assert f.response.status_code == 403 and 'n2sf_browser_event' not in f.metadata
+    assert json.loads(f.response.content) == dict(request_id=rid, action='HOLD', reason_code=reason)
+    addon.response(f)
+    assert bridge.journal.confirmed_history(bridge.policy_hash, rid, str(uuid4())) == ([], 1)
+    saved = detail(addon.state, read_dashboard(addon.state)[0])
+    assert saved['browser_audit']['transmission_status'] == 'NOT_FORWARDED'
+    assert saved['exposure']['uncertain'] == 0
+
+
+@pytest.mark.parametrize('status,reason,linked', [
+    (403,'pilot_allow_authorized',CHAT), (200,'pilot_prepare_authorized',CHAT),
+    (200,'pilot_mask_authorized','malformed')])
+def test_rejected_release_never_binds_returned_id(addon, monkeypatch, status, reason, linked):
+    setup(addon.state)
+    client = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda request: httpx.Response(status, json={'reason_code':reason,'request_id':linked}))
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kw: client(transport=transport, **kw))
+    f = flow()
+    f.request.path, f.request.raw_content = CONVERSATION, envelope(OP)
+    asyncio.run(addon.pilot_release(f, 'local-id', 'conversation'))
+    assert f.response.status_code == 403 and 'n2sf_browser_event' not in f.metadata
+    event = json.loads((addon.state/'proxy-events.jsonl').read_text())
+    assert event['request_id']=='local-id' and event['action']=='HOLD'
+
+
+@pytest.mark.parametrize('outcome,status,expected', [
+    ('UPSTREAM_HEADERS',200,'HOLD'), ('UPSTREAM_UNCONFIRMED',None,'HOLD'),
+    ('UPSTREAM_RESPONDED',403,'ALLOW'), ('UPSTREAM_RESPONDED',200,'BLOCK'),
+])
+def test_only_confirmed_same_chat_deliveries_enter_history(tmp_path,outcome,status,expected):
+    from audit_store import AuditStore
+    audit=AuditStore(tmp_path)
+    audit.configure('admin',uuid4().hex)
+    bridge,generation=setup(tmp_path,audit=audit)
+    async def run():
+        root=str(uuid4())
+        first=await bridge.evaluate(MIXED,generation,request_id=root,thread_id=root)
+        assert first.response.action=='MASK' and first.approved.input.text==OP
+        bridge.release(first)
+        event=dict(request_id=root,destination='chatgpt.com',action='MASK',stage='conversation',
+                   outcome=outcome,status=status)
+        prepare=dict(event,stage='prepare',outcome='UPSTREAM_RESPONDED',status=200)
+        (tmp_path/'proxy-events.jsonl').write_text(json.dumps(prepare)+'\n'+json.dumps(event)+'\n')
+        same=await bridge.evaluate(SCHED,generation,thread_id=root)
+        assert same.response.action==expected, same.evidence
+        if expected=='HOLD':
+            assert same.response.reason_code=='delivery_pending'
+        else:
+            assert same.evidence['prior_confirmed_deliveries']==int(expected=='BLOCK')
+            if expected=='ALLOW':
+                bridge.release(same)
+        fresh=str(uuid4())
+        other=await bridge.evaluate(SCHED,generation,request_id=fresh,thread_id=fresh)
+        assert other.response.action=='ALLOW' and other.evidence['prior_confirmed_deliveries']==0
+        unknown=await bridge.evaluate(SCHED,generation,thread_id=str(uuid4()))
+        assert unknown.response.action=='HOLD' and unknown.response.reason_code=='history_unverified'
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize('reverse',[False,True])
@@ -193,15 +325,6 @@ def test_integrated_api_proxy_flow(addon,monkeypatch):
         app=FastAPI(); install_live_pilot(app,addon.state,addon.token,bridge=b,explicit_modes=True);install_ui_preflight(app,'a'*64);install_dashboard(app,addon.state)
         actual=httpx.AsyncClient
         async with actual(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1:28882') as c:
-            async def preflight(text,scope):
-                r=await c.post('/ui-preflight',json={'prompt':text,'scope':scope},headers=HEADERS)
-                assert r.status_code==202,r.text
-                job=r.json()['job_id']
-                for _ in range(100):
-                    r=await c.post('/ui-preflight',json={'job_id':job},headers=HEADERS)
-                    if r.json()['state']=='done': return r.json()
-                    await asyncio.sleep(.01)
-                pytest.fail('preflight_not_done')
             async def submit(r,chat=None):
                 f=flow();f.request.path=CONVERSATION;f.request.raw_content=envelope(r['approved_prompt'],chat)
                 addon.requestheaders(f)
@@ -214,7 +337,7 @@ def test_integrated_api_proxy_flow(addon,monkeypatch):
                 f.response=SimpleNamespace(status_code=200,headers={'content-type':'text/event-stream'},stream=False)
                 addon.responseheaders(f);assert f.response.stream
                 addon.response(f)
-            a=await preflight(OP,NEW); assert a['action']=='ALLOW' and a['may_submit']
+            a=await preflight(c,OP,NEW); assert a['action']=='ALLOW' and a['may_submit']
             assert (await c.post('/ui-preflight',json={'prompt':OTHER_OP,'scope':NEW},headers=HEADERS)).status_code==429
             await submit(a)
             assert (await c.post('/ui-preflight',json={'bind_scope':FOLLOW,'root_grant':a['grant_id']},headers=HEADERS)).json()=={'bound':True}
@@ -224,10 +347,10 @@ def test_integrated_api_proxy_flow(addon,monkeypatch):
             original=b.analyze; op=mock_candidates(OTHER_OP,OTHER,'operation')
             attr={'subject':'솔바람장치','predicate':'ip_address','value':'192.0.2.99','evidence':IP,'polarity':'positive','certainty':'certain','is_hypothetical':False}
             b.analyze=extractor({OTHER_OP:op,other_mix:{'entities':op['entities']+[{'name':'솔바람장치','type':'device'}],'relations':op['relations'],'attributes':[attr]}})
-            m=await preflight(other_mix,FOLLOW);assert m['action']=='MASK' and m['approved_prompt']==OTHER_OP,m
+            m=await preflight(c,other_mix,FOLLOW);assert m['action']=='MASK' and m['approved_prompt']==OTHER_OP,m
             await submit(m,CHAT); b.analyze=original
-            blocked=await preflight(SCHED,FOLLOW); assert blocked['action']=='BLOCK' and not blocked['may_submit']
-            hold=await preflight('미확인 문장',FOLLOW);assert hold['action']=='HOLD' and not hold['may_submit']
+            blocked=await preflight(c,SCHED,FOLLOW); assert blocked['action']=='BLOCK' and not blocked['may_submit']
+            hold=await preflight(c,'미확인 문장',FOLLOW);assert hold['action']=='HOLD' and not hold['may_submit']
             assert len(b.journal.history(b.policy_hash))==2
             items=(await c.get('/integration/api')).json()['items']; assert len(items)==4
             byid={i['request_id']:i for i in items}

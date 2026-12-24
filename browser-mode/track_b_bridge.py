@@ -1,7 +1,7 @@
 """Track B-backed browser trial: explicit synthetic authority, no fixture verdicts.
 
-The controlled exercise records every possible external exposure before release.
-Graph history is a hypothetical upper bound, not authenticated delivery history.
+The browser records each release, then uses completed HTTP 2xx responses in the
+same conversation as history. Offline exercises can simulate possible exposures.
 Original submissions live in the separate, sealed audit store. Local Mode is independent.
 """
 import asyncio
@@ -26,6 +26,7 @@ from security_engine.synthetic_delivery.config import GraphPolicy
 from security_engine.synthetic_delivery.graph_review import review_hypothetical_exposures
 from security_engine.synthetic_delivery.ledger import PriorDelivery
 from pilot_contract import epoch, integration_enabled, hybrid_enabled
+from integration_dashboard import attach_network
 from source_redaction import candidate as source_redaction_candidate
 
 DEST = 'https://chatgpt.com'
@@ -79,7 +80,14 @@ class Review:
     source: str | None = None
 
 
+class UnverifiedHistory(ValueError):
+    pass
+
+
 class Journal:
+    _thread_rows = """FROM possible_exposures p JOIN decisions d ON d.id=p.id
+                      WHERE p.principal=? AND json_extract(d.details,'$.thread_id')=?"""
+
     def __init__(self, path, scope=SCOPE, cipher=None):
         self.scope, self.cipher = scope, cipher
         self.path = Path(path)
@@ -118,6 +126,9 @@ class Journal:
         with self.connect() as db:
             rows=db.execute('SELECT id,at,policy_hash,source,analysis FROM possible_exposures WHERE principal=? ORDER BY at,id LIMIT 101',
                             (self.scope.principal_id,)).fetchall()
+        return self._deliveries(rows, policy_hash, self.scope.session_id)
+
+    def _deliveries(self, rows, policy_hash, session_id):
         if len(rows)>100 or any(x[2]!=policy_hash for x in rows):
             raise ValueError('history_limit_or_policy_changed')
         result=[]
@@ -125,17 +136,52 @@ class Journal:
             if self.cipher:
                 raw = self.cipher.decrypt(raw)
             a=AnalysisResult.model_validate_json(raw)
-            if str(a.input.context.request_id)!=rid or a.input.context.organization_id!=self.scope.organization_id or a.input.context.principal_id!=self.scope.principal_id or a.input.context.session_id!=self.scope.session_id or a.input.context.destination_id!=DEST_ID:
+            if str(a.input.context.request_id)!=rid or a.input.context.organization_id!=self.scope.organization_id or a.input.context.principal_id!=self.scope.principal_id or a.input.context.session_id!=session_id or a.input.context.destination_id!=DEST_ID:
                 raise ValueError('history_scope_mismatch')
             result.append(PriorDelivery(rid, source, str(a.metadata.analysis_id), a, datetime.fromisoformat(at)))
         return result
+
+    def confirmed_history(self, policy_hash, thread, current):
+        with self.connect() as db:
+            rows = db.execute('SELECT p.id,p.at,p.policy_hash,p.source,p.analysis,d.action ' +
+                              self._thread_rows + ' ORDER BY p.rowid LIMIT 101',
+                              (self.scope.principal_id, thread)).fetchall()
+        if (len(rows)>100 or (current==thread and rows)
+                or (current!=thread and (not rows or rows[0][0]!=thread))):
+            raise UnverifiedHistory('history_unverified')
+        items = [dict(request_id=row[0], action=row[5], network=[]) for row in rows]
+        attach_network(self.path.parent, items, conversation_only=True)
+        confirmed = []
+        for row, item in zip(rows, items):
+            # A prepare request or response headers alone do not establish delivery.
+            terminal = [e for e in item['network'] if e.get('outcome') in
+                        ('UPSTREAM_RESPONDED','UPSTREAM_UNCONFIRMED','NOT_FORWARDED')]
+            if len(terminal)!=1:
+                raise UnverifiedHistory('delivery_pending')
+            event = terminal[0]
+            if event['outcome']=='NOT_FORWARDED':
+                continue
+            status = event.get('status')
+            if event['outcome']!='UPSTREAM_RESPONDED' or type(status) is not int:
+                raise UnverifiedHistory('delivery_pending')
+            if 200 <= status < 300:
+                confirmed.append(row[:5])
+        return self._deliveries(confirmed, policy_hash, thread), len(rows)
+
     def release(self, review, policy_hash):
         if review.approved is None or review.source is None: raise ValueError('missing_release_evidence')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row=db.execute('SELECT state FROM decisions WHERE id=?',(review.request_id,)).fetchone()
             if row!=('AWAITING_RELEASE',): raise ValueError('release_replay')
-            if db.execute('SELECT COUNT(*) FROM possible_exposures WHERE principal=?', (self.scope.principal_id,)).fetchone()[0]!=review.evidence.get('prior_possible_exposures'):
+            thread = review.evidence.get('thread_id')
+            if thread is not None:
+                if review.approved.input.context.session_id != thread:
+                    raise ValueError('history_scope_mismatch')
+                count = db.execute('SELECT COUNT(*) '+self._thread_rows, (self.scope.principal_id,thread))
+            else:
+                count = db.execute('SELECT COUNT(*) FROM possible_exposures WHERE principal=?', (self.scope.principal_id,))
+            if count.fetchone()[0]!=review.evidence.get('prior_possible_exposures'):
                 raise ValueError('history_changed')
             raw = review.approved.model_dump_json()
             if self.cipher:
@@ -156,11 +202,12 @@ class TrackBBridge:
             raise ValueError('not_external_synthetic_policy')
         self.policy_hash=digest(self.policy.model_dump_json())
         self.scope = SCOPE.model_copy(update={'principal_id': audit.device['principal_id']}) if audit else SCOPE
+        self.scoped_history = audit is not None
         self.journal=Journal(self.state/'integration.sqlite3', self.scope, audit.cipher if audit else None)
         self.graph=GraphPolicy(restricted_predicates=('operating_schedule',), synthetic_name_identity=True)
         self.semantic_client_factory=semantic_client_factory
         self.lock=asyncio.Lock()
-    async def evaluate(self,prompt,generation,*,request_id=None):
+    async def evaluate(self,prompt,generation,*,request_id=None,thread_id=None):
         rid=request_id or str(uuid4()); started=time.monotonic()
         scope = self.scope
         evidence={'engine':'Track B 1.7.8','policy':self.policy.policy_id,'policy_hash':self.policy_hash,
@@ -197,12 +244,21 @@ class TrackBBridge:
         try:
             async with self.lock, asyncio.timeout(180):
                 if not integration_enabled(self.state) or epoch(self.state)!=generation: raise ValueError('mode_changed')
-                history=self.journal.history(self.policy_hash)
+                if thread_id is not None:
+                    scope = self.scope.model_copy(update={'session_id':thread_id})
+                    evidence.update(thread_id=thread_id, history_basis='proxy_http_2xx')
+                    history, release_count = self.journal.confirmed_history(self.policy_hash,thread_id,rid)
+                    evidence['prior_confirmed_deliveries'] = len(history)
+                elif self.scoped_history:
+                    raise UnverifiedHistory('history_unverified')
+                else:
+                    history=self.journal.history(self.policy_hash)
+                    release_count=len(history)
                 for previous in history:
                     checked=classify(previous.analysis,self.policy)
                     if checked.recommended_grade!='O' or checked.review_required or len(checked.evidence)!=1 or checked.evidence[0].rule_id!=previous.source_id:
                         raise ValueError('history_public_proof_mismatch')
-                evidence['prior_possible_exposures']=len(history)
+                evidence['prior_possible_exposures']=release_count
                 original, classification=await extract(prompt)
                 evidence['model']=getattr(self,'model',None)
                 grade=classification.recommended_grade
@@ -308,6 +364,8 @@ class TrackBBridge:
                     if approved is None or approved.input.text!=(response.masked_prompt if response.action=='MASK' else prompt):
                         raise ValueError('approved_body_mismatch')
                     if not integration_enabled(self.state) or epoch(self.state)!=generation: raise ValueError('mode_changed')
+        except UnverifiedHistory as exc:
+            response=DecisionResponse(action='HOLD',reason_code=str(exc))
         except Exception as exc:
             response=DecisionResponse(action='HOLD',reason_code='integration_analysis_timeout' if isinstance(exc,TimeoutError) else 'integration_evidence_unavailable')
         evidence['processing_ms']=round((time.monotonic()-started)*1000)

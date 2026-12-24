@@ -3,22 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>N2SF | AI 보안 관제</title>
+  <title>N2SF</title>
   <link rel="stylesheet" href="/console.css">
   <script src="/console.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 28 31" aria-hidden="true"><path d="M14 2 26 7v7q0 9-12 15Q2 23 2 14V7Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m8 14 4 4 8-9" fill="none" stroke="#85dacf" stroke-width="2.6"/></svg>
-      N2SF
-    </div>
-    <div class="product">AI 보안 관제</div>
-    <span class="org">대구대학교 장학복지팀</span>
-    <div id="account" hidden><strong id="username"></strong><button id="logout">로그아웃</button></div>
-  </header>
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 32 28">
+      <path d="M1 27V1h7l16 18v8h-5L8 14v13Z" fill="currentColor"/>
+      <path d="M14 1h17v26h-4V17l-3-3V7h-5Z" fill="var(--mark)"/>
+    </symbol>
+  </svg>
   <main id="signin" hidden>
     <form id="login">
+      <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>N2SF</div>
       <h1>관리자 로그인</h1>
       <label for="user">아이디</label>
       <input id="user" name="username" autocomplete="username" required maxlength="64">
@@ -29,49 +27,59 @@
     </form>
   </main>
   <div class="shell" id="shell" hidden>
-    <nav aria-label="관제 메뉴">
-      <button data-view="overview" aria-current="page">
-        <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>전체 현황
-      </button>
-      <button data-view="requests">
-        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>요청 기록
-      </button>
-      <button data-view="grades">
-        <svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>보안등급 분류
-      </button>
-      <button data-view="graph">
-        <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg>정보결합 위험 탐색
-      </button>
-      <button data-view="events">
-        <svg viewBox="0 0 24 24"><path d="M12 2 22 7v6q0 5-10 9Q2 18 2 13V7ZM12 8v5m0 3v.2"/></svg>보안 이벤트
-      </button>
-    </nav>
+    <aside>
+      <div class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>N2SF</div>
+      <nav aria-label="관제 메뉴">
+        <button data-view="overview" aria-current="page">
+          <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>전체 현황
+        </button>
+        <button data-view="graph">
+          <svg viewBox="0 0 24 24"><path d="M2 9h6v6H2zM16 2h6v6h-6zM16 16h6v6h-6zM8 12h4m4-7h-4v14h4"/></svg>정보결합 위험 탐색
+        </button>
+        <button data-view="events">
+          <svg viewBox="0 0 24 24"><path d="M12 2 22 7v6q0 5-10 9Q2 18 2 13V7ZM12 8v5m0 3v.2"/></svg>보안 이벤트
+        </button>
+      </nav>
+    </aside>
     <main class="content">
-      <div class="headline">
+      <header class="headline">
         <h1 id="title">전체 현황</h1>
         <div class="clock"><span id="online">연결 중</span><time id="clock"></time></div>
-      </div>
+        <div id="account" hidden>
+          <strong id="username"></strong>
+          <button id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4v16h7m5-13 5 5-5 5M9 12h12"/></svg>로그아웃</button>
+        </div>
+      </header>
       <div id="warning" role="alert" hidden></div>
       <div id="alert" role="alert" hidden></div>
       <div id="pause" role="status" hidden></div>
-      <div id="metrics" aria-label="판정별 건수">
-        <button data-action="" aria-pressed="true">전체 요청<strong>0</strong></button>
-        <button data-action="ALLOW">허용<strong>0</strong></button>
-        <button data-action="MASK">마스킹<strong>0</strong></button>
-        <button data-action="BLOCK">차단<strong>0</strong></button>
-        <button data-action="HOLD">보류<strong>0</strong></button>
+      <div id="metrics" role="group" aria-label="판정별 건수">
+        <button data-action="" aria-pressed="true"><span>전체 요청</span><strong>0</strong></button>
+        <button data-action="ALLOW" aria-pressed="false"><span>허용</span><strong>0</strong></button>
+        <button data-action="MASK" aria-pressed="false"><span>마스킹</span><strong>0</strong></button>
+        <button data-action="BLOCK" aria-pressed="false"><span>차단</span><strong>0</strong></button>
+        <button data-action="HOLD" aria-pressed="false"><span>보류</span><strong>0</strong></button>
       </div>
+      <section class="panel" id="activity" aria-labelledby="activityTitle" hidden>
+        <div class="panel-head">
+          <h2 id="activityTitle">시간대별 요청</h2><span id="period"></span>
+          <div class="legend"><span>차단 외</span><span>차단</span></div>
+        </div>
+        <div id="plot"></div>
+      </section>
       <section class="panel list">
-        <div class="panel-head"><h2 id="listTitle">최근 요청</h2><span id="count"></span></div>
+        <div class="panel-head"><h2 id="listTitle">요청 목록</h2><span id="count"></span></div>
         <form id="filters" role="search">
-          <input id="q" type="search" placeholder="배정자, PC, 요청 ID, 사유 코드" aria-label="배정자, PC, 요청 ID, 사유 코드" maxlength="128">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+            <input id="q" type="search" placeholder="배정자, 부서, PC, 요청 ID, 사유 코드" aria-label="배정자, 부서, PC, 요청 ID, 사유 코드" maxlength="128">
+          </label>
           <input id="day" type="date" aria-label="요청 날짜">
           <select id="grade" aria-label="원문 보안등급">
-            <option value="">모든 등급</option><option>C</option><option>S</option><option>O</option><option value="UNKNOWN">미확정</option>
+            <option value="">원문 등급 전체</option><option>C</option><option>S</option><option>O</option><option value="UNKNOWN">미확정</option>
           </select>
-          <label><input id="files" type="checkbox"> 첨부 포함</label>
+          <label class="files"><input id="files" type="checkbox"> 첨부 포함</label>
           <button class="primary" type="submit">조회</button>
-          <button type="reset">초기화</button>
         </form>
         <div class="table-wrap">
           <table>
@@ -79,7 +87,7 @@
             <tbody id="rows"></tbody>
           </table>
         </div>
-        <div id="empty" hidden>조회 조건에 맞는 기록이 없습니다.</div>
+        <div id="empty" hidden>요청 기록이 없습니다.</div>
         <div id="pages" hidden><button id="previous">이전</button><span id="page"></span><button id="next">다음</button></div>
       </section>
       <section id="detail" class="panel" hidden aria-label="요청 상세">

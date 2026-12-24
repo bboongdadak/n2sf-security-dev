@@ -81,7 +81,10 @@ async function scenario(action,{changeDraft=false,noButton=false,apiError=false,
  const cancels=calls.filter(m=>m.command==='guard-cancel');
  if(changeDraft||noButton){assert.equal(clicks,0);assert.equal(cancels.length,1);assert.equal(cancels[0].grant_id,grant);}
  else if(apiError||action==='BLOCK'||action==='HOLD'){assert.equal(clicks,0);assert.equal(cancels.length,0);}
- else {assert.equal(clicks,1);assert.deepEqual(submitted,[approved]);assert.equal(cancels.length,0);}
+  else {
+    assert.equal(clicks,1);assert.deepEqual(submitted,[approved]);assert.equal(cancels.length,0);
+    assert.equal(body.children[0].isConnected,false,'a click is not a delivery receipt');
+  }
 }
 (async()=>{
  await scenario('ALLOW');await scenario('MASK');await scenario('BLOCK');await scenario('HOLD');

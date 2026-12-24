@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -17,6 +18,36 @@ from session_guard import active_lease
 from web_routes import MODERN_PROMPT_PATH, PROMPT_PATH
 from pilot_contract import (enabled as pilot_enabled, PREPARE as PILOT_PREPARE, RELEASE_DETAILS,
     SENTINEL_PREPARE, session_control_enabled, validate_session_control, integration_enabled, mock_enabled, epoch)
+
+
+_WARNING = Path(__file__).with_name('blocked.html').read_text(encoding='utf-8')
+
+
+def _document_navigation(req):
+    if req.method not in ('GET', 'POST'):
+        return False
+    mode = req.headers.get('sec-fetch-mode')
+    dest = req.headers.get('sec-fetch-dest')
+    if mode is not None or dest is not None:
+        return mode == 'navigate' and dest == 'document'
+    return any(part.split(';', 1)[0].strip().lower() == 'text/html'
+               for part in req.headers.get('accept', '').split(','))
+
+
+def _warning_response(status, action, reason):
+    # Never interpolate request URLs, credentials, upstream errors or prompt text.
+    code = reason if re.fullmatch(r'[A-Za-z0-9_.-]{1,80}', reason) else 'request_denied'
+    nonce = secrets.token_urlsafe(24)
+    page = (_WARNING.replace('{{code}}', code).replace('{{nonce}}', nonce)
+            .replace('{{action}}', 'BLOCK' if action == 'BLOCK' else 'HOLD'))
+    return http.Response.make(status, page.encode('utf-8'), {
+        'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': (
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; "
+            f"script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'"
+        ),
+    })
 
 
 # Redaction labels for optional diagnostics only. These never authorize a request.
@@ -143,6 +174,35 @@ def json_transfer(req):
             req.headers.get('content-type', '').partition(';')[0].strip().lower() == 'application/json')
 
 
+def _single_chat_update(req):
+    prefix = PROMPT_PATH + '/'
+    headers = req.headers
+    return (req.method == 'PATCH' and req.path.startswith(prefix)
+            and web_routes.modern_uuid(req.path[len(prefix):])
+            and headers.get('origin') == 'https://chatgpt.com'
+            and headers.get('sec-fetch-site') == 'same-origin'
+            and headers.get('sec-fetch-mode') in ('cors', 'same-origin')
+            and headers.get('sec-fetch-dest') == 'empty'
+            and not any(name in headers for name in web_routes._OVERRIDE)
+            and json_transfer(req))
+
+
+def _watch_stream_end(event):
+    # A browser can close the connection after consuming the last complete SSE event.
+    tail = b'\n\n'
+    def observe(chunk):
+        nonlocal tail
+        if chunk and not event.get('stream_complete'):
+            data = tail + chunk
+            if re.search(rb'\r?\n\r?\ndata: ?\[DONE\]\r?\n\r?\n', data):
+                event['stream_complete'] = True
+                tail = b''
+            else:
+                tail = data[-20:]
+        return chunk
+    return observe
+
+
 class BrowserProxy:
     def __init__(self):
         self.state = Path(os.environ['N2SF_BROWSER_STATE'])
@@ -150,7 +210,6 @@ class BrowserProxy:
         self.url = f"http://127.0.0.1:{CONFIG['decision_port']}/decisions"
         self.timeout = 240
         self.protected = os.environ.get('N2SF_SESSION_PROTECTED') == '1'
-        self.channels = {}
         self.route_logging = os.environ.get('N2SF_ROUTE_DIAGNOSTICS') == '1'
         if self.route_logging:
             self.write_route({'outcome':'STARTED'})
@@ -183,20 +242,22 @@ class BrowserProxy:
             if not channel or channel != active_lease(self.state):
                 self.stop(flow, 'protection_required')
                 return
-            self.channels[flow.client_conn.id] = channel
+            # The connection outlives a script reload. Only a verified CONNECT can bind it.
+            flow.client_conn._n2sf_channel = channel
 
     def client_disconnected(self, client):
-        self.channels.pop(client.id, None)
+        if hasattr(client, '_n2sf_channel'):
+            del client._n2sf_channel
 
-    def permitted(self, flow):
-        if not self.protected:
-            return True
-        channel = self.channels.get(flow.client_conn.id)
+    def channel_valid(self, client):
+        channel = getattr(client, '_n2sf_channel', None)
         return bool(channel and channel == active_lease(self.state))
 
+    def permitted(self, flow):
+        return not self.protected or self.channel_valid(flow.client_conn)
+
     def server_connect(self, data):
-        if self.protected and (not self.channels.get(data.client.id)
-                               or self.channels.get(data.client.id) != active_lease(self.state)):
+        if self.protected and not self.channel_valid(data.client):
             data.server.error = 'n2sf_protection_required'
         elif data.server.address not in {(host,443) for host in HOSTS}:
             data.server.error = 'n2sf_destination_denied'
@@ -228,6 +289,7 @@ class BrowserProxy:
         req = flow.request
         reason = 'pilot_request_unverified'
         detail = None
+        release_action = None
         generation=epoch(self.state)
         integrated=integration_enabled(self.state)
         try:
@@ -237,13 +299,10 @@ class BrowserProxy:
                 raise ValueError('body_size')
             headers = {'Content-Type':'application/json','X-N2SF-Proxy-Token':self.token,'X-N2SF-Pilot-Phase':phase}
             if self.protected:
-                headers['X-N2SF-Channel'] = self.channels[flow.client_conn.id]
+                headers['X-N2SF-Channel'] = flow.client_conn._n2sf_channel
             async with httpx.AsyncClient(timeout=8, trust_env=False, follow_redirects=False) as client:
                 result = await client.post(self.url.rsplit('/',1)[0]+'/ui-release', content=req.raw_content,
                     headers=headers)
-            if not self.permitted(flow):
-                self.stop(flow, 'protection_lost', 403, rid)
-                return
             payload=result.json()
             candidate = payload.get('reason_code')
             if candidate in ('pilot_no_grant','pilot_request_unverified'):
@@ -251,14 +310,22 @@ class BrowserProxy:
                 if isinstance(payload.get('detail_code'), str) and payload['detail_code'] in RELEASE_DETAILS:
                     detail = payload['detail_code']
             allowed = ('pilot_prepare_authorized',) if phase == 'prepare' else ('pilot_allow_authorized','pilot_mask_authorized')
-            if result.status_code != 200 or candidate not in allowed or generation is None or epoch(self.state)!=generation or integrated!=integration_enabled(self.state):
+            if result.status_code != 200 or candidate not in allowed:
                 raise ValueError('not_authorized')
+            action = 'MASK' if candidate == 'pilot_mask_authorized' else 'ALLOW'
             if phase=='conversation' and integrated:
                 from uuid import UUID
                 linked=payload.get('request_id')
                 if not isinstance(linked,str) or str(UUID(linked))!=linked: raise ValueError('decision_id_missing')
                 rid=linked
-            action = 'MASK' if candidate == 'pilot_mask_authorized' else 'ALLOW'
+                release_action = action
+            # The engine has consumed the grant, but the proxy must still be authorized.
+            if not self.permitted(flow):
+                self.stop(flow, 'protection_lost', 403, rid, stage=phase, release_action=release_action)
+                return
+            if generation is None or epoch(self.state)!=generation or integrated!=integration_enabled(self.state):
+                reason = 'integration_mode_changed'
+                raise ValueError('not_authorized')
             event = {'request_id':rid,'destination':req.host,'action':action,'reason_code':candidate,'stage':phase}
             if not self.record(**event,outcome='RELEASE_AUTHORIZED'):
                 reason = 'audit_unavailable'
@@ -268,11 +335,13 @@ class BrowserProxy:
         except httpx.RequestError:
             self.stop(flow,'release_service_unavailable',503,rid)
         except Exception:
-            self.schema_diagnostic(req,phase,reason)
-            self.stop(flow,reason,403,rid,detail=detail)
+            self.schema_diagnostic(req,phase,detail or reason)
+            self.stop(flow,reason,403,rid,detail=detail,stage=phase,release_action=release_action)
 
     def schema_diagnostic(self, req, phase, reason):
-        if not (self.state / 'route-diagnostics.enabled').is_file():
+        shape_failure = phase in ('prepare', 'conversation') and reason in (
+            'pilot_prepare_shape', 'unsupported_modern_shape')
+        if not (self.route_logging and shape_failure) and not (self.state / 'route-diagnostics.enabled').is_file():
             return
         try:
             from provider import unique, no_constant
@@ -311,7 +380,7 @@ class BrowserProxy:
                         entry['identifier_shapes']['message_id'] = id_shape(first.get('id', missing))
                 except (ValueError, UnicodeError, RecursionError):
                     entry['schema'] = 'invalid_json'
-            fd = os.open(self.state / 'conversation-schema.jsonl', os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            fd = os.open(self.state / 'conversation-schema.jsonl', os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
             with os.fdopen(fd, 'a', encoding='utf-8') as out:
                 out.write(json.dumps(entry) + '\n')
         except Exception:
@@ -332,6 +401,8 @@ class BrowserProxy:
             self.stop(flow, 'destination_denied', 403)
             return
         result = web_routes.prefilter(req.method, req.path, req.headers)
+        if result.kind == 'deny' and _single_chat_update(req):
+            result = web_routes.FilterResult('chat_update')
         if self.route_logging or (self.state/'route-diagnostics.enabled').is_file():
             flow.metadata['n2sf_route_details'] = route_details(req.method, req.path, result)
         length = req.headers.get('content-length')
@@ -360,7 +431,7 @@ class BrowserProxy:
             return False
         return True
 
-    def stop(self, flow, reason, status=403, rid=None, action='HOLD', *, detail=None, stage=None):
+    def stop(self, flow, reason, status=403, rid=None, action='HOLD', *, detail=None, stage=None, release_action=None):
         req = flow.request
         control = auth_routes.category(req.path.partition('?')[0])
         if control and control.startswith('login_'):
@@ -370,15 +441,20 @@ class BrowserProxy:
         elif control == 'cookie_consent':
             stage = stage or 'consent'
         rid = rid or uuid4().hex
-        flow.response = http.Response.make(status, json.dumps({'request_id':rid,'action':action,'reason_code':reason}), {'Content-Type':'application/json','Cache-Control':'no-store'})
+        if _document_navigation(req):
+            flow.response = _warning_response(status, action, reason)
+        else:
+            flow.response = http.Response.make(status, json.dumps({'request_id':rid,'action':action,'reason_code':reason}), {'Content-Type':'application/json','Cache-Control':'no-store'})
         self.finish_route(flow, 'NOT_FORWARDED', status, reason)
         # Keep local denials distinct from HTTP responses received upstream.
         if stage is None:
             stage = 'read' if req.method in ('GET', 'HEAD') else {
                 PILOT_PREPARE:'prepare', MODERN_PROMPT_PATH:'conversation', PROMPT_PATH:'conversation',
                 SENTINEL_PREPARE:'session'}.get(req.path.partition('?')[0], 'other')
-        self.record(request_id=rid, action=action, reason_code=reason, outcome='NOT_FORWARDED',
-                    stage=stage, local_status=status, detail_code=detail)
+        # Keep the linked decision in the audit log and the enforced HOLD in the browser response.
+        self.record(request_id=rid, action=release_action or action, reason_code=reason, outcome='NOT_FORWARDED',
+                    stage=stage, local_status=status, detail_code=detail,
+                    **({'destination':req.host} if release_action else {}))
 
     async def evaluate(self, request):
         async with asyncio.timeout(self.timeout):
@@ -418,6 +494,13 @@ class BrowserProxy:
         if kind == 'read':
             if req.method not in ('GET', 'HEAD') or req.raw_content != b'':
                 self.stop(flow, 'unexpected_read_body')
+            return
+        if kind == 'chat_update':
+            # Only a single visibility change. No titles, extra data or bulk operations.
+            body = req.raw_content
+            if (not _single_chat_update(req) or not isinstance(body, bytes) or len(body) > 128
+                    or not re.fullmatch(rb'[ \t\r\n]*\{[ \t\r\n]*"is_visible"[ \t\r\n]*:[ \t\r\n]*false[ \t\r\n]*\}[ \t\r\n]*', body)):
+                self.stop(flow, 'chat_update_unverified')
             return
 
         if json_transfer(req):
@@ -485,8 +568,12 @@ class BrowserProxy:
         if event:
             # Header receipt is not a completed SSE reply. Preserve both facts.
             self.record(**event, outcome='UPSTREAM_HEADERS', status=flow.response.status_code)
-        if flow.response.headers.get('content-type','').lower().startswith('text/event-stream'):
+        headers = flow.response.headers
+        if headers.get('content-type','').partition(';')[0].strip().lower() == 'text/event-stream':
             flow.response.stream = True
+            if (event and event.get('stage') == 'conversation' and flow.response.status_code == 200
+                    and headers.get('content-encoding','identity').lower() == 'identity'):
+                flow.response.stream = _watch_stream_end(event)
 
     def response(self, flow):
         self.finish_route(flow, 'UPSTREAM_RESPONDED', flow.response.status_code)
@@ -495,6 +582,11 @@ class BrowserProxy:
             self.record(**event, outcome='UPSTREAM_RESPONDED', status=flow.response.status_code)
 
     def error(self, flow):
+        event = flow.metadata.get('n2sf_browser_event')
+        if event and event.get('stream_complete') and flow.response is not None:
+            event['transport_interrupted'] = True
+            self.response(flow)
+            return
         self.finish_route(flow, 'UPSTREAM_UNCONFIRMED')
         event = flow.metadata.pop('n2sf_browser_event', None)
         if event:

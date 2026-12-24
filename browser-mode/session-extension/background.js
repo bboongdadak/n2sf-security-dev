@@ -40,6 +40,10 @@ async function activeChatReady() {
   }catch{return 'missing';}
 }
 const changeMode = monitorSession(verifyRoute, setProtection);
+function protectionStatus() {
+  const pauseSeconds = maintenanceActive() ? Math.ceil((pauseUntil - Date.now()) / 1000) : 0;
+  return {active:protectionActive(), pauseSeconds};
+}
 chrome.runtime.onMessage.addListener((message,sender,reply) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html')) return false;
   if (message?.command === 'admin-change') {
@@ -47,17 +51,16 @@ chrome.runtime.onMessage.addListener((message,sender,reply) => {
     if (!['enable','disable'].includes(action) || typeof password !== 'string' ||
         !password || Array.from(password).length > 256) return false;
     if (action === 'enable' ? !maintenanceActive() : !protectionActive()) {
-      reply({result:'state_changed'});
+      reply({result:'state_changed', ...protectionStatus()});
       return false;
     }
-    changeMode(action, password).then(result => reply({result}));
+    changeMode(action, password).then(result => reply({result, ...protectionStatus()}));
     return true;
   }
   if (message?.command !== 'status') return false;
   (async () => {
     const chatGuard = protectionActive() ? await activeChatReady() : null;
-    const remaining = maintenanceActive() ? Math.ceil((pauseUntil - Date.now()) / 1000) : 0;
-    reply({active:protectionActive(), pauseSeconds:remaining, chatGuard});
+    reply({...protectionStatus(), chatGuard});
   })();
   return true;
 });

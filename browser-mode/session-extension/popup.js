@@ -2,15 +2,15 @@ const byId = id => document.getElementById(id);
 const state = byId('state'), detail = byId('detail'), timer = byId('time');
 const password = byId('password'), toggle = byId('toggle');
 const feedback = byId('feedback');
-let mode = 'blocked', busy = false, checking = false;
+let mode = 'blocked', busy = false, checking = null;
 const errors = {
-  wrong_password:'관리자 비밀번호가 일치하지 않습니다.',
-  setup_required:'관리자 비밀번호가 등록되지 않았습니다.',
+  wrong_password:'확장 프로그램 전용 비밀번호가 일치하지 않습니다.',
+  setup_required:'확장 프로그램 전용 비밀번호를 먼저 등록하세요.',
   rate_limited:'입력 횟수를 초과했습니다. 60초 후 다시 시도하세요.',
   state_changed:'상태가 바뀌었습니다. 현재 상태를 확인하세요.',
-  admin_unavailable:'관리자 비밀번호 설정 파일을 확인하세요.',
+  admin_unavailable:'확장 프로그램 비밀번호 설정을 확인할 수 없습니다.',
   busy:'다른 전환 요청을 처리하고 있습니다.',
-  link_lost:'전환 결과를 확인하지 못했습니다. 보호 상태를 다시 확인하세요.'
+  link_lost:'전환을 확인할 수 없습니다. 보호 연결을 확인하세요.'
 };
 function buttons() {
   password.disabled = busy || mode === 'blocked';
@@ -22,7 +22,7 @@ function render(status) {
   const next = paused ? 'off' : status?.active === true ? 'on' : 'blocked';
   if (mode !== next) {
     password.value = '';
-    feedback.textContent = '';
+    if (feedback.dataset.error !== 'true') feedback.textContent = '';
   }
   mode = document.body.dataset.mode = next;
   byId('manager').hidden = mode === 'blocked';
@@ -38,36 +38,40 @@ function render(status) {
 }
 async function statusCheck() {
   if (checking || busy) return;
-  checking = true;
-  buttons();
+  const poll = checking = Symbol();
   try {
     const status = await chrome.runtime.sendMessage({command:'status'});
-    if (!busy) render(status);
+    if (checking === poll) render(status);
   } catch {
-    if (!busy) render(null);
+    if (checking === poll) render(null);
   } finally {
-    checking = false;
-    buttons();
+    if (checking === poll) checking = null;
   }
 }
 byId('manager').onsubmit = async event => {
   event.preventDefault();
   if (busy || mode === 'blocked' || !password.value) return;
   busy = true;
+  // Ignore an earlier poll even if it finishes after the administrator command.
+  checking = null;
   buttons();
+  feedback.dataset.error = 'false';
   feedback.textContent = '관리자 권한을 확인하고 있습니다.';
   const action = mode === 'off' ? 'enable' : 'disable';
   let result = 'link_lost';
   try {
     const response = chrome.runtime.sendMessage({command:'admin-change', action, password:password.value});
     password.value = '';
-    result = (await response)?.result;
+    const status = await response;
+    result = status?.result;
+    render(typeof status?.active === 'boolean' ? status : await chrome.runtime.sendMessage({command:'status'}));
   } catch {
     result = 'link_lost';
+    render(null);
   } finally {
     password.value = '';
     busy = false;
-    await statusCheck();
+    buttons();
   }
   const changed = result === 'ok' && mode === (action === 'enable' ? 'on' : 'off');
   feedback.dataset.error = String(!changed);

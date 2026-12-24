@@ -28,6 +28,47 @@ def dispatch(addon, method, path, body=b'', **headers):
     return f
 
 
+def assert_held(f):
+    headers = f.request.headers
+    if (f.request.method != 'HEAD' and headers.get('sec-fetch-mode') == 'navigate'
+            and headers.get('sec-fetch-dest') == 'document'):
+        assert f.response.headers['Content-Type'] == 'text/html; charset=utf-8'
+        assert b'data-action="HOLD"' in f.response.content
+    else:
+        assert f.response.headers['Content-Type'] == 'application/json'
+        assert json.loads(f.response.content)['action'] == 'HOLD'
+
+
+def test_single_chat_visibility_update_is_not_a_prompt(addon):
+    chat=str(uuid4())
+    path='/backend-api/conversation/'+chat
+    f=dispatch(addon,'PATCH',path,b'{"is_visible": false}',
+               **{'content-type':'application/json; charset=utf-8', 'origin':'https://chatgpt.com'})
+    assert f.response is None and not (addon.state/'proxy-events.jsonl').exists()
+    f.response=SimpleNamespace(status_code=200)
+    addon.response(f)
+    log=(addon.state/'route-diagnostics.jsonl').read_text()
+    assert json.loads(log)['policy']=='chat_update' and chat not in log
+
+
+@pytest.mark.parametrize('suffix,body,changes',[
+    ('', b'{"is_visible":true}', {}),
+    ('', b'{"is_visible":0}', {}),
+    ('', b'{"is_visible":false,"title":"private"}', {}),
+    ('', b'{"is_visible":false,"is_visible":false}', {}),
+    ('', b'{}', {}),
+    ('?prompt=private', b'{"is_visible":false}', {}),
+    ('/messages', b'{"is_visible":false}', {}),
+    ('', b'{"is_visible":false}', {'origin':'https://example.org'}),
+    ('', b'{"is_visible":false}', {'sec-fetch-site':'cross-site'}),
+    ('', b'{"is_visible":false}', {'x-http-method-override':'DELETE'}),
+])
+def test_chat_update_rejects_other_writes(addon,suffix,body,changes):
+    headers={'origin':'https://chatgpt.com','content-type':'application/json',**changes}
+    path='/backend-api/conversation/'+str(uuid4())+suffix
+    assert_held(dispatch(addon,'PATCH',path,body,**headers))
+
+
 @pytest.mark.parametrize('method', ['GET', 'HEAD'])
 @pytest.mark.parametrize('path,dest', [
     ('/ui/bundle.abc.js?v=abcd', 'script'), ('/theme/day.css', 'style'),
@@ -174,7 +215,7 @@ def test_menu_reference_and_collections_are_reads(addon, method, ref):
 def test_menu_reference_does_not_authorize_user_data(addon, method, path, body, headers):
     f = dispatch(addon, method, path, body, **headers)
     assert f.response.status_code == 403
-    assert json.loads(f.response.content)['action'] == 'HOLD'
+    assert_held(f)
 
 
 THREAD = '/backend-api/panels/threads/thread_1f28ce/messages'
@@ -215,7 +256,8 @@ def test_thread_message_list_reads_do_not_request_release(addon, method, limit):
 ])
 def test_thread_message_list_rejects_writes_and_non_paging_queries(addon, method, path, body, headers):
     f = dispatch(addon, method, path, body, **headers)
-    assert f.response.status_code == 403 and json.loads(f.response.content)['action'] == 'HOLD'
+    assert f.response.status_code == 403
+    assert_held(f)
 
 
 def test_extended_list_options_require_api_fetch_with_empty_body(addon):
@@ -229,7 +271,7 @@ def test_extended_list_options_require_api_fetch_with_empty_body(addon):
         ('POST', path, b'{}', {'content-type': 'application/json'}),
     ]:
         f = dispatch(addon, method, target, content, **headers)
-        assert json.loads(f.response.content)['action'] == 'HOLD'
+        assert_held(f)
 
 
 def test_unknown_option_diagnostics_hide_names_and_values(addon):
@@ -629,7 +671,7 @@ def test_login_passes_unchanged_without_analysis(addon, method, path, body, head
 def test_login_never_passes_unverified_data(addon, method, path, body, headers):
     f = dispatch(addon, method, path, body, **headers)
     assert f.response.status_code in (403,413)
-    assert json.loads(f.response.content)['action'] == 'HOLD'
+    assert_held(f)
 
 
 @pytest.mark.parametrize('path', [
@@ -644,8 +686,8 @@ def test_login_never_passes_unverified_data(addon, method, path, body, headers):
 def test_social_login_rejects_unverified_options(addon, path):
     f = dispatch(addon, 'GET', path, **GOOGLE_CLICK)
     assert f.response.status_code == 403
-    decision = json.loads(f.response.content)
-    assert (decision['action'], decision['reason_code']) == ('HOLD', 'login_social_unverified')
+    assert_held(f)
+    assert b'<code id="code">login_social_unverified</code>' in f.response.content
     assert json.loads((addon.state / 'proxy-events.jsonl').read_text())['stage'] == 'auth'
 
 
@@ -655,13 +697,42 @@ def test_social_login_distinguishes_redirect_and_local_refusal(addon):
     f.response = SimpleNamespace(status_code=302)
     addon.response(f)
     unknown = dispatch(addon, 'GET', '/auth/unknown?prompt=private', **GOOGLE_CLICK)
-    assert json.loads(unknown.response.content)['reason_code'] == 'login_route_unrecognized'
+    assert b'<code id="code">login_route_unrecognized</code>' in unknown.response.content
     log = (addon.state / 'route-diagnostics.jsonl').read_text()
     rows = [json.loads(line) for line in log.splitlines()]
     assert [(r['category'], r['outcome'], r['status']) for r in rows] == [
         ('login_social', 'UPSTREAM_RESPONDED', 302), ('login_unknown', 'NOT_FORWARDED', 403)]
     audit = (addon.state / 'proxy-events.jsonl').read_text()
     assert all(x not in log + audit for x in ('private', '12345678-', '87654321-', 'callback_path', 'google-oauth2'))
+
+
+@pytest.mark.parametrize('method', ['GET','POST'])
+def test_denied_document_uses_local_modal_without_echoing_input(addon, method):
+    headers = {**DOCUMENT, 'cookie':'private-cookie', 'content-type':'application/x-www-form-urlencoded'}
+    f = dispatch(addon, method, '/auth/unknown?state=private-state',
+                 b'password=private-form' if method == 'POST' else b'', **headers)
+    assert f.response.status_code == 403
+    assert_held(f)
+    page = f.response.content.decode()
+    assert 'role="alertdialog"' in page and 'showModal()' in page
+    assert '보안팀에 문의하세요' in page and '에러 코드' in page
+    assert 'private-' not in page and '/auth/unknown' not in page and '{{' not in page
+    assert f.response.headers['Cache-Control'] == 'no-store'
+    assert f.response.headers['Referrer-Policy'] == 'no-referrer'
+    nonce = page.split('<script nonce="')[1].split('"')[0]
+    assert f"script-src 'nonce-{nonce}'" in f.response.headers['Content-Security-Policy']
+    assert 'private-' not in (addon.state/'proxy-events.jsonl').read_text()
+
+
+def test_warning_fallback_never_overrides_fetch_or_injects_error_text(addon):
+    f = flow()
+    f.request.headers = {'accept':'text/html,application/xhtml+xml'}
+    addon.stop(f, '<img src=x>', 503, action='BLOCK')
+    assert f.response.status_code == 503 and b'data-action="BLOCK"' in f.response.content
+    assert b'<img' not in f.response.content and b'request_denied' in f.response.content
+    api = dispatch(addon, 'GET', '/auth/unknown', accept='text/html')
+    assert_held(api)
+    assert json.loads(api.response.content)['reason_code'] == 'login_route_unrecognized'
 
 
 def test_google_button_then_login_form_without_analysis(addon):

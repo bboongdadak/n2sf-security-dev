@@ -87,7 +87,9 @@ class ProtectionGateway:
                 current = self.guard.heartbeat(status)
                 result = {}
                 if 'admin' in packet:
+                    operation = packet['admin']['action']
                     result['admin_result'] = await self.change_mode(packet.pop('admin'), writer, current)
+                    self.guard.record_change(operation, result['admin_result'])
                 current = self.guard.refresh()
                 result['active'] = bool(current)
                 if current:

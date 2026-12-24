@@ -48,6 +48,14 @@ def install_ui_preflight(app, token):
                 if generation is not None:
                     pilot=app.state.live_pilot
                     kwargs = {'request_id':rid} if audit else {}
+                    if getattr(pilot.bridge, 'scoped_history', False):
+                        client, chat = pilot.scope_for(scope, required=True)
+                        # The engine binds the history to its own first grant, never a browser-supplied ID.
+                        root = rid if chat is None else pilot.chats[client]['root_request_id']
+                        if not root:
+                            result = hold('history_unverified')
+                            return
+                        kwargs['thread_id'] = root
                     review=await pilot.bridge.evaluate(prompt,generation,**kwargs)
                     if guard and guard.refresh() != jobs[job]['channel']:
                         pilot.bridge.abandon(review)
@@ -56,6 +64,9 @@ def install_ui_preflight(app, token):
                     result=pilot.issue_review(review,scope)
                     if items and result.get('may_submit'):
                         result['attachment_text'] = True
+                    return
+                if not hasattr(app.state, 'browser_analysis'):
+                    result = hold('integration_mode_changed')
                     return
                 decision = await app.state.browser_analysis.decide(DecisionRequest(
                     request_id=rid or job, destination='https://chatgpt.com', prompt=prompt))

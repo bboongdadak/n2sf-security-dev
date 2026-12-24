@@ -12,6 +12,26 @@ spec=importlib.util.spec_from_file_location('n2sf_cli',ROOT/'n2sf.py')
 cli=importlib.util.module_from_spec(spec);spec.loader.exec_module(cli)
 
 
+def test_admin_log_shows_only_verified_operations(tmp_path, monkeypatch, capsys):
+    from session_guard import SessionGuard
+    monkeypatch.setattr(cli, 'STATE', tmp_path)
+    assert cli.main(['browser-log','--admin']) == 0
+    assert '전환 요청이 없습니다' in capsys.readouterr().out
+    guard = SessionGuard(tmp_path, lambda:None)
+    try:
+        for _ in range(31):
+            guard.record_change('disable', 'wrong_password')
+        guard.record_change('disable', 'ok')
+        guard.record_change('enable', 'ok')
+        assert guard.db.execute('SELECT COUNT(*) FROM admin_changes').fetchone()[0] == 30
+    finally:
+        guard.close()
+    assert cli.main(['browser-log','--admin']) == 0
+    output = capsys.readouterr().out
+    assert '3분 중지 | 확장 전용 비밀번호 불일치' in output
+    assert '3분 중지 | 성공' in output and '다시 시작 | 성공' in output
+
+
 def test_help(capsys):
     with pytest.raises(SystemExit) as e: cli.main(['--help'])
     assert e.value.code==0

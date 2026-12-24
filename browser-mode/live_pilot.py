@@ -213,27 +213,30 @@ class Pilot:
                 message_key=hashlib.sha256(data['messages'][0]['id'].lower().encode('ascii')).digest()
                 if message_key in self.used_messages or len(self.used_messages)>=1024:
                     raise ValueError('pilot_message_replay')
-            if followups and g['client'] is not None:
-                # The browser must bind a canonical URL after this fresh
-                # synthetic grant. UI route continuity is not proof of upstream
-                # chat identity or delivery. Never adopt an unrelated chat ID
-                # from the prompt request alone.
-                if chat is not None:
-                    client, verified_chat = self.scope_for({'client':g['client'],'chat_id':chat})
-                    if verified_chat != chat:
-                        raise ValueError('pilot_chat_scope_unverified')
-                    self.chats[client]['released'] = self.clock()
-                else:
-                    self.chats[g['client']] = {'chat':None,'released':self.clock(),'root_grant':g['trace_id']}
-                if len(self.chats) > 16:
-                    oldest = min(self.chats,key=lambda key:self.chats[key]['released'])
-                    del self.chats[oldest]
+            scoped = followups and g['client'] is not None
+            if scoped and chat is not None:
+                client, verified_chat = self.scope_for({'client':g['client'],'chat_id':chat})
+                if verified_chat != chat:
+                    raise ValueError('pilot_chat_scope_unverified')
             if g.get('review') is not None:
                 if not integration_enabled(self.state): raise ValueError('integration_mode_changed')
                 self.bridge.release(g['review'])
                 self.last_release_id=g['review'].request_id
             elif self.explicit_modes and not mock_enabled(self.state):
                 raise ValueError('integration_mode_changed')
+            if scoped:
+                # The browser must bind a canonical URL after this fresh
+                # synthetic grant. UI route continuity is not proof of upstream
+                # chat identity or delivery. Never adopt an unrelated chat ID
+                # from the prompt request alone.
+                if chat is not None:
+                    self.chats[client]['released'] = self.clock()
+                else:
+                    self.chats[g['client']] = {'chat':None,'released':self.clock(),'root_grant':g['trace_id'],
+                                              'root_request_id':getattr(g.get('review'), 'request_id', None)}
+                if len(self.chats) > 16:
+                    oldest = min(self.chats,key=lambda key:self.chats[key]['released'])
+                    del self.chats[oldest]
             if followups:
                 self.used_messages.add(message_key)
             self.trace('authorized', phase=phase, reason=g['action'], grant=g)

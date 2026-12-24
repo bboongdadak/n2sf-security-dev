@@ -81,10 +81,19 @@ class SessionGuard:
                  detected_at TEXT NOT NULL, resolved_at TEXT, blocked INTEGER NOT NULL)""")
             self.db.execute("""CREATE TABLE IF NOT EXISTS pauses(
                 id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT, end_reason TEXT)""")
+            self.db.execute("""CREATE TABLE IF NOT EXISTS admin_changes(
+                id INTEGER PRIMARY KEY, requested_at TEXT NOT NULL, operation TEXT NOT NULL, result TEXT NOT NULL)""")
             self.db.execute("UPDATE pauses SET end_reason='interrupted' WHERE end_reason IS NULL")
             row = self.db.execute('SELECT id FROM incidents WHERE resolved_at IS NULL ORDER BY id DESC LIMIT 1').fetchone()
             if row:
                 self.incident = row[0]
+
+    def record_change(self, operation, result):
+        # The gateway passes only the validated operation and a fixed outcome code.
+        with self.db:
+            self.db.execute('INSERT INTO admin_changes(requested_at,operation,result) VALUES(?,?,?)',
+                            (utc(), operation, result))
+            self.db.execute('DELETE FROM admin_changes WHERE id <= (SELECT MAX(id)-30 FROM admin_changes)')
 
     def alert(self, reason):
         if self.incident is not None:

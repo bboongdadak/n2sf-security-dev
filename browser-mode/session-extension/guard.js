@@ -294,7 +294,7 @@
         }
         pendingMask=null;r=pending.result;confirmedMask=true;confirmation=pending;
       } else {
-        banner('검사 중','로컬 보안 엔진이 분석 중입니다. ChatGPT로 제출하지 않았습니다.');
+        banner('검사 중','보안 엔진이 분석 중입니다. 아직 ChatGPT 대화에 제출하지 않았습니다.');
         const extra=selected.length ? await filePayload(selected) : {};
         if(mode!=='ON'||startHref!==location.href||selection!==selected)throw Error('draft_changed');
         r=await call('guard-start',{prompt,...extra});
@@ -351,7 +351,9 @@
         permit={button,form,text:approved,click:false,submit:false};
         try {button.click();submitted=permit.click;if(!submitted)throw Error('send_button_unverified');} finally {permit=null;}
         if(r.track_followups===true)watchNewChat(startHref,r.grant_id);
-        banner(r.action,r.action==='MASK'?'승인된 마스킹 본문을 제출했습니다.':'승인된 텍스트를 제출했습니다.');return;
+        // A click confirms neither proxy release nor delivery to ChatGPT.
+        host?.remove();
+        return;
       }
       if(r.state!=='done'||r.may_submit!==false)throw Error('invalid_result');
       const action=['BLOCK','HOLD','ALLOW','MASK'].includes(r.action)?r.action:'HOLD';
