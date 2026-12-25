@@ -45,6 +45,21 @@ async def login(client, password):
     assert 'HttpOnly' in result.headers['set-cookie'] and 'SameSite=strict' in result.headers['set-cookie']
 
 
+def test_aegis_logo_available_before_login(tmp_path):
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_console(tmp_path)),
+                                     base_url=HOST) as client:
+            page = (await client.get('/')).text
+            assert '<title>Aegis</title>' in page
+            assert page.count('src="/assets/aegis.png"') == 2
+            assert 'href="/assets/aegis.png"' in page
+            logo = await client.get('/assets/aegis.png')
+            assert logo.status_code == 200 and logo.headers['content-type'] == 'image/png'
+            assert logo.content.startswith(b'\x89PNG\r\n\x1a\n')
+            assert (await client.get('/assets/other.png')).status_code == 401
+    asyncio.run(run())
+
+
 def test_local_pretendard_font_available_before_login(tmp_path):
     async def run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_console(tmp_path)),

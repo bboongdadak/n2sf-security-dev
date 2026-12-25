@@ -381,7 +381,9 @@ def test_integrated_api_proxy_flow(addon,monkeypatch):
                         assert d['browser_audit']['graph']['status']=='block'
                 assert (await admin_client.get('/integration')).headers['location']=='/'
                 html=(await admin_client.get('/')).text
-                assert '<title>N2SF 정보흐름 관제</title>' in html and 'index-BdaPIyKq.js' in html
+                assert '<title>Aegis 정보흐름 관제</title>' in html and 'index-BdaPIyKq.js' in html
+                logo = await admin_client.get('/assets/aegis.png')
+                assert logo.status_code == 200 and logo.headers['content-type'] == 'image/png'
                 assert '/assets/protection-alert.js' in html
                 script = await admin_client.get('/assets/protection-alert.js')
                 assert script.status_code == 200 and '/api/protection/alerts' in script.text

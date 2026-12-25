@@ -224,7 +224,7 @@ def create_console(state):
                     return error(413, 'invalid_size')
                 if request.headers.get('content-type', '').split(';')[0] != 'application/json':
                     return error(415, 'expected_json')
-        public = path in ('/', '/console.css', '/console.js', '/health',
+        public = path in ('/', '/console.css', '/console.js', '/health', '/assets/aegis.png',
                           '/PretendardVariable.woff2', '/Pretendard-LICENSE.txt') or (
             path == PREFIX + '/session' and request.method == 'POST')
         if not public:
@@ -258,6 +258,10 @@ def create_console(state):
     @app.get('/console.js')
     def script():
         return FileResponse(ASSETS / 'console.js', media_type='text/javascript')
+
+    @app.get('/assets/aegis.png')
+    def logo():
+        return FileResponse(ASSETS.parent / 'dist' / 'assets' / 'aegis.png', media_type='image/png')
 
     @app.get('/PretendardVariable.woff2')
     def font():

@@ -11,7 +11,7 @@
   --ink:#1d2531;--muted:#596677;--quiet:#677385;--line:#d9dfe7;--rule:#e7ebf0;
   --paper:#fff;--bg:#f3f5f8;--soft:#f7f8fa;--nav:#1c2431;
   --blue:#244f91;--focus:#eef4fc;--block:#b03232;--hold:#91560d;
-  --chart:#456c9e;--chart-block:#bc4445;--chart-hold:#b16a0f;--mark:#436fc3;
+  --chart:#456c9e;--chart-block:#bc4445;--chart-hold:#b16a0f;
   font:15px/1.5 Pretendard,"Pretendard Variable","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;letter-spacing:-.018em;
 }
@@ -32,13 +32,13 @@ h3{font-size:16px;margin:10px 0}
 .brand,.headline,#account,.clock,#logout,.panel-head,.legend,.legend span,#filters,.files,#pages,#timeline,#links,#reasonForm{
   display:flex;align-items:center;gap:12px
 }
-.symbols{position:absolute}
 .brand{font-size:23px;font-weight:780;letter-spacing:-.04em;line-height:1;gap:10px}
-.brand svg{width:28px;height:26px}
+.brand img{width:30px;height:36px;flex:none}
 nav svg,#logout svg,.search svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex:none}
 #signin{min-height:100dvh;display:grid;place-items:center;padding:24px}
 #login{width:min(100%,400px);padding:36px 36px 40px;background:white;border:1px solid var(--line);border-radius:6px;display:grid}
-#login .brand{padding-bottom:24px;margin-bottom:26px;border-bottom:1px solid var(--rule)}
+#login .brand{font-size:28px;padding-bottom:24px;margin-bottom:26px;border-bottom:1px solid var(--rule)}
+#login .brand img{width:40px;height:48px}
 #login h1{margin-bottom:5px}
 #login label{margin:17px 0 6px;font-weight:600}
 #login input,#login button{padding:10px 12px;min-width:0;font-size:16px}
@@ -46,7 +46,7 @@ nav svg,#logout svg,.search svg{fill:none;stroke:currentColor;stroke-linecap:rou
 #loginError:not(:empty),#evidenceError:not(:empty){margin-top:15px;font-weight:600;color:var(--block);word-break:keep-all}
 .shell{--rail:215px;--pad:28px;--bar:68px;min-height:100vh;display:grid;grid-template-columns:var(--rail) minmax(0,1fr)}
 aside{background:var(--nav);color:#ccd3df}
-aside .brand{--mark:#88acec;color:white;height:var(--bar);padding:0 24px;border-bottom:1px solid #343d4b}
+aside .brand{color:white;height:var(--bar);padding:0 24px;border-bottom:1px solid #343d4b}
 nav{position:sticky;top:0;padding:20px 12px}
 nav button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;font-size:15.5px;font-weight:510;text-align:left;border:0;background:none}
 nav button+button{margin-top:4px}

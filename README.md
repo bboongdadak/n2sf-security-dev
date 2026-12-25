@@ -1,4 +1,11 @@
-# N2SF | 한 대의 PC에서 ChatGPT 전송 검사 시연하기
+<p align="center">
+  <img src="dashboard/dist/assets/aegis.png" width="100" height="120" alt="Aegis 방패">
+</p>
+
+<h1 align="center">Aegis</h1>
+<p align="center">N2SF 기반 생성형 AI 정보결합 위협 탐지 및 전송 통제</p>
+
+## 한 대의 PC에서 ChatGPT 전송 검사 시연하기
 
 Windows에서 전용 Chrome을 열고, 같은 PC의 WSL에서 프록시와 판정 서버, 관리자 대시보드를 실행합니다. 한 사람이 아래 역할을 순서대로 맡을 수 있습니다. 별도 서버 PC는 필요하지 않습니다.
 
