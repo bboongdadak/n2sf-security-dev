@@ -41,6 +41,13 @@ class Classification(DecisionModel):
     effective_grade: Grade | None = None
 
 
+class GeneralClassification(DecisionModel):
+    status: Literal["GENERAL"]
+    category: Identifier
+    original_grade: None = None
+    effective_grade: Grade | None = None
+
+
 class CombinationRisk(DecisionModel):
     detected: bool
     risk_level: Identifier | None = None
@@ -57,7 +64,7 @@ class AggregationResult(DecisionModel):
     direction: Literal["input", "output"]
     destination_id: Identifier
     analysis_status: Literal["success", "partial", "failed"]
-    classification: Classification
+    classification: Classification | GeneralClassification
     combination_risk: CombinationRisk | None = None
 
 

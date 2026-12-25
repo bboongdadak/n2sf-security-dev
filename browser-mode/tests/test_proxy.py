@@ -78,3 +78,202 @@ def test_connect_and_upstream_denied(addon):
 
 def test_stream_response(addon):
     f=flow(); f.response=SimpleNamespace(headers={'content-type':'text/event-stream'},stream=False);addon.responseheaders(f);assert f.response.stream
+
+
+@pytest.mark.parametrize('body,expected', [(b'',None),(b'example','unexpected_read_body')])
+def test_existing_chat_is_a_read_not_a_grant(addon,body,expected):
+    f=flow()
+    f.request.method='GET'
+    f.request.path='/backend-api/conversation/12345678-1234-1234-1234-123456789012'
+    f.request.raw_content=body
+    addon.requestheaders(f)
+    asyncio.run(addon.request(f))
+    if expected is None:
+        assert f.response is None
+        assert not (addon.state/'proxy-events.jsonl').exists()
+    else:
+        assert f.response.status_code == 403
+        assert json.loads(f.response.content)['reason_code'] == expected
+    assert not f.metadata
+
+
+@pytest.mark.parametrize('method', ['GET', 'HEAD'])
+@pytest.mark.parametrize('path', [
+    '/', '/api/auth/session', '/backend-api/me?timezone_offset_min=-540',
+    '/backend-api/accounts/check/v4-2023-04-27',
+    '/backend-api/conversations?offset=0&limit=28&order=updated',
+    '/backend-api/conversation/12345678-1234-1234-1234-123456789012',
+    '/backend-api/models', '/assets/app.js',
+    '/backend-api/models?iim=false&include_icons=false&is_gizmo=true',
+    '/cdn/assets/startup-v2/optimized/assets/123.0123456789.js?__codex_import_retry=1234567890123-1',
+    '/cdn/assets/startup-v2/optimized/assets/async/123.0123456789.js',
+])
+def test_screen_reads_skip_decisions_and_grants(addon,method,path):
+    async def unexpected(*args):
+        pytest.fail('A screen read must not request a decision or a prompt grant')
+    addon.evaluate=addon.pilot_release=unexpected
+    f=flow()
+    f.request.method=method
+    f.request.path=path
+    f.request.raw_content=b''
+    addon.requestheaders(f)
+    asyncio.run(addon.request(f))
+    assert f.response is None
+    assert not f.metadata
+    assert not (addon.state/'proxy-events.jsonl').exists()
+
+
+@pytest.mark.parametrize('method,path,body,reason', [
+    ('GET','/backend-api/models?query=private-example',b'','unsupported_route'),
+    ('GET','/backend-api/models?is_gizmo=true&query=private-example',b'','unsupported_route'),
+    ('GET','/backend-api/models?is_gizmo=true',b'private-example','unexpected_read_body'),
+    ('GET','/unknown',b'','unsupported_route'),
+    ('HEAD','/backend-api/models',b'private-example','unexpected_read_body'),
+    ('GET','/backend-api/conversations',b'private-example','unexpected_read_body'),
+    ('POST','/backend-api/models',b'private-example','unsupported_route'),
+    ('POST','/unclassified',b'private-example','unsupported_route'),
+])
+def test_non_screen_input_is_held_without_analysis(addon,method,path,body,reason):
+    async def unexpected(*args):
+        pytest.fail('Unrecognized input must not be sent for prompt analysis')
+    addon.evaluate=addon.pilot_release=unexpected
+    f=flow()
+    f.request.method=method
+    f.request.path=path
+    f.request.raw_content=body
+    addon.requestheaders(f)
+    asyncio.run(addon.request(f))
+    assert f.response.status_code==403
+    log=(addon.state/'proxy-events.jsonl').read_text()
+    event=json.loads(log)
+    assert (event['action'],event['reason_code'],event['outcome'])==('HOLD',reason,'NOT_FORWARDED')
+    assert 'private-example' not in log
+
+
+def test_refused_web_read_has_no_url_or_body_in_log(addon):
+    f=flow()
+    f.request.method='GET'
+    f.request.path='/backend-api/conversations?query=private-example'
+    f.request.raw_content=b''
+    addon.requestheaders(f)
+    log=(addon.state/'proxy-events.jsonl').read_text()
+    event=json.loads(log)
+    assert f.response.status_code == 403 and event['outcome']=='NOT_FORWARDED'
+    assert event['stage']=='read' and event['local_status']==403
+    assert event['reason_code']=='unsupported_route'
+    assert 'status' not in event and 'private-example' not in log and '/backend-api' not in log
+
+
+@pytest.mark.parametrize('body',[b'',b'private-body'])
+def test_diagnostic_account_reads(addon,body):
+    addon.route_logging=True
+    f=flow()
+    f.request.method='GET'
+    f.request.path='/backend-api/accounts/check/v4-2023-04-27?timezone_offset_min=-540'
+    f.request.raw_content=body
+    f.request.headers['Cookie']='private-cookie'
+    addon.requestheaders(f)
+    asyncio.run(addon.request(f))
+    if body:
+        assert f.response.status_code==403
+    else:
+        assert f.response is None
+        f.response=SimpleNamespace(headers={},status_code=403)
+    addon.responseheaders(f)
+    addon.response(f)
+    log=(addon.state/'route-diagnostics.jsonl').read_text()
+    event=json.loads(log)
+    assert event['category']=='account' and event['status']==403 and event['method']=='GET'
+    assert event['outcome']==('NOT_FORWARDED' if body else 'UPSTREAM_RESPONDED')
+    assert event['reason_code']==('unexpected_read_body' if body else None)
+    assert event['query_fields']==['timezone_offset_min']
+    assert not any(v in log for v in ('private','2023-04-27','-540'))
+    assert not f.metadata
+
+
+def test_model_list_diagnostics_keep_only_known_option_names(addon):
+    addon.route_logging=True
+    for suffix in ('', '&private_key=private_value'):
+        f=flow()
+        f.request.method='GET'
+        f.request.path='/backend-api/models?iim=true&include_icons=false&is_gizmo=false'+suffix
+        f.request.raw_content=b''
+        addon.requestheaders(f)
+        asyncio.run(addon.request(f))
+        if suffix:
+            assert f.response.status_code==403
+        else:
+            assert f.response is None
+            f.response=SimpleNamespace(status_code=200)
+        addon.response(f)
+    log=(addon.state/'route-diagnostics.jsonl').read_text()
+    allowed,held=map(json.loads,log.splitlines())
+    assert allowed['query_fields']==['iim','include_icons','is_gizmo']
+    assert (allowed['policy'],allowed['outcome'])==('read','UPSTREAM_RESPONDED')
+    assert held['query_fields'][-1]=='<other>'
+    assert (held['policy'],held['outcome'])==('deny','NOT_FORWARDED')
+    assert not any(value in log for value in ('private_key','private_value','=true','=false','"true"','"false"'))
+
+
+def test_diagnostic_paths_and_query_are_redacted(addon):
+    addon.route_logging=True
+    for path in ('/backend-api/accounts/check?SecretKey=my-value','/backend-api/HiddenUser/secret',
+                 '/c/12345678-1234-1234-1234-123456789012?message=private'):
+        f=flow()
+        f.request.path=path
+        f.request.method='GET'
+        f.request.raw_content=b''
+        addon.requestheaders(f)
+        assert f.response.status_code==403
+        addon.response(f)
+    log=(addon.state/'route-diagnostics.jsonl').read_text()
+    rows=list(map(json.loads,log.splitlines()))
+    assert len(rows)==3
+    assert rows[0]['path_only_policy']=='read' and rows[0]['policy']=='deny'
+    assert not any(part in log for part in ('SecretKey','my-value','HiddenUser','secret','12345678','private'))
+
+
+def test_diagnostic_read_upstream_error_without_request_content(addon):
+    addon.route_logging=True
+    f=flow()
+    f.request.method='HEAD'
+    f.request.path='/backend-api/me'
+    f.request.raw_content=b''
+    addon.requestheaders(f)
+    asyncio.run(addon.request(f))
+    addon.error(f)
+    event=json.loads((addon.state/'route-diagnostics.jsonl').read_text())
+    assert event['category']=='profile' and event['outcome']=='UPSTREAM_UNCONFIRMED'
+    assert event['status'] is None
+    assert not (addon.state/'proxy-events.jsonl').exists()
+
+
+def test_route_logging_is_off_by_default(addon):
+    f=flow()
+    f.request.path='/unknown'
+    addon.requestheaders(f)
+    assert f.response.status_code==403
+    assert not (addon.state/'route-diagnostics.jsonl').exists()
+
+
+def test_route_flag_preserves_prompt_review_without_schema_logging(addon,monkeypatch):
+    monkeypatch.setenv('N2SF_ROUTE_DIAGNOSTICS','1')
+    proxy=type(addon)()
+    checked=[]
+    async def evaluate(req):
+        checked.append(req.prompt)
+        return DecisionResponse(action='HOLD',reason_code='analysis_incomplete')
+    proxy.evaluate=evaluate
+    f=flow()
+    proxy.requestheaders(f)
+    asyncio.run(proxy.request(f))
+    proxy.response(f)
+    assert checked==['가상 문장입니다.']
+    assert f.response.status_code==403
+    data=(proxy.state/'route-diagnostics.jsonl').read_text()
+    start,event=map(json.loads,data.splitlines())
+    assert start['outcome']=='STARTED'
+    assert event['policy']=='inspect' and event['category']=='conversation'
+    assert event['reason_code']=='analysis_incomplete'
+    assert not (proxy.state/'conversation-schema.jsonl').exists()
+    assert checked[0] not in json.dumps(event,ensure_ascii=False)

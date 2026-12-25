@@ -9,6 +9,7 @@ from schemas.decisions import (
     DecisionRecord,
     DecisionRequest,
     DecisionResponse,
+    GeneralClassification,
     Grade,
     RequestContext,
 )
@@ -38,6 +39,7 @@ def _assess_body(
     seen_analysis_ids: set[str],
     *,
     allow_original_mask: bool = False,
+    allow_general: bool = False,
 ) -> _BodyDecision:
     try:
         bound = analyze(version, prompt)
@@ -72,6 +74,14 @@ def _assess_body(
     original = result.classification.original_grade
     effective = result.classification.effective_grade
     risk = result.combination_risk
+    if isinstance(result.classification, GeneralClassification):
+        if confirmed in ("S", "C"):
+            return _BodyDecision("BLOCK", "original_grade_restricted", confirmed)
+        if effective in ("S", "C"):
+            return _BodyDecision("BLOCK", "combination_grade_restricted", None, effective)
+        if not allow_general or version != 1 or confirmed or effective or not risk or risk.detected:
+            return _BodyDecision("HOLD", "analysis_inconsistent")
+        return _BodyDecision("ALLOW", "general_query_allowed")
     if confirmed is not None and confirmed != original:
         restricted = confirmed if confirmed in ("S", "C") else original
         return _BodyDecision("BLOCK", "original_grade_restricted", restricted)
@@ -116,6 +126,7 @@ def decide(
     *,
     reserve_mask_attempt: Callable[[str], int | None] | None = None,
     allow_original_mask: bool = False,
+    allow_general: bool = False,
     destination_registry: dict[str, tuple[str, str]] | None = None,
     masker: Callable[[str, tuple[str, ...]], str | None] = mask_prompt,
 ) -> DecisionOutcome:
@@ -176,6 +187,7 @@ def decide(
         destination_id,
         seen_analysis_ids,
         allow_original_mask=allow_original_mask and context.permissions is not None,
+        allow_general=allow_general,
     )
     if original.action in ("BLOCK", "HOLD"):
         return finish(original.action, original.reason_code)

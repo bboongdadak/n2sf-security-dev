@@ -15,6 +15,9 @@ __pycache__/
 *.key
 *.cer
 *.pfx
+*.p12
+session.json
+ledger.json
 *.sqlite3
 *.sqlite3-*
 *.db
@@ -22,3 +25,10 @@ __pycache__/
 *.log
 *.jsonl
 ui-config.json
+
+# Local work notes, demo inputs and generated reports
+/.codex-work/
+/codex-readme.md
+/docs/security-engine/difc-handoff.md
+/test_data/
+/track-b-*.json

@@ -24,17 +24,23 @@ windows_session() {
 case ${1:-} in
     login)
         [[ $# == 1 ]] || exit 2
-        windows_session Login ;;
+        echo 'Sign in from the N2SF extension after [PROTECTED]. Start with python3 n2sf.py browser --demo.' >&2
+        exit 2 ;;
     demo)
         if [[ ${2:-} != --accept-temporary-user-trust ]]; then
             echo 'Usage: python3 n2sf.py browser --demo' >&2; exit 2
         fi
         shift 2
         flags=()
-        for flag in "$@"; do
+        while (( $# )); do
+            flag=$1; shift
             case "$flag" in
                 --track-b-demo) flags+=(-EnableTrackBDemo) ;;
+                --route-diagnostics) flags+=(-RouteDiagnostics) ;;
                 --hybrid) flags+=(-HybridReview) ;;
+                --paid-key-ref)
+                    [[ ${1:-} =~ ^[1-9][0-9]*:[0-9]+$ ]] || exit 2
+                    flags+=(-PaidKeyRef "$1"); shift ;;
                 *) echo 'Unknown Browser Mode option.' >&2; exit 2 ;;
             esac
         done

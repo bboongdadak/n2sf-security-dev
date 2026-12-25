@@ -57,7 +57,12 @@ def candidate(analysis, classification, policy):
         return None
     allowed = {r.predicate:r.rule_id for r in policy.statement_rules
                if r.grade == 'S' and r.subject_type is None and not r.subject_names}
-    removed = []
+    removed = list(standalone_spans(text, allowed))
+    return _validated_replacement(text, removed, classification)
+
+
+def standalone_spans(text, allowed):
+    """Match only whole IP or budget statements, including their owner."""
     start = 0
     for end in sentence_ends(text):
         clause = text[start:end]
@@ -68,9 +73,12 @@ def candidate(analysis, classification, policy):
                 continue
             match = pattern.fullmatch(text[left:right])
             if match and normalize_literal(predicate, match['value']) is not None:
-                removed.append((left, right, allowed[predicate.value]))
+                yield left, right, allowed[predicate.value]
                 break
         start = end
+
+
+def _validated_replacement(text, removed, classification):
     if not removed or len(removed) > 8:
         return None
     # The original classifier may know about more sensitive material. Do not

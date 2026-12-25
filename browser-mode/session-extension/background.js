@@ -1,48 +1,66 @@
-importScripts('pac.js');
-const PAC = makePAC();
-let busy = false;
-async function dashboardAvailable() {
+importScripts('protection.js', 'guard_background.js');
+
+let token = null, expires = 0, pauseUntil = 0;
+function protectionActive() {
+  return !!token && Date.now() < expires;
+}
+function maintenanceActive() {
+  return !token && Date.now() < expires && Date.now() < pauseUntil;
+}
+async function verifyRoute() {
   try {
-    const r = await fetch('http://127.0.0.1:28883/health', {
-      method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error',
-      signal: AbortSignal.timeout(3000)
+    const response = await fetch('http://n2sf-guard.invalid/session', {
+      credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(1800)
     });
-    return r.ok && (await r.json()).status === 'ok';
-  } catch { return false; }
+    const session = response.ok && (await response.json()).session;
+    if (/^[a-f0-9]{32}$/.test(session)) return {state:'ready', session};
+  } catch { /* The probe is only reachable through the demo proxy. */ }
+  return {state:'route_failed'};
 }
-async function status() {
-  const cfg = await current();
-  const proxy = proxyEvidence(cfg, PAC);
-  const active = proxy.levelOfControl === 'controlled_by_this_extension' && proxy.pacMatches;
-  const available = await dashboardAvailable();
-  const off = proxy.levelOfControl === 'controllable_by_this_extension' && ['system','direct'].includes(proxy.mode);
-  return { active, proxy, dashboardAvailable: available,
-    state: active ? (available ? 'ON' : 'DEGRADED') : (off ? 'OFF' : 'CONFLICT') };
+function setProtection(result) {
+  const previous = token ? 'ON' : pauseUntil ? 'OFF' : 'UNKNOWN';
+  token = result?.active === true && /^[a-f0-9]{64}$/.test(result.token) ? result.token : null;
+  const seconds = result?.active === false && Number.isInteger(result.pause_seconds)
+    && result.pause_seconds > 0 && result.pause_seconds <= 180 ? result.pause_seconds : 0;
+  pauseUntil = seconds ? Date.now() + 1000 * seconds : 0;
+  expires = token || seconds ? Date.now() + 6000 : 0;
+  const next = token ? 'ON' : seconds ? 'OFF' : 'UNKNOWN';
+  if (previous !== next) {
+    announceGuardMode();
+    chrome.action?.setBadgeBackgroundColor({color:seconds ? '#A32525' : '#165F55'});
+    chrome.action?.setBadgeText({text:seconds ? 'OFF' : token ? '' : '!'});
+  }
 }
-async function enable() {
-  const cfg = await current();
-  if (cfg.levelOfControl === 'controlled_by_this_extension' && ownPAC(cfg.value,PAC)) return status();
-  if (cfg.levelOfControl !== 'controllable_by_this_extension' || !['direct','system'].includes(cfg.value.mode)) throw Error('Existing proxy or managed policy: unchanged');
-  if (!await dashboardAvailable()) throw Error('N2SF dashboard unavailable. Start browser.sh demo first.');
-  await applyPAC(PAC,cfg.value.mode);
-  return status();
+async function activeChatReady() {
+  try {
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true,url:'https://chatgpt.com/*'});
+    if(!tab)return 'no_chat';
+    const response=await chrome.tabs.sendMessage(tab.id,{command:'guard-ready'},{frameId:0});
+    return response?.ready===true?'ready':'missing';
+  }catch{return 'missing';}
 }
-async function disable() {
-  await clearOwnedPAC(PAC);
-  return status();
+const changeMode = monitorSession(verifyRoute, setProtection);
+function protectionStatus() {
+  const pauseSeconds = maintenanceActive() ? Math.ceil((pauseUntil - Date.now()) / 1000) : 0;
+  return {active:protectionActive(), pauseSeconds};
 }
 chrome.runtime.onMessage.addListener((message,sender,reply) => {
-  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html') || !['on','off','status'].includes(message?.command)) return false;
-  if (busy) { reply({error:'Operation already running'}); return false; }
-  busy = true;
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html')) return false;
+  if (message?.command === 'admin-change') {
+    const {action, password} = message;
+    if (!['enable','disable'].includes(action) || typeof password !== 'string' ||
+        !password || Array.from(password).length > 256) return false;
+    if (action === 'enable' ? !maintenanceActive() : !protectionActive()) {
+      reply({result:'state_changed', ...protectionStatus()});
+      return false;
+    }
+    changeMode(action, password).then(result => reply({result, ...protectionStatus()}));
+    return true;
+  }
+  if (message?.command !== 'status') return false;
   (async () => {
-    try { const result=await ({on:enable,off:disable,status}[message.command])(); if(message.command!=='status')await announceGuardMode(); reply(result); }
-    catch(e) { reply({error:e.message}); }
-    finally { busy=false; }
+    const chatGuard = protectionActive() ? await activeChatReady() : null;
+    reply({...protectionStatus(), chatGuard});
   })();
   return true;
 });
-// Never auto-enable or clear PAC on startup, popup close, or health failure.
-// OFF explicitly releases only our PAC; the WSL supervisor owns services and CA.
-
-importScripts('guard_background.js');

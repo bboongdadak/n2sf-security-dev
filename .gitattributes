@@ -1,0 +1,2 @@
+# The Windows checkout is also executed by Bash in WSL.
+*.sh text eol=lf

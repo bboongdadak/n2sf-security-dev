@@ -18,6 +18,18 @@ MOCK_MARKER = 'mock-fixtures.enabled'
 HYBRID_MARKER = 'track-b-hybrid.enabled'
 SENTINEL_PREPARE = '/backend-api/sentinel/chat-requirements/prepare'
 
+# Only these constant diagnostics can leave the decision process for the local log.
+RELEASE_DETAILS = frozenset({
+    'pilot_message_replay', 'pilot_chat_scope_unverified', 'pilot_body_size',
+    'pilot_prepare_shape', 'pilot_phase', 'pilot_metadata_unverified',
+    'pilot_fresh_chat_required', 'pilot_context_mismatch', 'pilot_text_mismatch',
+    'unsupported_modern_shape', 'unsupported_messages', 'unsupported_message',
+    'unsupported_fields', 'invalid_identifier', 'unsupported_model', 'invalid_flag',
+    'invalid_timezone', 'unsupported_content', 'unsupported_parts', 'invalid_body_size',
+    'invalid_body', 'duplicate_key', 'invalid_json_constant', 'parse_or_type_error',
+    'integration_mode_changed', 'history_changed', 'missing_evidence',
+})
+
 
 def epoch(state):
     try:
@@ -71,14 +83,13 @@ def validate_session_control(raw):
 
 
 def parse_body(raw, phase, *, allow_followups=False):
-    from provider import unique, no_constant, MAX_BYTES, _modern_shape, _MODERN_FIELDS, parse_modern_inspection, modern_parent_identifier, modern_uuid
+    from provider import unique, no_constant, MAX_BYTES, _modern_shape, _MODERN_PREPARE, parse_modern_inspection, modern_parent_identifier, modern_uuid
     if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES:
         raise ValueError('pilot_body_size')
     data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique, parse_constant=no_constant)
     if phase == 'prepare':
-        spec = {k:_MODERN_FIELDS[k] for k in ('client_prepare_state','action','model','parent_message_id','conversation_id','timezone','timezone_offset_min','model_response_contracts','is_do_not_remember','local_function_names')}
-        spec.update(client_prepare_dispatch=str, client_prepare_source=str)
-        if not _modern_shape(data, spec) or data.get('action') != 'next':
+        if (not _modern_shape(data, _MODERN_PREPARE) or data.get('action') != 'next'
+                or not 0 <= data.get('client_prepare_draft_length', 0) <= MAX_BYTES):
             raise ValueError('pilot_prepare_shape')
         if 'parent_message_id' not in data or not modern_parent_identifier(data['parent_message_id']):
             raise ValueError('invalid_identifier')

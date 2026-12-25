@@ -2,6 +2,7 @@
 No real ChatGPT is contacted. UI route continuity is not upstream identity proof.
 """
 import hashlib
+import json
 from uuid import UUID
 from pathlib import Path
 import pytest
@@ -94,10 +95,12 @@ def test_generation_reset(pilot):
     enable(pilot)
     assert pilot.issue(ALLOW,scope(CHAT))['reason_code']=='pilot_chat_scope_unverified'
 
-def test_scope_expiry(pilot):
+def test_bound_chat_survives_idle_time(pilot):
     now=[1];pilot.clock=lambda:now[0]
     enable(pilot);root_release(pilot);now[0]=902
-    assert pilot.issue(ALLOW,scope(CHAT))['reason_code']=='pilot_chat_scope_unverified'
+    assert pilot.issue(ALLOW,scope(CHAT,OTHER))['reason_code']=='pilot_chat_scope_unverified'
+    assert pilot.issue(ALLOW,scope(CHAT))['may_submit']
+    assert pilot.authorize(raw(turn(ALLOW,2,CHAT)),'conversation')=='pilot_allow_authorized'
 
 def test_followup_flag_removed(pilot):
     enable(pilot);root_release(pilot)
@@ -122,7 +125,6 @@ def test_followup_context_mismatch(pilot):
 def test_headers_are_not_completion(addon):
     from test_proxy import flow
     from types import SimpleNamespace
-    import json
     f=flow();f.metadata['n2sf_browser_event']={'request_id':'test','destination':'chatgpt.com','action':'ALLOW','reason_code':'pilot_allow_authorized'}
     f.response=SimpleNamespace(headers={'content-type':'text/event-stream'},status_code=200,stream=False)
     addon.responseheaders(f)
@@ -130,6 +132,41 @@ def test_headers_are_not_completion(addon):
     addon.error(f)
     rows=[json.loads(x) for x in (addon.state/'proxy-events.jsonl').read_text().splitlines()]
     assert [r['outcome'] for r in rows]==['UPSTREAM_HEADERS','UPSTREAM_UNCONFIRMED']
+
+
+@pytest.mark.parametrize('body,encoding,complete', [
+    (b'data: [DONE]\n\n','identity',True),
+    (b'data: {"text":"private"}\r\n\r\ndata:[DONE]\r\n\r\n','identity',True),
+    (b'data: {"text":"[DONE]"}\n\n','identity',False),
+    (b'data: private\ndata: [DONE]\n\n','identity',False),
+    (b'data: [DONE]\n','identity',False),
+    (b'data: [DONE]\n\n','gzip',False),
+])
+def test_disconnect_after_stream_end(addon,body,encoding,complete):
+    from test_proxy import flow
+    from types import SimpleNamespace
+    f=flow()
+    f.metadata['n2sf_browser_event']=dict(stage='conversation',request_id='test',action='ALLOW')
+    f.response=SimpleNamespace(headers={'content-type':'text/event-stream; charset=utf-8',
+                                       'content-encoding':encoding},status_code=200)
+    addon.responseheaders(f)
+    stream=f.response.stream
+    if encoding=='identity':
+        for byte in body:
+            chunk=bytes([byte])
+            assert stream(chunk)==chunk
+    else:
+        assert stream is True
+    addon.error(f)
+    log=(addon.state/'proxy-events.jsonl').read_text()
+    assert 'private' not in log and '[DONE]' not in log
+    rows=[json.loads(line) for line in log.splitlines()]
+    assert len(rows)==2 and rows[0]['outcome']=='UPSTREAM_HEADERS'
+    if complete:
+        assert rows[-1]['outcome']=='UPSTREAM_RESPONDED' and rows[-1]['status']==200
+        assert rows[-1]['stream_complete'] and rows[-1]['transport_interrupted']
+    else:
+        assert rows[-1]['outcome']=='UPSTREAM_UNCONFIRMED'
 
 
 def test_scope_registration_before_next_typing_prepare(pilot):
@@ -174,3 +211,34 @@ def test_chromium_compact_document_id(pilot):
     root_release(pilot,client)
     assert pilot.issue(MASK,scope(CHAT,client))['may_submit']
     assert pilot.authorize(raw(turn(MASKED,2,CHAT)),'conversation')=='pilot_mask_authorized'
+
+
+def test_scope_diagnostics_preserve_registration(pilot):
+    now=[0]
+    pilot.clock=lambda:now[0]
+    enable(pilot)
+    grant=root_release(pilot,bind=False)
+    assert pilot.issue(ALLOW,scope(CHAT))['scope_detail']=='scope_binding_pending'
+    assert pilot.bind_scope(scope(CHAT),grant)
+    for chat,client,detail in [
+        (CHAT,OTHER,'scope_document_changed'),
+        (CHAT2,CLIENT,'scope_chat_mismatch'),
+        (CHAT2,OTHER,'scope_chat_unregistered'),
+    ]:
+        result=pilot.issue(ALLOW,scope(chat,client))
+        assert result['action']=='HOLD' and not result['may_submit']
+        assert result['reason_code']=='pilot_chat_scope_unverified'
+        assert result['scope_detail']==detail
+        assert pilot.grant is None
+    assert pilot.issue(ALLOW,scope(CHAT))['may_submit']
+
+
+def test_pending_chat_registration_timeout(pilot):
+    now=[0]
+    pilot.clock=lambda:now[0]
+    enable(pilot)
+    grant=root_release(pilot,bind=False)
+    now[0]=91
+    assert not pilot.bind_scope(scope(CHAT),grant)
+    assert pilot.issue(ALLOW,scope(CHAT))['scope_detail']=='scope_binding_timeout'
+    assert pilot.grant is None
