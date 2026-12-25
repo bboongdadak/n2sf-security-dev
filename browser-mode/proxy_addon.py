@@ -212,35 +212,44 @@ def _chat_init(req):
             and _chat_origin(req) and json_transfer(req) and 'transfer-encoding' not in req.headers)
 
 
-def _valid_chat_init(raw):
-    # UI state only. Prompt preparation and submission keep their own grant checks.
+def _chat_init_issue(raw):
+    # Only fixed reason codes go to browser-log. Never log IDs, settings or unknown fields.
     if not isinstance(raw, bytes) or not 0 < len(raw) <= 2048:
-        return False
+        return 'init_size'
     try:
         data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique, parse_constant=no_constant)
     except (ValueError, RecursionError):
-        return False
-    if (type(data) is not dict or data.keys() != _INIT_FIELDS
-            or data['gizmo_id'] is not None or data['system_hints'] is not None
-            or type(data['timezone_offset_min']) is not int or abs(data['timezone_offset_min']) > 840
+        return 'init_json'
+    if type(data) is not dict or data.keys() != _INIT_FIELDS:
+        return 'init_fields'
+    if data['gizmo_id'] is not None:
+        return 'init_gizmo'
+    if data['system_hints'] is not None:
+        return 'init_system_hints'
+    if (type(data['timezone_offset_min']) is not int or abs(data['timezone_offset_min']) > 840
             or not isinstance(data['timezone'], str) or data['timezone'] not in _TIMEZONES):
-        return False
+        return 'init_timezone'
     model = data['model_selection']
-    if (type(model) is not dict or model.keys() != _INIT_SELECTION
-            or not all(isinstance(v, str) for v in model.values())
-            or model['thinking_effort'] not in ('minimal', 'low', 'medium', 'standard', 'high', 'xhigh', 'extended')
-            or model['service_tier'] not in ('default', 'standard', 'priority', 'auto')):
-        return False
+    if type(model) is not dict or model.keys() != _INIT_SELECTION:
+        return 'init_selection_fields'
+    if model['thinking_effort'] not in ('minimal', 'low', 'medium', 'standard', 'high', 'xhigh', 'extended'):
+        return 'init_thinking_effort'
+    if model['service_tier'] not in ('default', 'standard', 'priority', 'auto', 'fast'):
+        return 'init_service_tier'
     chat, default = data['conversation_id'], data['requested_default_model']
     if not ((web_routes.modern_uuid(chat) and default is None)
             or (chat is None and isinstance(default, str) and _MODEL_CODE.fullmatch(default))):
-        return False
+        return 'init_conversation'
+    if not isinstance(data['conversation_origin'], str) or not _INIT_LABEL.fullmatch(data['conversation_origin']):
+        return 'init_origin'
+    if model['picker'] not in ('web', 'merged'):
+        return 'init_picker'
+    if not isinstance(model['model'], str) or not _MODEL_CODE.fullmatch(model['model']):
+        return 'init_model'
     # The merged picker sends a group label, not a second model identifier.
-    return (isinstance(data['conversation_origin'], str)
-            and bool(_INIT_LABEL.fullmatch(data['conversation_origin']))
-            and model['picker'] in ('web', 'merged')
-            and bool(_MODEL_CODE.fullmatch(model['model']))
-            and bool(_INIT_LABEL.fullmatch(model['group_id'])))
+    if not isinstance(model['group_id'], str) or not _INIT_LABEL.fullmatch(model['group_id']):
+        return 'init_group_id'
+    return None
 
 
 def _single_chat_update(req):
@@ -663,8 +672,9 @@ class BrowserProxy:
                 return
         kind = flow.metadata.pop('n2sf_prefilter')
         if kind == 'chat_init':
-            if not _chat_init(req) or not _valid_chat_init(req.raw_content):
-                self.stop(flow, 'chat_init_unverified')
+            issue = _chat_init_issue(req.raw_content) if _chat_init(req) else 'init_transport'
+            if issue:
+                self.stop(flow, 'chat_init_unverified', detail=issue)
             return
         if kind == 'consent':
             if req.method != 'POST' or req.path != auth_routes.CONSENT or not auth_routes.valid_consent(req.raw_content):

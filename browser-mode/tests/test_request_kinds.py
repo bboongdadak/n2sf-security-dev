@@ -84,6 +84,30 @@ def test_chat_init_rejects_unknown_content(addon, changes):
     assert_held(dispatch(addon, 'POST', INIT_PATH, raw(data), **INIT_HEADERS))
 
 
+def test_chat_init_fast_followup(addon):
+    data = init_data()
+    data['model_selection'].update(group_id='latest', model='gpt-6.3-astra-wm', service_tier='fast')
+    f = dispatch(addon, 'POST', INIT_PATH, raw(data), **INIT_HEADERS)
+    assert f.response is None and not (addon.state/'proxy-events.jsonl').exists()
+    data['model_selection']['prompt'] = 'unexpected text'
+    assert_held(dispatch(addon, 'POST', INIT_PATH, raw(data), **INIT_HEADERS))
+
+
+@pytest.mark.parametrize('field,issue', [
+    ('group_id', 'init_group_id'), ('model', 'init_model'), ('picker', 'init_picker'),
+    ('thinking_effort', 'init_thinking_effort'), ('service_tier', 'init_service_tier'),
+    ('unexpected_key', 'init_selection_fields'),
+])
+def test_chat_init_diagnostic_records_only_fixed_codes(addon, field, issue):
+    data = init_data()
+    data['model_selection'][field] = 'private value'
+    assert_held(dispatch(addon, 'POST', INIT_PATH, raw(data), **INIT_HEADERS))
+    log = (addon.state/'proxy-events.jsonl').read_text()
+    event = json.loads(log)
+    assert (event['reason_code'], event['detail_code']) == ('chat_init_unverified', issue)
+    assert all(value not in log for value in ('private value', 'unexpected_key', data['conversation_id']))
+
+
 @pytest.mark.parametrize('method,suffix,headers', [
     ('POST','?q=x',{}), ('PUT','',{}), ('POST','',{'origin':'https://other.invalid'}),
     ('POST','',{'content-type':'text/plain'}), ('POST','',{'sec-fetch-site':'cross-site'}),
