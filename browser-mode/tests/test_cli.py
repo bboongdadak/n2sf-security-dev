@@ -1,11 +1,12 @@
 """CLI and migration behavior without touching a real Windows CA or Ollama."""
 import argparse
 import asyncio
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import importlib.util
 import json
 import os
 from pathlib import Path
+import sqlite3
 from types import SimpleNamespace
 import httpx
 import pytest
@@ -33,6 +34,102 @@ def test_admin_log_shows_only_verified_operations(tmp_path, monkeypatch, capsys)
     output = capsys.readouterr().out
     assert '3분 중지 | 확장 전용 비밀번호 불일치' in output
     assert '3분 중지 | 성공' in output and '다시 시작 | 성공' in output
+
+
+@pytest.fixture
+def dashboard_state(tmp_path, monkeypatch):
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setattr(cli, 'active_local', lambda: [])
+    state = tmp_path / '.local/state/n2sf-browser' / cli.STATE.name
+    monkeypatch.setattr(cli, 'STATE', state)
+    return state
+
+
+def test_reset_logs_preserves_settings_and_backs_up_all_stores(dashboard_state, capsys):
+    from audit_store import AuditStore
+    from paid_history import PaidJournal
+    from session_guard import SessionGuard
+
+    state = dashboard_state
+    assert cli.main(['reset-logs']) == 0 and not state.exists()
+    audit = AuditStore(state)
+    key = (state/'history.key').read_bytes()
+    with audit.db() as db:
+        db.execute("INSERT INTO administrator VALUES(1,'admin','hash','rev',X'01',X'02')")
+        db.execute("INSERT INTO submissions VALUES('r','now',NULL,'pc','p','a','d','HOLD','review',0,X'03')")
+        db.execute("INSERT INTO responses VALUES('r','now',X'04')")
+        db.execute("INSERT INTO hold_reviews(request_id,initial_reason,expires_at,status) VALUES('r','review','later','pending')")
+        audit.event(db, 'admin', 'read', 'r')
+    journal = PaidJournal(state, audit)
+    with closing(journal.connect()) as db, db:
+        db.execute("INSERT INTO decisions VALUES('r','now','ALLOW','ok','{}','released')")
+        db.execute("INSERT INTO paid_releases VALUES('r','p','r',X'05')")
+        db.execute("INSERT INTO possible_exposures VALUES('r','now','policy','source','{}','p')")
+    with closing(SessionGuard(state, lambda: None)) as guard, guard.db:
+        guard.record_change('disable', 'ok')
+        guard.db.execute("INSERT INTO incidents VALUES(1,'s','lost','now','later',1)")
+        guard.db.execute("INSERT INTO pauses VALUES(1,'now','later','manual')")
+
+    assert cli.main(['reset-logs']) == 0
+    backup, = state.glob('backup_*')
+    assert str(backup) in capsys.readouterr().out
+    assert backup.stat().st_mode & 0o077 == 0
+    assert (state/'history.key').read_bytes() == key
+    keep = {'administrator', 'device', 'admin_events', 'admin_changes'}
+    for path in state.glob('*.sqlite3'):
+        with closing(sqlite3.connect(path)) as current, closing(sqlite3.connect(backup/path.name)) as saved:
+            for table, in current.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+                original = saved.execute(f'SELECT * FROM {table}').fetchall()
+                assert original
+                assert current.execute(f'SELECT * FROM {table}').fetchall() == (original if table in keep else [])
+    assert cli.main(['reset-logs']) == 0
+    assert list(state.glob('backup_*')) == [backup]
+
+
+def test_reset_logs_rolls_back_all_stores_on_error(dashboard_state):
+    state = dashboard_state
+    state.mkdir(mode=0o700, parents=True)
+    for name, table in [('audit', 'submissions'), ('protection', 'incidents')]:
+        with closing(sqlite3.connect(state/(name+'.sqlite3'))) as db, db:
+            db.execute(f'CREATE TABLE {table}(id INTEGER)')
+            db.execute(f'INSERT INTO {table} VALUES(1)')
+            if name == 'protection':
+                db.execute("CREATE TRIGGER fail BEFORE DELETE ON incidents BEGIN SELECT RAISE(ABORT,'fail'); END")
+    assert cli.main(['reset-logs']) == 1
+    with closing(sqlite3.connect(state/'audit.sqlite3')) as db:
+        assert db.execute('SELECT id FROM submissions').fetchall() == [(1,)]
+
+
+def test_reset_logs_refuses_active_session(monkeypatch, dashboard_state):
+    import control
+    monkeypatch.setattr(control, 'STATE', dashboard_state)
+    monkeypatch.setattr(control, 'active', lambda: 123)
+    with pytest.raises(RuntimeError, match='n2sf.py stop'):
+        control.reset_logs()
+    monkeypatch.setattr(cli, 'active_local', lambda: [True])
+    assert cli.main(['reset-logs']) == 1
+
+
+def test_reset_logs_requires_backup_before_clearing_partial_install(monkeypatch, dashboard_state):
+    import control
+    state = dashboard_state
+    state.mkdir(mode=0o700, parents=True)
+    monkeypatch.setattr(control, 'STATE', state)
+    monkeypatch.setattr(control, 'active', lambda: None)
+    path = state/'integration.sqlite3'
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute('CREATE TABLE decisions(id INTEGER)')
+        db.execute('INSERT INTO decisions VALUES(1)')
+    with monkeypatch.context() as patch:
+        patch.setattr(control.tempfile, 'mkdtemp', lambda **kwargs: state/'missing'/'backup')
+        with pytest.raises(sqlite3.OperationalError):
+            control.reset_logs()
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute('SELECT id FROM decisions').fetchall() == [(1,)]
+    assert cli.main(['reset-logs']) == 0
+    assert list(state.glob('*.sqlite3')) == [path]
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute('SELECT id FROM decisions').fetchall() == []
 
 
 def test_help(capsys):

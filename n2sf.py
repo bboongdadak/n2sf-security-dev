@@ -324,6 +324,21 @@ def local(args):
             except subprocess.TimeoutExpired: raise CLIError('Local cleanup not confirmed; check status.')
 
 
+def reset_logs(args):
+    if active_local():
+        raise CLIError('시연을 종료한 뒤 다시 실행하세요. 종료 명령은 python3 n2sf.py stop 입니다.')
+    result = browser_script('reset-logs', capture=True, check=False)
+    if not result.stdout.strip():
+        raise CLIError(result.stderr.strip() or '대시보드 기록 초기화 결과를 확인할 수 없습니다.')
+    data = json.loads(result.stdout)
+    if result.returncode:
+        raise CLIError(data.get('error', '대시보드 기록 초기화에 실패했습니다.'))
+    if data['backup']:
+        print('[OK] 대시보드 기록을 초기화했습니다. 백업 위치:', data['backup'])
+    else:
+        print('[OK] 초기화할 대시보드 기록이 없습니다.')
+
+
 def admin_password(args):
     if os.name != 'posix':
         raise CLIError('WSL 터미널에서 python3 n2sf.py admin-password 를 실행하세요.')
@@ -541,6 +556,8 @@ def main(argv=None):
     p.add_argument('--routes',action='store_true',help='Show recent redacted route outcomes from the latest diagnostic run')
     p.add_argument('--login',action='store_true',help='Show login and cookie consent outcomes from the latest diagnostic run')
     p.set_defaults(handler=browser_log)
+    sub.add_parser('reset-logs',help='Back up and clear dashboard demo records while the demo is stopped',
+                   description='시연 종료 후 대시보드 기록을 백업하고 초기화합니다. 관리자 계정, PC 등록, 감사 기록은 유지합니다.').set_defaults(handler=reset_logs)
     sub.add_parser('admin-password',help='Set or change the Browser Mode administrator password in WSL').set_defaults(handler=admin_password)
     sub.add_parser('setup-dlp',help='Install Browser Mode libraries, JDoc and offline multilingual OCR and speech models').set_defaults(handler=install_dlp)
     p=sub.add_parser('dashboard-admin',help='Create or update the local dashboard administrator')
