@@ -12,8 +12,9 @@ from datetime import datetime, timezone
 GUARD_ID = 'cdpacapbmfgicobaeibphkdjabkgmmob'
 NATIVE_PORT = 28885
 BACKEND_PORT = 28884
-LEASE_SECONDS = 6
-ALERT_SECONDS = 15
+ALERT_SECONDS = 5
+# A silent connection must lose authorization by the alert deadline.
+LEASE_SECONDS = ALERT_SECONDS
 PAUSE_SECONDS = 180
 PROBE_HOST = 'n2sf-guard.invalid'
 LEASE_FILE = 'protection.lease'

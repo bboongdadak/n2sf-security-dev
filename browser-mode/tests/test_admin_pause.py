@@ -104,11 +104,11 @@ def test_interrupted_maintenance_never_reopens_uninspected(tmp_path, event):
         if event == 'disconnect':
             guard.missing()
         elif event == 'expired':
-            now[0] += 6
+            now[0] += 5
         else:
             guard.heartbeat('route_failed')
         assert not guard.route_key() and not guard.paused
-        now[0] += 15
+        now[0] += 5
         guard.refresh()
         assert read_incidents(tmp_path)['active']['blocked'] == 1
         assert guard.heartbeat('ready') != old

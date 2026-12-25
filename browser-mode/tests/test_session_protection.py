@@ -52,21 +52,26 @@ def test_detection_recovery_privacy_and_restart(tmp_path):
 
 
 @pytest.mark.parametrize('loss', ['disconnect', 'no_response'])
-def test_loss_blocks_before_alert_without_claiming_deletion(tmp_path, loss):
+def test_signal_loss_alerts_at_five_seconds_without_claiming_deletion(tmp_path, loss):
     revoked = []
     now = [100]
     with closing(SessionGuard(tmp_path, lambda: revoked.append(True), lambda: now[0])) as guard:
         old = arm(guard)
         if loss == 'disconnect':
+            now[0] += 1  # Count from the disconnect, not the preceding heartbeat.
             guard.missing()
             assert revoked == [True] and guard.current is None
-        for delta in range(1, ALERT_SECONDS + 1):
-            now[0] += 1
-            assert bool(guard.refresh()) == (loss == 'no_response' and delta < LEASE_SECONDS)
-            if delta < ALERT_SECONDS:
-                assert not read_incidents(tmp_path)['active']
+        loss_start = now[0]
+        now[0] = loss_start + 4.999
+        assert guard.refresh() == (old if loss == 'no_response' else None)
+        assert read_incidents(tmp_path)['recent'] == []
+        now[0] = loss_start + 5
+        assert not guard.refresh()
         assert revoked == [True]
         assert read_incidents(tmp_path)['active']['reason_code'] == 'extension_signal_lost'
+        now[0] += 1
+        assert not guard.refresh()
+        assert len(read_incidents(tmp_path)['recent']) == 1
         assert arm(guard) != old
         assert not read_incidents(tmp_path)['active']
 
@@ -77,7 +82,8 @@ def test_short_interruption_always_invalidates_old_approval(tmp_path):
         original = arm(guard)
         now[0] += 3
         assert arm(guard) == original
-        now[0] += 6
+        guard.missing()
+        now[0] += 4.999
         assert arm(guard) != original
         assert read_incidents(tmp_path)['recent'] == []
 
